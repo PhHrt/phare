@@ -94,3 +94,48 @@ struct AgentSessionTests {
         #expect(AgentJump.appleScript(app: .iTerm, tty: "/dev/ttys007")?.contains("\"/dev/ttys007\"") == true)
     }
 }
+
+@Suite("Sous-agents")
+struct SubagentTests {
+    func data(_ fields: [String: Any]) -> Data { try! JSONSerialization.data(withJSONObject: fields) }
+
+    @Test func parsesSubagents() throws {
+        let s = try #require(AgentSession.parse(data([
+            "session": "a", "event": "PreToolUse", "tool": "Task", "target": "Explorer le code", "cwd": "/x/p",
+            "at": 1_800_000_000,
+            "subagents": [["id": "t1", "name": "Explorer le code", "started": 1_800_000_000],
+                          ["id": "t2", "name": "", "started": 1_800_000_001]],
+        ])))
+        #expect(s.subagents.map(\.id) == ["t1", "t2"])
+        #expect(s.subagents[0].name == "Explorer le code")
+        #expect(s.subagents[1].name == "Sous-agent")
+        #expect(s.activity.text == "Sous-agent")
+    }
+
+    @Test func noSubagentsByDefaultOrWhenFinished() throws {
+        let plain = try #require(AgentSession.parse(data(["session": "a", "event": "PreToolUse", "tool": "Read", "at": 1_800_000_000])))
+        #expect(plain.subagents.isEmpty)
+        let done = try #require(AgentSession.parse(data([
+            "session": "a", "event": "Stop", "at": 1_800_000_000, "subagents": [["id": "t1", "name": "x"]],
+        ])))
+        #expect(done.subagents.isEmpty)
+    }
+
+    @Test func ignoresMalformedEntries() throws {
+        let s = try #require(AgentSession.parse(data([
+            "session": "a", "event": "PostToolUse", "tool": "Read", "at": 1_800_000_000,
+            "subagents": [["name": "sans id"], ["id": 3], ["id": "ok", "name": "Bon"]],
+        ])))
+        #expect(s.subagents.map(\.id) == ["ok"])
+    }
+
+    @Test func unlimitedListForTheDrawer() {
+        let list = (0..<7).map { i in
+            AgentSession.parse(data(["session": "s\(i)", "event": "PreToolUse", "tool": "Bash", "target": "ls",
+                                     "at": 1_800_000_000 - Double(i)]))!
+        }
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(AgentSession.visible(list, now: now, limit: nil).count == 7)
+        #expect(AgentSession.visible(list, now: now).count == 4)
+    }
+}

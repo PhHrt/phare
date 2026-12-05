@@ -8,7 +8,11 @@ import SwiftUI
 final class DrawerModel {
     /// Vrai quand le tiroir est (ou glisse vers) sa position ouverte ; faux : hors de l'écran.
     var shown = false
-    var page: DrawerPage = .overview
+    var page: DrawerPage = .overview {
+        didSet { if page != oldValue { subpage = 0 } }
+    }
+    /// Page dans la section (une section dont les cartes ne tiennent pas s'étend sur plusieurs pages).
+    var subpage = 0
     var side: DrawerSide = .right
 }
 
@@ -32,76 +36,96 @@ struct DrawerRoot: View {
     }
 }
 
-/// Le tiroir : verre, en-tête (nom de la page et points), puis la page.
+/// Le tiroir : verre, en-tête (nom de la page et points), puis la page. Le contenu se recompose chaque minute
+/// (l'heure change ce qui est « en cours ») et à chaque changement des données de l'app.
 struct DrawerView: View {
-    @Environment(DrawerModel.self) private var model
+    /// Marges verticales du tiroir (haut et bas) et hauteur de l'en-tête (ligne de 20 + 12 dessous).
+    static let verticalPadding: CGFloat = 14
+    static let headerHeight: CGFloat = 20 + 12
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            ZStack(alignment: .top) {
-                page(model.page)
-                    .id(model.page)
-                    .transition(.opacity)
+        GeometryReader { geo in
+            let available = max(0, geo.size.height - 2 * Self.verticalPadding - Self.headerHeight)
+            TimelineView(.everyMinute) { context in
+                DrawerPages(now: context.date, availableHeight: available)
             }
-            .animation(.easeOut(duration: 0.18), value: model.page)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 14)
         .frame(width: DrawerGeometry.width)
         .frame(maxHeight: .infinity)
         .background(DrawerGlass())
     }
+}
 
-    private var header: some View {
+/// Une page à l'écran : les rangées de cartes que `DrawerLayout.pack` a fait tenir dans la hauteur.
+struct DrawerPageContent: Identifiable {
+    let section: DrawerPage
+    let index: Int
+    let rows: [DrawerRow]
+    let cards: [Int: DrawerCard]
+    var id: String { "\(section.rawValue)-\(index)" }
+}
+
+/// En-tête et page courante. Les sections dont les cartes ne tiennent pas se prolongent sur une page de plus :
+/// les points comptent toutes les pages réelles.
+struct DrawerPages: View {
+    @Environment(DrawerModel.self) private var model
+    @Environment(IslandModel.self) private var island
+    let now: Date
+    let availableHeight: CGFloat
+
+    var body: some View {
+        let pages = DrawerCards.pages(island: island, now: now, availableHeight: availableHeight)
+        let current = Self.currentIndex(in: pages, section: model.page, subpage: model.subpage)
+        VStack(spacing: 0) {
+            header(pages: pages, current: current)
+            ZStack(alignment: .top) {
+                if pages.indices.contains(current) {
+                    DrawerCardGrid(rows: pages[current].rows, cards: pages[current].cards)
+                        .id(pages[current].id)
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.18), value: pages.indices.contains(current) ? pages[current].id : "")
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .padding(.vertical, DrawerView.verticalPadding)
+    }
+
+    /// Page à l'écran : la sous-page demandée de la section (ramenée à la dernière si la section a raccourci).
+    static func currentIndex(in pages: [DrawerPageContent], section: DrawerPage, subpage: Int) -> Int {
+        let ofSection = pages.indices.filter { pages[$0].section == section }
+        guard let first = ofSection.first else { return 0 }
+        return first + min(max(subpage, 0), ofSection.count - 1)
+    }
+
+    private func header(pages: [DrawerPageContent], current: Int) -> some View {
         HStack {
             Text(model.page.title)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.92))
             Spacer()
             HStack(spacing: 4) {
-                ForEach(DrawerPage.allCases, id: \.self) { p in
-                    Button { model.page = p } label: {
+                ForEach(Array(pages.enumerated()), id: \.element.id) { i, p in
+                    Button {
+                        model.page = p.section
+                        model.subpage = p.index
+                    } label: {
                         Circle()
-                            .fill(.white.opacity(p == model.page ? 0.9 : 0.28))
+                            .fill(.white.opacity(i == current ? 0.9 : 0.28))
                             .frame(width: 6, height: 6)
                             .padding(4) // zone de clic plus large que le point
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help(p.title)
-                    .accessibilityLabel(p.title)
+                    .help(p.section.title)
+                    .accessibilityLabel(p.section.title)
                 }
             }
         }
         .padding(.horizontal, 4)
+        .frame(height: 20)
         .padding(.bottom, 12)
-    }
-
-    /// Pages provisoires : des cadres vides. Les vraies cartes s'y posent via `DrawerCardGrid`.
-    @ViewBuilder
-    private func page(_ page: DrawerPage) -> some View {
-        switch page {
-        case .overview:
-            DrawerCardGrid(cards: [
-                DrawerCard(spec: .init(id: 0, size: .wide, height: 120)) { DrawerCardFrame(label: "Carte large") },
-                DrawerCard(spec: .init(id: 1, size: .small, height: 110)) { DrawerCardFrame(label: "Carte") },
-                DrawerCard(spec: .init(id: 2, size: .small, height: 110)) { DrawerCardFrame(label: "Carte") },
-                DrawerCard(spec: .init(id: 3, size: .wide, height: 150)) { DrawerCardFrame(label: "Carte large") },
-            ])
-        case .agents:
-            DrawerCardGrid(cards: [
-                DrawerCard(spec: .init(id: 0, size: .wide, height: 160)) { DrawerCardFrame(label: "Sessions") },
-                DrawerCard(spec: .init(id: 1, size: .wide, height: 120)) { DrawerCardFrame(label: "Quota") },
-            ])
-        case .library:
-            DrawerCardGrid(cards: [
-                DrawerCard(spec: .init(id: 0, size: .wide, height: 170)) { DrawerCardFrame(label: "Étagère") },
-                DrawerCard(spec: .init(id: 1, size: .small, height: 100)) { DrawerCardFrame(label: "Carte") },
-                DrawerCard(spec: .init(id: 2, size: .small, height: 100)) { DrawerCardFrame(label: "Carte") },
-            ])
-        }
     }
 }
 
@@ -117,21 +141,22 @@ struct DrawerCard: Identifiable {
     }
 }
 
-/// Grille de deux colonnes : range les cartes en rangées avec `DrawerLayout` (9 pt d'écart).
-/// La pagination à la hauteur disponible (`DrawerLayout.pack`) se branchera ici à l'étape suivante.
+/// Grille de deux colonnes : pose les rangées déjà réparties par `DrawerLayout` (9 pt d'écart).
+/// Les cartes apparaissent l'une après l'autre à l'ouverture du tiroir.
 struct DrawerCardGrid: View {
-    let cards: [DrawerCard]
+    let rows: [DrawerRow]
+    let cards: [Int: DrawerCard]
 
     var body: some View {
-        let byID = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, $0) })
-        let rows = DrawerLayout.rows(of: cards.map(\.spec))
+        let order = rows.flatMap(\.cards).map(\.id)
         VStack(spacing: DrawerLayout.spacing) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(spacing: DrawerLayout.spacing) {
                     ForEach(row.cards, id: \.id) { spec in
-                        byID[spec.id]?.content
+                        cards[spec.id]?.content
                             .frame(maxWidth: .infinity)
                             .frame(height: spec.height)
+                            .drawerStagger(order.firstIndex(of: spec.id) ?? 0)
                     }
                     if row.cards.count == 1, row.cards[0].size == .small { Color.clear.frame(maxWidth: .infinity) }
                 }
@@ -139,6 +164,26 @@ struct DrawerCardGrid: View {
             }
         }
     }
+}
+
+/// Apparition échelonnée (≈ 30 ms par carte) quand le tiroir s'ouvre ; sans mouvement, un simple fondu.
+private struct DrawerStagger: ViewModifier {
+    @Environment(DrawerModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let index: Int
+
+    func body(content: Content) -> some View {
+        let shown = model.shown
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown || reduceMotion ? 0 : 10)
+            .animation(shown ? .easeOut(duration: reduceMotion ? 0.2 : 0.28).delay(reduceMotion ? 0 : 0.03 * Double(index))
+                             : .easeOut(duration: 0.15), value: shown)
+    }
+}
+
+extension View {
+    fileprivate func drawerStagger(_ index: Int) -> some View { modifier(DrawerStagger(index: index)) }
 }
 
 /// Conteneur d'une carte : coins de 14 pt, verre un peu plus clair, petit libellé gris en haut.
@@ -151,6 +196,7 @@ struct DrawerCardFrame<Content: View>: View {
             Text(label)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.secondary)
+                .frame(height: 14)
             content
             Spacer(minLength: 0)
         }

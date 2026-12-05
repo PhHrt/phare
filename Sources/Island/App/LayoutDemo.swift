@@ -7,6 +7,9 @@ import SwiftUI
 /// m musique, e réunion, f vol, r rappels (0 à 5), s sessions d'agents (0 à 4), q quota, t titres très longs.
 /// `layout-report` écrit dans le journal la taille de l'île, la barre du haut, et pour chaque colonne la
 /// hauteur prévue et la hauteur réellement occupée. `layout-demo-end` rend l'état réel.
+/// `drawer-demo:1` remplit le tiroir de contenu fictif (réunions du jour, vol, rappels, trois agents dont
+/// deux sous-agents, quota) sans ouvrir l'île ; `drawer-demo:0` rend l'état réel. Les réunions sont posées
+/// autour de maintenant : tard le soir, celles qui passent minuit n'apparaissent pas.
 extension IslandModel {
     func startLayoutDemo(_ spec: String) {
         var v: [String: Int] = [:]
@@ -40,20 +43,63 @@ extension IslandModel {
         let tools = [("Read", "/x/App.swift"), ("Bash", "swift test"), ("Edit", "/x/Model.swift"), ("Grep", "TODO")]
         let agents = ["claude", "codex", "gemini", "claude"]
         demo.agentSessions = (0..<v["s", default: 0]).compactMap { i in
-            let json: [String: Any] = ["session": "demo-\(i)", "agent": agents[i % 4], "event": i == 1 ? "Stop" : "PreToolUse",
+            var json: [String: Any] = ["session": "demo-\(i)", "agent": agents[i % 4], "event": i == 1 ? "Stop" : "PreToolUse",
                                        "tool": tools[i % 4].0, "target": long ? "/un/chemin/très/long/vers/un/fichier/avec/un/nom/interminable.swift" : tools[i % 4].1,
                                        "cwd": "/Users/x/projet-\(i)", "at": now.timeIntervalSince1970]
+            if i == 0 { json["subagents"] = Self.demoSubagents }
             return (try? JSONSerialization.data(withJSONObject: json)).flatMap(AgentSession.parse)
         }
         if v["q", default: 0] == 1 {
             demo.claudeUsage = ClaudeUsage(fiveHour: .init(percent: 41, resetsAt: now.addingTimeInterval(7200)),
                                            sevenDay: .init(percent: 18, resetsAt: now.addingTimeInterval(86400 * 3)), updatedAt: now)
         }
+        demo.todayEvents = Self.demoToday(now: now)
         // Les mesures précédentes restent : une colonne qui ne change pas de taille ne se remesure pas.
         layoutDemo = demo
         page = .general(0)
         isExpanded = true
         debugHold = true
+    }
+
+    private static let demoSubagents: [[String: Any]] = [
+        ["id": "t1", "name": "Explorer le module Tiroir"], ["id": "t2", "name": "Relire les tests"],
+    ]
+
+    /// Réunions fictives du reste de la journée : une en cours, puis deux à venir.
+    static func demoToday(now: Date) -> [AgendaEvent] {
+        [AgendaEvent(id: "d1", title: "Point d'équipe", start: now.addingTimeInterval(-20 * 60), end: now.addingTimeInterval(25 * 60)),
+         AgendaEvent(id: "d2", title: "Revue de design", start: now.addingTimeInterval(55 * 60), end: now.addingTimeInterval(115 * 60)),
+         AgendaEvent(id: "d3", title: "Appel client", start: now.addingTimeInterval(3 * 3600), end: now.addingTimeInterval(4 * 3600))]
+    }
+
+    /// `drawer-demo:1` / `drawer-demo:0`.
+    func setDrawerDemo(_ on: Bool) {
+        guard on else {
+            layoutDemo = nil
+            return
+        }
+        let now = Date()
+        var demo = LayoutDemo()
+        demo.todayEvents = Self.demoToday(now: now)
+        demo.agendaEvent = demo.todayEvents.first
+        demo.flight = FlightBriefing(title: "Vol (démo)", start: now.addingTimeInterval(2 * 3600),
+                                     end: now.addingTimeInterval(3 * 3600), aerodrome: "LFPN")
+        demo.agendaTasks = [AgendaTask(id: "r1", title: "Appeler le garage", due: now.addingTimeInterval(90 * 60), hasTime: true),
+                            AgendaTask(id: "r2", title: "Envoyer la facture", due: now.addingTimeInterval(5 * 3600), hasTime: true)]
+        let rows: [(String, String, String, String, String)] = [
+            ("claude", "PreToolUse", "Edit", "/x/DrawerView.swift", "island"),
+            ("codex", "PreToolUse", "Bash", "swift test", "portal"),
+            ("gemini", "Notification", "", "", "site"),
+        ]
+        demo.agentSessions = rows.enumerated().compactMap { i, r in
+            var json: [String: Any] = ["session": "demo-\(i)", "agent": r.0, "event": r.1, "tool": r.2, "target": r.3,
+                                       "cwd": "/Users/x/\(r.4)", "message": "Décision attendue", "at": now.timeIntervalSince1970]
+            if i == 0 { json["subagents"] = Self.demoSubagents }
+            return (try? JSONSerialization.data(withJSONObject: json)).flatMap(AgentSession.parse)
+        }
+        demo.claudeUsage = ClaudeUsage(fiveHour: .init(percent: 41, resetsAt: now.addingTimeInterval(7200)),
+                                       sevenDay: .init(percent: 83, resetsAt: now.addingTimeInterval(86400 * 3)), updatedAt: now)
+        layoutDemo = demo
     }
 
     func endLayoutDemo() {

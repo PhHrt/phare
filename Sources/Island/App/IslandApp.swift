@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         let islandPanel = IslandPanelController(model: model)
         panel = islandPanel
-        drawer = DrawerController(sharing: islandPanel)
+        drawer = DrawerController(sharing: islandPanel, islandModel: model)
 
         let lp = LyricsProvider(model: model)
         lyrics = lp
@@ -285,6 +285,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self.drawer?.open(debug: true)
                     DebugLog.write("drawer fenêtre=\(self.drawer?.windowNumber ?? 0)")
                 case "drawer-close": self.drawer?.close()
+                // `drawer-demo:1` remplit le tiroir de contenu fictif, `drawer-demo:0` rend l'état réel.
+                case _ where command.hasPrefix("drawer-demo:"):
+                    self.model.setDrawerDemo(command.hasSuffix(":1"))
                 case _ where command.hasPrefix("drawer-page:"):
                     if let page = DrawerPage(rawValue: String(command.dropFirst("drawer-page:".count))) {
                         self.drawer?.model.page = page

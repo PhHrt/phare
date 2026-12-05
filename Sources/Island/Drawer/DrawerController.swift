@@ -22,9 +22,13 @@ final class DrawerController {
     /// Ouvert (ou en train de s'ouvrir) : vrai de `open` jusqu'à `close`.
     private var isOpen = false
 
-    init(sharing island: IslandPanelController) {
+    /// Les données de l'app (agenda, agents, mesures…) : le tiroir les lit, il n'a pas de provider à lui.
+    private let islandModel: IslandModel
+
+    init(sharing island: IslandPanelController, islandModel: IslandModel) {
+        self.islandModel = islandModel
         // Même hôte que l'île (taille imposée par la fenêtre, premier clic accepté).
-        let host = FirstMouseHostingView(rootView: DrawerRoot().environment(model))
+        let host = FirstMouseHostingView(rootView: DrawerRoot().environment(model).environment(islandModel))
         host.frame = panel.contentRect(forFrameRect: panel.frame)
         host.autoresizingMask = [.width, .height]
         panel.contentView = host
@@ -109,6 +113,8 @@ final class DrawerController {
     private func open(on screen: NSScreen, side: DrawerSide) {
         guard !isOpen else { return }
         isOpen = true
+        // Les mesures (processeur, mémoire, réseau) tournent tant que le tiroir est ouvert.
+        islandModel.drawerOpen = true
         hideTask?.cancel()
         closeTask?.cancel()
         closeTask = nil
@@ -136,6 +142,7 @@ final class DrawerController {
         dwell.reset()
         guard isOpen else { return }
         isOpen = false
+        islandModel.drawerOpen = false
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeIn(duration: 0.2)) { model.shown = false }
         hideTask?.cancel()
         hideTask = Task { [weak self] in

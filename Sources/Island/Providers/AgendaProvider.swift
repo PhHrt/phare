@@ -133,6 +133,13 @@ final class AgendaProvider {
         }
     }
 
+    /// Réunions à heure fixe qui restent aujourd'hui : en cours, puis à venir jusqu'à minuit.
+    private static func restOfToday(_ events: [AgendaEvent], now: Date) -> [AgendaEvent] {
+        let cal = Calendar.current
+        let endOfDay = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now)) ?? now
+        return events.filter { !$0.isAllDay && $0.end > now && $0.start < endOfDay }.sorted { $0.start < $1.start }
+    }
+
     /// Invitation refusée : on ne l'annonce pas.
     nonisolated private static func declined(_ event: EKEvent) -> Bool {
         event.attendees?.contains { $0.isCurrentUser && $0.participantStatus == .declined } ?? false
@@ -165,6 +172,8 @@ final class AgendaProvider {
         let now = Date()
         let shown = Prefs.agenda ? Agenda.current(among: events, now: now) : nil
         if shown != model.agendaEvent { model.agendaEvent = shown }
+        let today = Prefs.agenda ? Self.restOfToday(events, now: now) : []
+        if today != model.todayEvents { model.todayEvents = today }
         guard Prefs.agenda, Prefs.meetingToasts,
               let next = Agenda.toAnnounce(among: events, now: now, announced: announced) else { return }
         announced.insert(Agenda.announceKey(next))

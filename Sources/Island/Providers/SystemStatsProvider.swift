@@ -6,7 +6,7 @@ import IslandCore
 import Observation
 
 /// Processeur, mémoire et réseau. Mesurés une fois par seconde, et seulement pendant que l'île est ouverte
-/// avec ce bloc affiché : rien ne tourne le reste du temps.
+/// avec ce bloc affiché, ou que le tiroir est ouvert : rien ne tourne le reste du temps.
 @MainActor
 final class SystemStatsProvider {
     private weak var model: IslandModel?
@@ -24,11 +24,11 @@ final class SystemStatsProvider {
         follow()
     }
 
-    /// Démarre ou arrête les mesures quand l'île s'ouvre ou se ferme.
+    /// Démarre ou arrête les mesures quand l'île ou le tiroir s'ouvre ou se ferme.
     private func follow() {
         guard let model else { return }
         let wanted = withObservationTracking {
-            model.mode == .expanded && model.isVisible(.systemStats)
+            model.drawerOpen || (model.mode == .expanded && model.isVisible(.systemStats))
         } onChange: { [weak self] in
             DispatchQueue.main.async { self?.follow() }
         }

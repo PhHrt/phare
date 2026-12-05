@@ -40,6 +40,7 @@ final class IslandModel {
         var agendaTasks: [AgendaTask] = []
         var claudeUsage: ClaudeUsage?
         var flight: FlightBriefing?
+        var todayEvents: [AgendaEvent] = []
     }
     var layoutDemo: LayoutDemo?
     /// Taille réelle de chaque colonne du Général, mesurée pendant une démo (comparée à la hauteur prévue).
@@ -66,6 +67,12 @@ final class IslandModel {
         set { realAgentSessions = newValue }
     }
     var realAgentSessions: [AgentSession] = []
+    /// Toutes les sessions récentes, sans la limite de l'île : celles du tiroir.
+    var allAgentSessions: [AgentSession] {
+        get { if let layoutDemo { return layoutDemo.agentSessions }; return realAllAgentSessions }
+        set { realAllAgentSessions = newValue }
+    }
+    var realAllAgentSessions: [AgentSession] = []
     @ObservationIgnored var jumpToSession: (AgentSession) -> Void = { _ in }
 
     var activityVisible: Bool { Prefs.agentActivity && !agentSessions.isEmpty }
@@ -76,6 +83,12 @@ final class IslandModel {
         set { realAgendaEvent = newValue }
     }
     var realAgendaEvent: AgendaEvent?
+    /// Réunions à heure fixe du reste de la journée (celle en cours comprise), pour le tiroir.
+    var todayEvents: [AgendaEvent] {
+        get { if let layoutDemo { return layoutDemo.todayEvents }; return realTodayEvents }
+        set { realTodayEvents = newValue }
+    }
+    var realTodayEvents: [AgendaEvent] = []
     var agendaTasks: [AgendaTask] {
         get { if let layoutDemo { return layoutDemo.agendaTasks }; return realAgendaTasks }
         set { realAgendaTasks = newValue }
@@ -175,8 +188,10 @@ final class IslandModel {
         return Layout.questionHeader + CGFloat(most) * Layout.questionOption + Layout.questionFooter
     }
 
-    // Processeur, mémoire, réseau (mesurés seulement pendant que l'île est ouverte).
+    // Processeur, mémoire, réseau (mesurés seulement pendant que l'île ou le tiroir est ouvert).
     var systemStats: SystemStats?
+    /// Le tiroir est ouvert : les mesures tournent pour lui aussi (posé par `DrawerController`).
+    var drawerOpen = false
 
     // Prochain vol de l'agenda et son avis météo (METAR/TAF contre les minima élève).
     var flight: FlightBriefing? {

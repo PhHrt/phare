@@ -30,6 +30,7 @@ final class AgentActivityProvider {
         guard let model else { return }
         guard Prefs.agentActivity else {
             if !model.agentSessions.isEmpty { model.agentSessions = [] }
+            if !model.allAgentSessions.isEmpty { model.allAgentSessions = [] }
             return
         }
         let now = Date()
@@ -48,6 +49,8 @@ final class AgentActivityProvider {
         }
         let shown = AgentSession.visible(sessions, now: now)
         if shown != model.agentSessions { model.agentSessions = shown }
+        let all = AgentSession.visible(sessions, now: now, limit: nil)
+        if all != model.allAgentSessions { model.allAgentSessions = all }
     }
 
     /// Ramène à la session : lien de l'app Claude, onglet de Terminal ou d'iTerm2, ou app hôte.

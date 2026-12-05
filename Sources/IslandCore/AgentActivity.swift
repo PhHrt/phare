@@ -68,7 +68,7 @@ public struct AgentActivity: Equatable, Sendable {
             return labeled(String(localized: "Cherche"), oneLine(target, limit: 60))
         case "WebFetch", "WebSearch", "web_fetch", "google_web_search", "web_search":
             return labeled(String(localized: "Consulte"), oneLine(target, limit: 60))
-        case "Task": return String(localized: "Sous-agent")
+        case "Task", "Agent": return String(localized: "Sous-agent")
         case "": return String(localized: "Outil")
         default: return labeled(String(localized: "Utilise \(tool)"), "")
         }
@@ -91,7 +91,7 @@ public struct AgentActivity: Equatable, Sendable {
         path.contains("/") ? URL(fileURLWithPath: path).lastPathComponent : path
     }
 
-    private static func oneLine(_ s: String, limit: Int) -> String {
+    static func oneLine(_ s: String, limit: Int) -> String {
         let flat = s.components(separatedBy: .newlines).joined(separator: " ")
             .trimmingCharacters(in: .whitespaces)
         return flat.count > limit ? String(flat.prefix(limit)) + "…" : flat

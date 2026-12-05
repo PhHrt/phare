@@ -6,12 +6,26 @@ public struct AgentSession: Equatable, Sendable, Identifiable {
     public let agent: AgentKind
     public let activity: AgentActivity
     public let jump: AgentJump
+    /// Sous-agents de Claude Code en cours dans cette session (jamais leurs consignes).
+    public let subagents: [Subagent]
 
-    public init(id: String, agent: AgentKind = .claude, activity: AgentActivity, jump: AgentJump) {
+    /// Un sous-agent en cours : il commence à l'appel de l'outil Task/Agent et finit à son retour.
+    public struct Subagent: Equatable, Sendable, Identifiable {
+        public let id: String
+        public let name: String
+
+        public init(id: String, name: String) {
+            self.id = id
+            self.name = name
+        }
+    }
+
+    public init(id: String, agent: AgentKind = .claude, activity: AgentActivity, jump: AgentJump, subagents: [Subagent] = []) {
         self.id = id
         self.agent = agent
         self.activity = activity
         self.jump = jump
+        self.subagents = subagents
     }
 
     /// Dossier des sessions, un fichier JSON par session.
@@ -36,12 +50,20 @@ public struct AgentSession: Equatable, Sendable, Identifiable {
                              appBundleID: json["app"] as? String ?? "",
                              termProgram: json["term"] as? String ?? "",
                              tty: json["tty"] as? String ?? "")
-        return AgentSession(id: id, agent: AgentKind(stored: json["agent"] as? String), activity: activity, jump: jump)
+        // Une session terminée n'a plus de sous-agent en cours, même si le fichier en garde la trace.
+        let subagents: [Subagent] = activity.phase == .finished ? [] : (json["subagents"] as? [[String: Any]] ?? []).compactMap { item in
+            guard let sid = item["id"] as? String, !sid.isEmpty else { return nil }
+            let name = (item["name"] as? String).map { AgentActivity.oneLine($0, limit: 60) } ?? ""
+            return Subagent(id: sid, name: name.isEmpty ? String(localized: "Sous-agent") : name)
+        }
+        return AgentSession(id: id, agent: AgentKind(stored: json["agent"] as? String), activity: activity, jump: jump,
+                            subagents: subagents)
     }
 
     /// Sessions à afficher : récentes (ou en attente d'une décision), décisions d'abord, puis travail en cours,
     /// puis tâches terminées ; les plus récentes d'abord dans chaque groupe.
-    public static func visible(_ sessions: [AgentSession], now: Date) -> [AgentSession] {
+    /// `limit` : nombre maximal de sessions (`nil` : toutes, pour le tiroir).
+    public static func visible(_ sessions: [AgentSession], now: Date, limit: Int? = maxShown) -> [AgentSession] {
         func rank(_ p: AgentActivity.Phase) -> Int {
             switch p { case .waiting: 0; case .working: 1; case .finished: 2 }
         }
@@ -53,7 +75,7 @@ public struct AgentSession: Equatable, Sendable, Identifiable {
             let ra = rank(a.activity.phase), rb = rank(b.activity.phase)
             return ra != rb ? ra < rb : a.activity.receivedAt > b.activity.receivedAt
         }
-        .prefix(maxShown).map { $0 }
+        .prefix(limit ?? Int.max).map { $0 }
     }
 }
 

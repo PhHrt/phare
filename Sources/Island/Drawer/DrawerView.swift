@@ -14,6 +14,15 @@ final class DrawerModel {
     /// Page dans la section (une section dont les cartes ne tiennent pas s'étend sur plusieurs pages).
     var subpage = 0
     var side: DrawerSide = .right
+
+    /// Bibliothèque : texte cherché, vide à chaque ouverture.
+    var query = ""
+    /// Vrai quand l'utilisateur a cliqué dans le champ de recherche : la fenêtre prend alors le clavier.
+    var searching = false
+    /// Vrai quand la fenêtre est effectivement devenue la fenêtre clavier (le champ peut prendre le focus).
+    var keyboardActive = false
+    /// Échap dans le champ : ferme le tiroir (branché sur le contrôleur).
+    @ObservationIgnored var requestClose: () -> Void = {}
 }
 
 /// Marge transparente autour du tiroir dans sa fenêtre : la place de l'ombre.

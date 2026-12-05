@@ -44,4 +44,12 @@ struct ShelfTests {
         #expect(back == s)
         #expect(Shelf.decode(Data("pas du json".utf8)).items.isEmpty)
     }
+
+    @Test func searchIgnoresCaseAndAccents() {
+        var s = Shelf()
+        s.add(paths: ["/tmp/Rapport été.pdf", "/tmp/photo.heic"], now: now)
+        #expect(s.search("ETE").map(\.name) == ["Rapport été.pdf"])
+        #expect(s.search("  ").count == 2)
+        #expect(s.search("zzz").isEmpty)
+    }
 }

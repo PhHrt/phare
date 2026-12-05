@@ -165,3 +165,27 @@ public enum DrawerLayout {
         return pages
     }
 }
+
+/// Tiroir ouvert par un dépôt de fichier : il reste ouvert tant que le pointeur ne l'a pas visité, au moins
+/// `minimum` secondes ; dès que le pointeur y est entré puis en est sorti, il peut se refermer. Machine à états
+/// à injecter avec la position (dans le tiroir ou non) et l'heure.
+public struct DropHold: Equatable, Sendable {
+    public static let minimum: TimeInterval = 3
+
+    public private(set) var openedAt: TimeInterval
+    public private(set) var entered = false
+
+    public init(openedAt: TimeInterval) {
+        self.openedAt = openedAt
+    }
+
+    /// Vrai quand le tiroir doit se refermer : le pointeur est entré puis sorti, ou le délai est écoulé sans
+    /// que le pointeur soit jamais entré.
+    public mutating func shouldClose(pointerInside: Bool, now: TimeInterval) -> Bool {
+        if pointerInside {
+            entered = true
+            return false
+        }
+        return entered || now - openedAt >= Self.minimum
+    }
+}

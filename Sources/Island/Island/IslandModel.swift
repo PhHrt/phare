@@ -101,9 +101,9 @@ final class IslandModel {
     // Étagère : fichiers déposés sur l'île (chemins, pas de copies).
     var shelfItems: [ShelfItem] = []
     /// Vrai pendant qu'un fichier est glissé au-dessus de l'île : elle s'ouvre et montre la zone de dépôt.
-    var shelfTargeted = false {
-        didSet { if shelfTargeted, !oldValue, Prefs.wideLayout { page = .files } }
-    }
+    var shelfTargeted = false
+    /// Ouvre le tiroir sur la Bibliothèque (branché sur le tiroir) : après un dépôt sur l'île.
+    @ObservationIgnored var openLibraryDrawer: () -> Void = {}
     @ObservationIgnored var addToShelf: ([URL]) -> Void = { _ in }
     @ObservationIgnored var removeFromShelf: (ShelfItem) -> Void = { _ in }
     @ObservationIgnored var clearShelf: () -> Void = {}
@@ -451,7 +451,6 @@ final class IslandModel {
 
     var pages: [IslandPage] {
         IslandPages.pages(generalCount: generalColumnPages.count, claudeWaiting: pendingPermission != nil && !claudeInline,
-                          hasFiles: shelfVisible || portalRecent,
                           hasAgents: activityVisible && agentSessions.count > IslandPages.sessionsInColumn)
     }
 
@@ -509,8 +508,10 @@ final class IslandModel {
 
     /// Hauteur du contenu de la page courante (sans l'encoche ni les points).
     var widePageHeight: CGFloat {
-        if textEntry == .clipboard { return Layout.clipboardPanel }
-        let extra = (textEntry == .inbox ? Layout.quickAddRow : 0) + (cameraPreviewOn ? Layout.cameraPreview : 0)
+        // Zone de dépôt (fichier glissé sur l'île) : une bande en haut de la page, sous laquelle la page reste.
+        let drop = shelfTargeted ? Layout.dropZone + 10 : 0
+        if textEntry == .clipboard { return drop + Layout.clipboardPanel }
+        let extra = drop + (textEntry == .inbox ? Layout.quickAddRow : 0) + (cameraPreviewOn ? Layout.cameraPreview : 0)
         switch currentPage {
         case .general(let i):
             let columns = generalColumnPages
@@ -520,8 +521,6 @@ final class IslandModel {
         case .claude:
             if pendingPermission?.isPlan == true { return extra + Layout.widePlan }
             return extra + max(permissionCardHeight - 8, Layout.permissionCard)
-        case .files:
-            return extra + Layout.filesPage
         case .agents:
             return extra + CGFloat(agentSessions.count) * Layout.agentLine
         }
@@ -636,8 +635,8 @@ enum Layout {
     /// Demande de Claude en haut du Général : autorisation sur une ligne, ou question et ses choix côte à côte.
     static let inlinePermission: CGFloat = 50
     static let inlineQuestion: CGFloat = 86
-    /// Page Fichiers (titre et vignettes) et plan de Claude en pleine largeur.
-    static let filesPage: CGFloat = 112
+    /// Bande de dépôt en haut de l'île pendant qu'un fichier la survole.
+    static let dropZone: CGFloat = 52
     /// Accueil : une page simple, ou la grille des fonctions.
     static let onboardingPage: CGFloat = 112
     static let onboardingFeatures: CGFloat = 150

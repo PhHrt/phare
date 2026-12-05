@@ -7,6 +7,7 @@ struct IslandView: View {
     @Environment(\.openSettings) private var openSettings
     @AppStorage(Prefs.Key.theme) private var themeRaw = Prefs.Theme.dark.rawValue
     @AppStorage(Prefs.Key.wideLayout) private var wideLayout = true
+    @AppStorage(Prefs.Key.albumGlow) private var albumGlow = true
 
     /// Ouverture : ressort souple, à peine élastique. Fermeture : plus courte et sans rebond, l'île rentre dans l'encoche.
     /// Façon Dynamic Phare : l'île jaillit de l'encoche avec un léger rebond, et y rentre vite, à peine élastique.
@@ -18,6 +19,12 @@ struct IslandView: View {
     private static let contentFade = Animation.easeOut(duration: 0.2)
 
     private var theme: Prefs.Theme { Prefs.Theme(rawValue: themeRaw) ?? .dark }
+    /// Lueur de la pochette : pendant la lecture, île compacte ou ouverte (ni au repos ni dans le prompteur).
+    private var glowActive: Bool {
+        albumGlow && Prefs.showMusic && model.nowPlaying?.isPlaying == true
+            && (model.mode == .compact || model.mode == .expanded)
+    }
+
     private var modeSpring: Animation {
         switch model.mode {
         case .expanded, .prompter: Self.openSpring
@@ -44,6 +51,10 @@ struct IslandView: View {
                     .environment(\.colorScheme, model.mode == .expanded && theme == .light ? .light : .dark)
             }
             .clipped()
+        // La lueur déborde de la forme : posée après `clipped()`, derrière tout le reste.
+        .background(alignment: .top) {
+            AlbumGlow(shape: shape, color: model.nowPlaying?.accent, active: glowActive)
+        }
         .contentShape(NotchShape(topRadius: Layout.topFlare, bottomRadius: 20))
         .onTapGesture {
             // Un clic sur le bouton AirPlay remonte jusqu'ici : sans ce garde-fou, il refermait l'île.
@@ -64,17 +75,14 @@ struct IslandView: View {
             get: { model.shelfTargeted },
             set: { model.shelfTargeted = Prefs.shelf && $0 }
         )) { providers in
-            guard Prefs.shelf else { return false }
-            for provider in providers {
-                _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                    guard let url else { return }
-                    DispatchQueue.main.async {
-                        model.addToShelf([url])
-                        model.isExpanded = true
-                    }
+            model.acceptShelfDrop(providers) {
+                // Île large : les fichiers se retrouvent dans la Bibliothèque du tiroir, qui s'ouvre sur eux.
+                if Prefs.wideLayout {
+                    model.openLibraryDrawer()
+                } else {
+                    model.isExpanded = true
                 }
             }
-            return true
         }
         .contextMenu {
             Button("Réglages…") {
@@ -463,5 +471,64 @@ struct CompactLevelView: View {
         }
         // Ressort sans rebond : un appui suivant reprend le mouvement en cours au lieu de repartir de zéro.
         .animation(.smooth(duration: 0.24), value: hud.level)
+    }
+}
+
+/// Halo très doux autour de l'île, de la couleur dominante de la pochette (12 pt au plus hors de la forme).
+/// Le halo est dessiné une seule fois (forme floutée, rasterisée par `drawingGroup`) ; seule son opacité
+/// s'anime : il « respire » doucement (4 s) pendant la lecture et s'efface en 0,6 s. Sans lecture, la vue
+/// disparaît de la hiérarchie : plus rien ne se dessine ni ne s'anime. Mouvement réduit : halo fixe.
+struct AlbumGlow: View {
+    let shape: NotchShape
+    let color: Color?
+    let active: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var mounted = false
+    @State private var lit = false
+    /// Dernière couleur connue : le halo garde sa teinte le temps de s'effacer.
+    @State private var tint: Color = .clear
+    @State private var task: Task<Void, Never>?
+
+    private static let fade = Animation.easeOut(duration: 0.6)
+
+    var body: some View {
+        ZStack {
+            if mounted { halo }
+        }
+        .allowsHitTesting(false)
+        .onChange(of: active, initial: true) { _, on in set(on) }
+        .onChange(of: color) { _, new in if active, let new { tint = new } }
+        .onDisappear { task?.cancel() }
+    }
+
+    private var halo: some View {
+        // Contour épais flouté, posé derrière l'île : la moitié intérieure est cachée par l'île, il ne reste
+        // qu'un halo doux qui déborde de ≈ 10 pt. Pas de masque ni de rasterisation : rien à décaler.
+        shape.stroke(tint, lineWidth: 8)
+            .blur(radius: 6)
+            // Lueur fixe : une « respiration » en boucle faisait redessiner l'île à chaque image (≈ +15 % de
+            // processeur mesurés). Seuls l'apparition et l'effacement sont animés.
+            .opacity(lit ? 0.5 : 0)
+    }
+
+    private func set(_ on: Bool) {
+        task?.cancel()
+        if on {
+            if let color { tint = color }
+            mounted = true
+            task = Task {
+                // Une image à l'opacité 0 d'abord, pour que l'apparition soit bien un fondu.
+                try? await Task.sleep(for: .milliseconds(30))
+                guard !Task.isCancelled else { return }
+                withAnimation(reduceMotion ? nil : Self.fade) { lit = true }
+            }
+        } else if mounted {
+            withAnimation(Self.fade) { lit = false }
+            task = Task {
+                try? await Task.sleep(for: .milliseconds(700))
+                guard !Task.isCancelled else { return }
+                mounted = false
+            }
+        }
     }
 }

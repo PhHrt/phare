@@ -15,6 +15,11 @@ final class DrawerController {
     private var hideTask: Task<Void, Never>?
     /// Ouvert par commande de debug : ne se referme ni à la souris ni au clic.
     private var pinned = false
+    /// Ouvert par un dépôt de fichier : reste ouvert jusqu'à ce que le pointeur y soit entré puis sorti (3 s au moins).
+    private var dropHold: DropHold?
+    private var dropHoldTask: Task<Void, Never>?
+    /// App au premier plan avant une recherche, à qui on rend le clavier ensuite.
+    private var previousApp: NSRunningApplication?
     private var screenFrame: NSRect = .zero
     private var drawerFrame: NSRect = .zero
 
@@ -34,21 +39,71 @@ final class DrawerController {
         panel.contentView = host
         island.onPointerMoved = { [weak self] in self?.pointerMoved() }
         island.onMouseDown = { [weak self] in self?.mouseDown() }
+        model.requestClose = { [weak self] in self?.close() }
+        islandModel.openLibraryDrawer = { [weak self] in self?.showLibrary() }
+        followSearch()
+        // La fenêtre perd le clavier d'elle-même (autre app au premier plan) : la recherche est finie.
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.model.searching = false }
+        }
+    }
+
+    // MARK: Clavier
+
+    /// Suit `model.searching` : la fenêtre prend le clavier tant que la recherche sert, le rend ensuite.
+    private func followSearch() {
+        let searching = withObservationTracking { model.searching } onChange: { [weak self] in
+            DispatchQueue.main.async { self?.followSearch() }
+        }
+        if searching {
+            guard isOpen, !panel.acceptsKeyboard else {
+                if !isOpen { model.searching = false }
+                return
+            }
+            // Le clavier va à l'app active : Phare passe au premier plan le temps de la recherche, puis rend la main.
+            let front = NSWorkspace.shared.frontmostApplication
+            previousApp = front?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : front
+            panel.acceptsKeyboard = true
+            NSApp.activate()
+            panel.makeKeyAndOrderFront(nil)
+            model.keyboardActive = true
+        } else if panel.acceptsKeyboard {
+            panel.acceptsKeyboard = false
+            model.keyboardActive = false
+            panel.resignKey()
+            panel.orderFrontRegardless()
+            if let previousApp, !previousApp.isTerminated {
+                previousApp.activate()
+            } else {
+                NSApp.deactivate()
+            }
+            previousApp = nil
+        }
     }
 
     // MARK: Souris
 
     private func pointerMoved() {
-        guard Prefs.drawerEnabled else {
-            if isOpen { close() }
-            dwellTask?.cancel()
-            dwell.reset()
-            return
-        }
         let p = NSEvent.mouseLocation
         if isOpen {
             guard !pinned else { return }
             let inside = DrawerGeometry.hitRect(frame: drawerFrame, screen: screenFrame, side: model.side).contains(p)
+            // Ouvert par un dépôt : on laisse le temps de venir le voir.
+            if var hold = dropHold {
+                let close = hold.shouldClose(pointerInside: inside, now: ProcessInfo.processInfo.systemUptime)
+                dropHold = close ? nil : hold
+                if !close {
+                    closeTask?.cancel()
+                    closeTask = nil
+                    return
+                }
+            }
+            // Pas de fermeture pendant une recherche (même pointeur dehors) ; un clic ailleurs ou Échap ferme.
+            if model.searching, !inside {
+                closeTask?.cancel()
+                closeTask = nil
+                return
+            }
             if inside {
                 closeTask?.cancel()
                 closeTask = nil
@@ -59,6 +114,12 @@ final class DrawerController {
                     self?.close()
                 }
             }
+            return
+        }
+        // Le réglage coupe l'ouverture par le bord ; un fichier déposé sur l'île ouvre quand même la Bibliothèque.
+        guard Prefs.drawerEnabled else {
+            dwellTask?.cancel()
+            dwell.reset()
             return
         }
         evaluateDwell(at: p)
@@ -110,6 +171,23 @@ final class DrawerController {
         pinned = debug
     }
 
+    /// Après un dépôt de fichier sur l'île : le tiroir s'ouvre sur la Bibliothèque, sur l'écran de l'île et au côté
+    /// choisi. Il reste ouvert jusqu'à ce que le pointeur y soit entré puis sorti, ou 3 s s'il n'y entre pas.
+    func showLibrary() {
+        model.page = .library
+        guard !isOpen, let screen = IslandScreens.current else { return }
+        open(on: screen, side: Prefs.drawerSide)
+        let now = ProcessInfo.processInfo.systemUptime
+        dropHold = DropHold(openedAt: now)
+        dropHoldTask?.cancel()
+        // Un pointeur immobile n'envoie plus d'événement : on se réveille à l'échéance des 3 s.
+        dropHoldTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(Int(DropHold.minimum * 1000) + 50))
+            guard !Task.isCancelled else { return }
+            self?.pointerMoved()
+        }
+    }
+
     private func open(on screen: NSScreen, side: DrawerSide) {
         guard !isOpen else { return }
         isOpen = true
@@ -140,8 +218,14 @@ final class DrawerController {
         closeTask = nil
         pinned = false
         dwell.reset()
+        dropHold = nil
+        dropHoldTask?.cancel()
+        dropHoldTask = nil
         guard isOpen else { return }
         isOpen = false
+        // Le clavier est rendu (voir `followSearch`) et la recherche repart de zéro à la prochaine ouverture.
+        model.searching = false
+        model.query = ""
         islandModel.drawerOpen = false
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeIn(duration: 0.2)) { model.shown = false }
         hideTask?.cancel()

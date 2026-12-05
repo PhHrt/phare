@@ -25,7 +25,7 @@ extension IslandModel {
                 title: long ? "Un morceau au titre vraiment très long pour voir ce qui se passe" : "Truly",
                 artist: long ? "Un artiste avec un nom à rallonge et des invités" : "Cigarettes After Sex",
                 album: "", duration: 243, elapsed: 47, timestamp: now, rate: 1, isPlaying: true,
-                bundleID: "com.apple.Music", appName: "Musique", artwork: nil, artworkPath: nil, accent: .gray)
+                bundleID: "com.apple.Music", appName: "Musique", artwork: nil, artworkPath: nil, accent: .pink)
         }
         if v["e", default: 0] == 1 {
             demo.agendaEvent = AgendaEvent(id: "demo", title: long ? "Réunion de lancement du projet avec toute l'équipe" : "Point d'équipe",

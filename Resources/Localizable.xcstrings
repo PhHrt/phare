@@ -161,6 +161,16 @@
         }
       }
     },
+    "+ %lld autres": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ %lld more"
+          }
+        }
+      }
+    },
     "1 envoi": {
       "localizations": {
         "en": {
@@ -454,6 +464,16 @@
         }
       }
     },
+    "Aperçu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overview"
+          }
+        }
+      }
+    },
     "Aperçu de la caméra": {
       "localizations": {
         "en": {
@@ -490,6 +510,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stopped"
+          }
+        }
+      }
+    },
+    "Aucun agent en cours": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No agents running"
+          }
+        }
+      }
+    },
+    "Aucun fichier ne correspond.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching files."
           }
         }
       }
@@ -692,6 +732,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac battery"
+          }
+        }
+      }
+    },
+    "Bibliothèque": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library"
           }
         }
       }
@@ -1107,6 +1157,16 @@
         }
       }
     },
+    "Côté :": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side:"
+          }
+        }
+      }
+    },
     "Dans tes minima": {
       "localizations": {
         "en": {
@@ -1144,6 +1204,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Folder"
+          }
+        }
+      }
+    },
+    "Droite": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
           }
         }
       }
@@ -1208,6 +1278,16 @@
         }
       }
     },
+    "Dépose pour ranger sur l'étagère": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop to put it on the shelf"
+          }
+        }
+      }
+    },
     "Dépose tes fichiers ici": {
       "localizations": {
         "en": {
@@ -1239,6 +1319,16 @@
       }
     },
     "EQ %@": {},
+    "Effacer la recherche": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear search"
+          }
+        }
+      }
+    },
     "Empreinte": {
       "localizations": {
         "en": {
@@ -1459,16 +1549,6 @@
         }
       }
     },
-    "Fichiers": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Files"
-          }
-        }
-      }
-    },
     "Fichiers : bouton iPhone de l'étagère, ou clic droit sur un fichier de l'étagère. Presse-papiers : menu Phare. L'iPhone récupère les envois en ouvrant l'app Portal (même réseau Wi-Fi) ; un envoi non récupéré est retiré au bout d'une semaine.": {
       "localizations": {
         "en": {
@@ -1536,6 +1616,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keep Mac awake · right-click for a duration"
+          }
+        }
+      }
+    },
+    "Gauche": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
           }
         }
       }
@@ -1770,12 +1860,12 @@
         }
       }
     },
-    "L'île s'ouvre en largeur : une page Général en colonnes (l'ordre des blocs ci-dessous), et une page qui apparaît quand Claude attend une réponse, quand l'étagère a des fichiers ou quand des sessions tournent. Points ou deux doigts pour changer de page.": {
+    "L'île s'ouvre en largeur : une page Général en colonnes (l'ordre des blocs ci-dessous), et une page qui apparaît quand Claude attend une réponse, ou quand des sessions tournent. Points ou deux doigts pour changer de page.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The island opens wide: a General page in columns (in the block order below), and a page that appears when Claude is waiting for an answer, when the shelf has files or when sessions are running. Dots or two fingers to switch pages."
+            "value": "The island opens wide: a General page in columns (the block order below), and a page that appears when Claude is waiting for an answer or when sessions are running. Dots or two fingers to change page."
           }
         }
       }
@@ -2019,6 +2109,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Read %@ from aviationweather.gov"
+          }
+        }
+      }
+    },
+    "Lueur de la pochette autour de l'île": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album artwork glow around the island"
           }
         }
       }
@@ -2464,6 +2564,16 @@
         }
       }
     },
+    "Ouvrir le tiroir en collant la souris au bord de l'écran": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the drawer by pushing the pointer against the screen edge"
+          }
+        }
+      }
+    },
     "Ouvrir les Réglages": {
       "localizations": {
         "en": {
@@ -2542,6 +2652,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Partly cloudy"
+          }
+        }
+      }
+    },
+    "Pas de batterie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No battery"
           }
         }
       }
@@ -2806,6 +2926,36 @@
         }
       }
     },
+    "Pression critique": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Critical pressure"
+          }
+        }
+      }
+    },
+    "Pression normale": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal pressure"
+          }
+        }
+      }
+    },
+    "Pression élevée": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High pressure"
+          }
+        }
+      }
+    },
     "Processeur": {
       "localizations": {
         "en": {
@@ -3046,6 +3196,16 @@
         }
       }
     },
+    "Rechercher": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        }
+      }
+    },
     "Rechercher automatiquement les mises à jour": {
       "localizations": {
         "en": {
@@ -3282,6 +3442,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing"
+          }
+        }
+      }
+    },
+    "Rien d'autre aujourd'hui": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing else today"
           }
         }
       }
@@ -3701,6 +3871,16 @@
         }
       }
     },
+    "Tiroir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drawer"
+          }
+        }
+      }
+    },
     "Ton encoche devient une île vivante : musique, agenda, fichiers, Claude Code… Quelques choix et c'est parti.": {
       "localizations": {
         "en": {
@@ -3952,6 +4132,16 @@
         }
       }
     },
+    "Wi-Fi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
+        }
+      }
+    },
     "Widgets": {},
     "aucune prévision complète pour une partie du vol": {
       "localizations": {
@@ -4040,6 +4230,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "tomorrow %@"
+          }
+        }
+      }
+    },
+    "en charge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "charging"
           }
         }
       }
@@ -4292,6 +4492,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "gusts %lld kt > %lld"
+          }
+        }
+      }
+    },
+    "rappel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reminder"
+          }
+        }
+      }
+    },
+    "sur batterie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on battery"
+          }
+        }
+      }
+    },
+    "sur secteur": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plugged in"
           }
         }
       }
@@ -4588,6 +4818,7 @@
       }
     },
     "–": {},
+    "↳ %@": {},
     "⌥⌘I : ajout rapide.": {
       "localizations": {
         "en": {

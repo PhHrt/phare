@@ -161,4 +161,24 @@ struct DrawerLayoutTests {
             }
         }
     }
+
+    @Test func dropHoldWaitsThreeSecondsIfPointerNeverEnters() {
+        var hold = DropHold(openedAt: 100)
+        let early = hold.shouldClose(pointerInside: false, now: 101)
+        let almost = hold.shouldClose(pointerInside: false, now: 102.9)
+        let due = hold.shouldClose(pointerInside: false, now: 103)
+        #expect(!early)
+        #expect(!almost)
+        #expect(due)
+    }
+
+    @Test func dropHoldClosesAfterPointerEntersThenLeaves() {
+        var hold = DropHold(openedAt: 100)
+        let entering = hold.shouldClose(pointerInside: true, now: 100.5)
+        let staying = hold.shouldClose(pointerInside: true, now: 110)
+        let leaving = hold.shouldClose(pointerInside: false, now: 110.1)
+        #expect(!entering)
+        #expect(!staying)
+        #expect(leaving)
+    }
 }

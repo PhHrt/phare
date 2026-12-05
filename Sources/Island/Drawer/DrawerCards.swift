@@ -19,7 +19,7 @@ enum DrawerCards {
         switch section {
         case .overview: overview(island, now: now, availableHeight: availableHeight)
         case .agents: agents(island, now: now, availableHeight: availableHeight)
-        case .library: library
+        case .library: library(availableHeight: availableHeight)
         }
     }
 
@@ -118,12 +118,12 @@ enum DrawerCards {
         return list
     }
 
-    // MARK: Bibliothèque (étape suivante)
+    // MARK: Bibliothèque
 
-    private static var library: [DrawerCard] {
-        [DrawerCard(spec: .init(id: 0, size: .wide, height: 170)) { DrawerCardFrame(label: "Étagère") },
-         DrawerCard(spec: .init(id: 1, size: .small, height: 100)) { DrawerCardFrame(label: "Carte") },
-         DrawerCard(spec: .init(id: 2, size: .small, height: 100)) { DrawerCardFrame(label: "Carte") }]
+    /// Une page pleine, pas des cartes à répartir : une seule « carte » large qui prend toute la hauteur et défile
+    /// à l'intérieur (recherche, étagère, presse-papiers).
+    private static func library(availableHeight: CGFloat) -> [DrawerCard] {
+        [DrawerCard(spec: .init(id: 0, size: .wide, height: max(availableHeight, 1))) { DrawerLibraryView() }]
     }
 }
 

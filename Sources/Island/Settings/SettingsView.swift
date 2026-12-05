@@ -52,6 +52,8 @@ struct GeneralSettings: View {
     @AppStorage(Prefs.Key.expandedOrder) private var expandedOrder = ""
     @AppStorage(Prefs.Key.portalInIsland) private var portalInIsland = true
     @AppStorage(Prefs.Key.callControls) private var callControls = true
+    @AppStorage(Prefs.Key.drawerEnabled) private var drawerEnabled = true
+    @AppStorage(Prefs.Key.drawerSide) private var drawerSide = DrawerSide.right.rawValue
 
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var loginError: String?
@@ -106,6 +108,14 @@ struct GeneralSettings: View {
                         get: { AppUpdater.shared.automaticallyChecks }, set: { AppUpdater.shared.automaticallyChecks = $0 }))
                     Button("Rechercher maintenant") { AppUpdater.shared.checkForUpdates() }
                 }
+            }
+            Section("Tiroir") {
+                Toggle("Tiroir de cartes (bord de l'écran)", isOn: $drawerEnabled)
+                Picker("Côté :", selection: $drawerSide) {
+                    Text("Droite").tag(DrawerSide.right.rawValue)
+                    Text("Gauche").tag(DrawerSide.left.rawValue)
+                }
+                .disabled(!drawerEnabled)
             }
             Section("Apparence") {
                 Toggle("Île large en pages (prototype)", isOn: $wideLayout)

@@ -51,6 +51,9 @@ final class IslandPanelController {
     private var hoverTask: Task<Void, Never>?
     private var collapseTask: Task<Void, Never>?
     private var swipe = IslandSwipe()
+    /// Le tiroir se branche sur les mêmes moniteurs de souris que l'île : pas de second jeu de moniteurs.
+    var onPointerMoved: (() -> Void)?
+    var onMouseDown: (() -> Void)?
     /// App au premier plan avant une saisie dans l'île, à qui on rend le clavier ensuite.
     private var previousApp: NSRunningApplication?
 
@@ -77,7 +80,10 @@ final class IslandPanelController {
             }
         }
         let handler: (NSEvent) -> Void = { [weak self] _ in
-            MainActor.assumeIsolated { self?.mouseMoved() }
+            MainActor.assumeIsolated {
+                self?.mouseMoved()
+                self?.onPointerMoved?()
+            }
         }
         if let g = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged], handler: handler) {
             monitors.append(g)
@@ -99,6 +105,7 @@ final class IslandPanelController {
         // Clic hors de l'île ouverte -> on referme (sauf si une popup de l'île est ouverte : menu de sortie, AirPlay).
         if let c = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown], handler: { [weak self] _ in
             MainActor.assumeIsolated {
+                self?.onMouseDown?()
                 guard let self, !self.model.isPopupOpen else { return }
                 self.collapse(reason: "clic ailleurs")
             }

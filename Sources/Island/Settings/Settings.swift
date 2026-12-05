@@ -69,6 +69,8 @@ enum Prefs {
         static let prompterText = "prompterText"
         static let prompterSpeed = "prompterSpeed"
         static let prompterFontSize = "prompterFontSize"
+        static let drawerEnabled = "drawerEnabled"
+        static let drawerSide = "drawerSide"
     }
 
     enum Theme: String, CaseIterable, Identifiable {
@@ -154,6 +156,8 @@ enum Prefs {
             Key.prompterText: "",
             Key.prompterSpeed: PrompterClock.defaultSpeed,
             Key.prompterFontSize: 22.0,
+            Key.drawerEnabled: true,
+            Key.drawerSide: DrawerSide.right.rawValue,
         ])
     }
 
@@ -234,6 +238,8 @@ enum Prefs {
         set { d.set(newValue, forKey: Key.prompterSpeed) }
     }
     static var remindersCount: Int { min(5, max(1, d.integer(forKey: Key.remindersCount))) }
+    static var drawerEnabled: Bool { d.bool(forKey: Key.drawerEnabled) }
+    static var drawerSide: DrawerSide { DrawerSide(rawValue: d.string(forKey: Key.drawerSide) ?? "") ?? .right }
     static var lockScreen: Bool { d.bool(forKey: Key.lockScreen) }
     static var lockScreenBottom: Bool { d.bool(forKey: Key.lockScreenBottom) }
     static var screen: ScreenChoice { ScreenChoice(rawValue: d.string(forKey: Key.screen) ?? "") ?? .notch }

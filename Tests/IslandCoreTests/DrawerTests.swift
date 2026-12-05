@@ -1,0 +1,164 @@
+import CoreGraphics
+import Testing
+@testable import IslandCore
+
+@Suite("Tiroir : bord de l'écran")
+struct EdgeDwellTests {
+    let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
+    let mid = CGPoint(x: 1511, y: 491)
+
+    @Test func opensAfterDwellOnRightEdge() {
+        var d = EdgeDwell()
+        #expect(d.feed(pointer: mid, screen: screen, side: .right, now: 10) == nil)
+        #expect(d.isTiming)
+        #expect(d.feed(pointer: mid, screen: screen, side: .right, now: 10.39) == nil)
+        #expect(d.feed(pointer: mid, screen: screen, side: .right, now: 10.4) == .open)
+        // Une seule fois, tant que le pointeur reste.
+        #expect(d.feed(pointer: mid, screen: screen, side: .right, now: 12) == nil)
+        #expect(!d.isTiming)
+    }
+
+    @Test func leavingTheZoneResets() {
+        var d = EdgeDwell()
+        _ = d.feed(pointer: mid, screen: screen, side: .right, now: 0)
+        #expect(d.feed(pointer: CGPoint(x: 1400, y: 491), screen: screen, side: .right, now: 0.3) == nil)
+        #expect(!d.isTiming)
+        #expect(d.feed(pointer: mid, screen: screen, side: .right, now: 0.5) == nil)
+        #expect(d.feed(pointer: mid, screen: screen, side: .right, now: 0.8) == nil)
+        #expect(d.feed(pointer: mid, screen: screen, side: .right, now: 0.9) == .open)
+        // Sortir puis revenir permet de rouvrir.
+        _ = d.feed(pointer: CGPoint(x: 100, y: 491), screen: screen, side: .right, now: 1)
+        _ = d.feed(pointer: mid, screen: screen, side: .right, now: 2)
+        #expect(d.feed(pointer: mid, screen: screen, side: .right, now: 2.5) == .open)
+    }
+
+    @Test func zoneBoundaries() {
+        func zone(_ x: CGFloat, _ y: CGFloat, _ side: DrawerSide = .right) -> Bool {
+            EdgeDwell.inZone(pointer: CGPoint(x: x, y: y), screen: screen, side: side)
+        }
+        #expect(zone(1510, 491))
+        #expect(!zone(1509.9, 491))
+        #expect(zone(1512, 491))
+        #expect(zone(1511, 591))
+        #expect(!zone(1511, 591.5))
+        #expect(zone(1511, 391))
+        #expect(!zone(1511, 390))
+        #expect(zone(2, 491, .left))
+        #expect(!zone(3, 491, .left))
+        #expect(zone(0, 491, .left))
+        #expect(!zone(1511, 491, .left))
+        #expect(!EdgeDwell.inZone(pointer: mid, screen: .zero, side: .right))
+    }
+
+    @Test func neverInTheTopForty() {
+        // Écran court : la bande de 200 pt déborde dans les 40 pt du haut, qu'on exclut.
+        let short = CGRect(x: 0, y: 0, width: 800, height: 240)
+        #expect(EdgeDwell.inZone(pointer: CGPoint(x: 799, y: 190), screen: short, side: .right))
+        #expect(!EdgeDwell.inZone(pointer: CGPoint(x: 799, y: 201), screen: short, side: .right))
+    }
+
+    @Test func worksOnOffsetScreens() {
+        let second = CGRect(x: -1920, y: 100, width: 1920, height: 1080)
+        var d = EdgeDwell()
+        let p = CGPoint(x: -1920, y: second.midY)
+        _ = d.feed(pointer: p, screen: second, side: .left, now: 0)
+        #expect(d.feed(pointer: p, screen: second, side: .left, now: 0.45) == .open)
+    }
+}
+
+@Suite("Tiroir : cadre")
+struct DrawerGeometryTests {
+    @Test func frameOnTheRight() {
+        let visible = CGRect(x: 0, y: 80, width: 1512, height: 870)
+        let f = DrawerGeometry.frame(visibleFrame: visible, side: .right)
+        #expect(f == CGRect(x: 1200, y: 92, width: 300, height: 846))
+    }
+
+    @Test func frameOnTheLeft() {
+        let visible = CGRect(x: 100, y: 0, width: 1000, height: 700)
+        let f = DrawerGeometry.frame(visibleFrame: visible, side: .left)
+        #expect(f == CGRect(x: 112, y: 12, width: 300, height: 676))
+    }
+
+    @Test func hitRectReachesTheEdge() {
+        let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let f = DrawerGeometry.frame(visibleFrame: screen, side: .right)
+        let r = DrawerGeometry.hitRect(frame: f, screen: screen, side: .right)
+        #expect(r.contains(CGPoint(x: 1512, y: 491)))
+        #expect(!r.contains(CGPoint(x: 1100, y: 491)))
+        let l = DrawerGeometry.hitRect(frame: DrawerGeometry.frame(visibleFrame: screen, side: .left), screen: screen, side: .left)
+        #expect(l.contains(CGPoint(x: 0, y: 491)))
+    }
+
+    @Test func pages() {
+        #expect(DrawerPage.allCases.map(\.rawValue) == ["overview", "agents", "library"])
+        #expect(DrawerPage.overview.title == "Aperçu")
+        #expect(DrawerSide.allCases.map(\.rawValue) == ["right", "left"])
+    }
+}
+
+@Suite("Tiroir : disposition des cartes")
+struct DrawerLayoutTests {
+    func small(_ id: Int, _ h: CGFloat = 100) -> DrawerCardSpec { .init(id: id, size: .small, height: h) }
+    func wide(_ id: Int, _ h: CGFloat = 100) -> DrawerCardSpec { .init(id: id, size: .wide, height: h) }
+
+    @Test func smallCardsPairUp() {
+        let rows = DrawerLayout.rows(of: [small(0), small(1), small(2)])
+        #expect(rows.map { $0.cards.map(\.id) } == [[0, 1], [2]])
+    }
+
+    @Test func wideTakesItsRowAndKeepsOrder() {
+        let rows = DrawerLayout.rows(of: [small(0), wide(1), small(2), small(3), wide(4)])
+        #expect(rows.map { $0.cards.map(\.id) } == [[0], [1], [2, 3], [4]])
+    }
+
+    @Test func rowHeightIsTheTallest() {
+        let r = DrawerRow(cards: [small(0, 80), small(1, 120)])
+        #expect(r.height == 120)
+        #expect(DrawerLayout.height(of: [r, DrawerRow(cards: [wide(2, 50)])]) == CGFloat(120 + 9 + 50))
+        #expect(DrawerLayout.height(of: []) == 0)
+    }
+
+    @Test func overflowMovesToNextPage() {
+        // Rangées de 100 : deux tiennent dans 209 (100 + 9 + 100), pas trois.
+        let pages = DrawerLayout.pack([wide(0), wide(1), wide(2)], availableHeight: 209)
+        #expect(pages.map { $0.map { $0.cards.map(\.id) } } == [[[0], [1]], [[2]]])
+        let tight = DrawerLayout.pack([wide(0), wide(1)], availableHeight: 208)
+        #expect(tight.count == 2)
+    }
+
+    @Test func tooTallSingleCardStaysAlone() {
+        let pages = DrawerLayout.pack([wide(0, 500), small(1), small(2)], availableHeight: 300)
+        #expect(pages.map { $0.flatMap(\.cards).map(\.id) } == [[0], [1, 2]])
+    }
+
+    @Test func tooTallPairIsSplit() {
+        let pages = DrawerLayout.pack([small(0, 500), small(1, 500)], availableHeight: 300)
+        #expect(pages.map { $0.flatMap(\.cards).map(\.id) } == [[0], [1]])
+    }
+
+    @Test func emptyHasNoPages() {
+        #expect(DrawerLayout.pack([], availableHeight: 400).isEmpty)
+    }
+
+    @Test func randomizedSweep() {
+        var state: UInt64 = 0x1DEA_2026
+        func next(_ n: Int) -> Int {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            return Int((state >> 33) % UInt64(n))
+        }
+        for _ in 0..<3000 {
+            let count = next(14)
+            let cards = (0..<count).map { DrawerCardSpec(id: $0, size: next(3) == 0 ? .wide : .small, height: CGFloat(40 + next(200))) }
+            let available = CGFloat(60 + next(700))
+            let pages = DrawerLayout.pack(cards, availableHeight: available)
+            let placed = pages.flatMap { $0.flatMap(\.cards) }.map(\.id)
+            #expect(placed == Array(0..<count))
+            for page in pages {
+                #expect(!page.isEmpty)
+                let n = page.flatMap(\.cards).count
+                if n > 1 { #expect(DrawerLayout.height(of: page) <= available) }
+            }
+        }
+    }
+}

@@ -128,8 +128,7 @@ final class DrawerController {
     private func evaluateDwell(at p: CGPoint) {
         let side = Prefs.drawerSide
         // Écran sous le pointeur ; la marge d'un point rattrape le bord, que `contains` exclut.
-        guard NSMenu.menuBarVisible(),
-              let screen = NSScreen.screens.first(where: { $0.frame.insetBy(dx: -1, dy: -1).contains(p) }) else {
+        guard let screen = NSScreen.screens.first(where: { $0.frame.insetBy(dx: -1, dy: -1).contains(p) }) else {
             dwell.reset()
             dwellTask?.cancel()
             return
@@ -137,6 +136,9 @@ final class DrawerController {
         let event = dwell.feed(pointer: p, screen: screen.frame, side: side, now: ProcessInfo.processInfo.systemUptime)
         if event == .open {
             dwellTask?.cancel()
+            // Pas par-dessus une app en plein écran (vidéo, présentation). `NSMenu.menuBarVisible()` ne convient
+            // pas : pour une app sans barre de menus comme Phare, il répond toujours « cachée ».
+            guard !Self.fullScreenAppActive(on: screen) else { return }
             open(on: screen, side: side)
         } else if dwell.isTiming {
             // Un pointeur immobile n'envoie plus d'événement : on se réveille à l'échéance. Cette minuterie
@@ -234,6 +236,19 @@ final class DrawerController {
             guard !Task.isCancelled, let self, !self.model.shown else { return }
             self.panel.orderOut(nil)
             DebugLog.write("tiroir: fermé")
+        }
+    }
+
+    /// L'app au premier plan montre-t-elle une fenêtre qui couvre tout cet écran ? Lu une fois, au moment d'ouvrir.
+    static func fullScreenAppActive(on screen: NSScreen) -> Bool {
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]] else { return false }
+        let size = screen.frame.size
+        return windows.contains { w in
+            guard (w[kCGWindowOwnerPID as String] as? pid_t) == pid, (w[kCGWindowLayer as String] as? Int) == 0,
+                  let b = w[kCGWindowBounds as String] as? [String: CGFloat] else { return false }
+            return abs((b["Width"] ?? 0) - size.width) < 1 && abs((b["Height"] ?? 0) - size.height) < 1
         }
     }
 

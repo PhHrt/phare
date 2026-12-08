@@ -59,6 +59,7 @@ struct WideExpandedView: View {
                            alignment: .top)
             } else {
             VStack(spacing: 10) {
+                if model.shelfTargeted { ShelfDropZone() }
                 if model.textEntry == .inbox { QuickAddRow() }
                 if model.cameraPreviewOn { CameraPreviewBlock() }
                 ZStack(alignment: .topLeading) {
@@ -113,8 +114,6 @@ struct WideExpandedView: View {
                 if let request = model.pendingPermission {
                     ClaudePageView(request: request)
                 }
-            case .files:
-                FilesPageView()
             case .agents:
                 VStack(spacing: 0) {
                     ForEach(model.agentSessions) { session in
@@ -541,76 +540,6 @@ struct InlineClaudeCard: View {
         if !q.header.isEmpty { parts.append(q.header) }
         if let project = request.project { parts.append(project) }
         return parts.joined(separator: " · ")
-    }
-}
-
-/// Page Fichiers : l'étagère en grandes vignettes, ce qui vient d'arriver de l'iPhone, et les actions en verre.
-struct FilesPageView: View {
-    @Environment(IslandModel.self) private var model
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 20) {
-            VStack(alignment: .leading, spacing: 7) {
-                Text(model.shelfItems.isEmpty ? String(localized: "Étagère") : (model.shelfItems.count == 1 ? String(localized: "Étagère · 1 fichier")
-                    : String(localized: "Étagère · \(model.shelfItems.count) fichiers")))
-                    .font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.tertiary)
-                Group {
-                    if model.shelfItems.isEmpty {
-                        HStack(spacing: 8) {
-                            Image(systemName: "tray.and.arrow.down").foregroundStyle(.cyan)
-                            Text("Dépose tes fichiers ici").font(.system(size: 12.5, weight: .medium))
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 4) {
-                                ForEach(model.shelfItems) { ShelfTile(item: $0, size: 52) }
-                            }
-                            .padding(.horizontal, 6)
-                        }
-                    }
-                }
-                .frame(height: 80)
-                .frame(maxWidth: .infinity)
-                .background(.primary.opacity(model.shelfTargeted ? 0.12 : 0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-                        .foregroundStyle(.cyan.opacity(model.shelfTargeted ? 0.9 : 0))
-                )
-                .animation(.easeOut(duration: 0.15), value: model.shelfTargeted)
-            }
-            if model.portalRecent, let item = PortalService.shared.recent {
-                VStack(alignment: .leading, spacing: 7) {
-                    Text("Reçu de l'iPhone").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.tertiary)
-                    PortalReceivedTile(item: item)
-                }
-                .frame(width: 190)
-            }
-            if !model.shelfItems.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Envoyer").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.tertiary)
-                    action("AirDrop", "dot.radiowaves.up.forward") { model.airDropShelf() }
-                    if Prefs.portal {
-                        action("iPhone", "iphone.and.arrow.forward") { model.sendShelfToPhone() }
-                            .help("Envoyer à l'iPhone avec Portal (récupéré à l'ouverture de l'app)")
-                    }
-                    action(String(localized: "Vider"), "xmark") { model.clearShelf() }
-                        .help("Vider l'étagère (les fichiers ne sont pas supprimés)")
-                }
-                .frame(width: 120)
-            }
-        }
-    }
-
-    private func action(_ title: String, _ symbol: String, run: @escaping () -> Void) -> some View {
-        Button(action: run) {
-            Label { Text(title).foregroundStyle(.primary) } icon: { Image(systemName: symbol) }
-                .font(.system(size: 12, weight: .medium))
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .buttonStyle(.glass)
-        .controlSize(.small)
     }
 }
 

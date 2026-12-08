@@ -23,20 +23,20 @@ struct IslandPagesTests {
     }
 
     @Test func contextPagesComeAfterGeneral() {
-        #expect(IslandPages.pages(generalCount: 1, claudeWaiting: false, hasFiles: false, hasAgents: false) == [.general(0)])
-        #expect(IslandPages.pages(generalCount: 2, claudeWaiting: true, hasFiles: true, hasAgents: true)
-                == [.general(0), .general(1), .claude, .files, .agents])
-        #expect(IslandPages.pages(generalCount: 0, claudeWaiting: false, hasFiles: false, hasAgents: true) == [.general(0), .agents])
+        #expect(IslandPages.pages(generalCount: 1, claudeWaiting: false, hasAgents: false) == [.general(0)])
+        #expect(IslandPages.pages(generalCount: 2, claudeWaiting: true, hasAgents: true)
+                == [.general(0), .general(1), .claude, .agents])
+        #expect(IslandPages.pages(generalCount: 0, claudeWaiting: false, hasAgents: true) == [.general(0), .agents])
     }
 
     @Test func navigationStopsAtTheEnds() {
-        let pages: [IslandPage] = [.general(0), .claude, .files]
+        let pages: [IslandPage] = [.general(0), .claude, .agents]
         #expect(IslandPages.neighbor(of: .general(0), step: 1, in: pages) == .claude)
-        #expect(IslandPages.neighbor(of: .files, step: 1, in: pages) == .files)
+        #expect(IslandPages.neighbor(of: .agents, step: 1, in: pages) == .agents)
         #expect(IslandPages.neighbor(of: .general(0), step: -1, in: pages) == .general(0))
         // La page Claude a disparu (réponse donnée) : retour à la première.
-        #expect(IslandPages.resolve(.claude, in: [.general(0), .files]) == .general(0))
-        #expect(IslandPages.resolve(.files, in: [.general(0), .files]) == .files)
+        #expect(IslandPages.resolve(.claude, in: [.general(0), .agents]) == .general(0))
+        #expect(IslandPages.resolve(.agents, in: [.general(0), .agents]) == .agents)
     }
 
     @Test func widthFollowsTheScreen() {

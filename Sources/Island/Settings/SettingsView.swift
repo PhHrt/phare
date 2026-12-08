@@ -20,6 +20,7 @@ struct GeneralSettings: View {
     @AppStorage(Prefs.Key.systemStats) private var systemStats = true
     @AppStorage(Prefs.Key.flightWeather) private var flightWeather = true
     @AppStorage(Prefs.Key.wideLayout) private var wideLayout = true
+    @AppStorage(Prefs.Key.albumGlow) private var albumGlow = true
     @AppStorage(Prefs.Key.replaceSystemHUD) private var replaceSystemHUD = true
     @State private var languageChanged = false
     @AppStorage(Prefs.Key.quickAdd) private var quickAdd = true
@@ -52,6 +53,8 @@ struct GeneralSettings: View {
     @AppStorage(Prefs.Key.expandedOrder) private var expandedOrder = ""
     @AppStorage(Prefs.Key.portalInIsland) private var portalInIsland = true
     @AppStorage(Prefs.Key.callControls) private var callControls = true
+    @AppStorage(Prefs.Key.drawerEnabled) private var drawerEnabled = true
+    @AppStorage(Prefs.Key.drawerSide) private var drawerSide = DrawerSide.right.rawValue
 
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var loginError: String?
@@ -107,9 +110,17 @@ struct GeneralSettings: View {
                     Button("Rechercher maintenant") { AppUpdater.shared.checkForUpdates() }
                 }
             }
+            Section("Tiroir") {
+                Toggle("Ouvrir le tiroir en collant la souris au bord de l'écran", isOn: $drawerEnabled)
+                Picker("Côté :", selection: $drawerSide) {
+                    Text("Droite").tag(DrawerSide.right.rawValue)
+                    Text("Gauche").tag(DrawerSide.left.rawValue)
+                }
+                .disabled(!drawerEnabled)
+            }
             Section("Apparence") {
                 Toggle("Île large en pages (prototype)", isOn: $wideLayout)
-                Text("L'île s'ouvre en largeur : une page Général en colonnes (l'ordre des blocs ci-dessous), et une page qui apparaît quand Claude attend une réponse, quand l'étagère a des fichiers ou quand des sessions tournent. Points ou deux doigts pour changer de page.")
+                Text("L'île s'ouvre en largeur : une page Général en colonnes (l'ordre des blocs ci-dessous), et une page qui apparaît quand Claude attend une réponse, ou quand des sessions tournent. Points ou deux doigts pour changer de page.")
                     .font(.caption).foregroundStyle(.secondary)
                 Picker("Langue", selection: Binding(get: { AppLanguage.current }, set: { AppLanguage.current = $0; languageChanged = true })) {
                     Text("Automatique (langue du Mac)").tag("")
@@ -129,6 +140,7 @@ struct GeneralSettings: View {
                 Picker("Écran", selection: $screen) {
                     ForEach(Prefs.ScreenChoice.allCases) { Text($0.label).tag($0.rawValue) }
                 }
+                Toggle("Lueur de la pochette autour de l'île", isOn: $albumGlow)
                 Toggle("Sans encoche : garder une petite île visible au repos", isOn: $notchlessPill)
                 Text("Sur un écran externe ou MacBook fermé, l'île apparaît quand il se passe quelque chose ou quand la souris touche le haut de l'écran, au centre.")
                     .font(.caption).foregroundStyle(.secondary)

@@ -49,6 +49,7 @@ struct IslandApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = IslandModel()
     private var panel: IslandPanelController?
+    private var drawer: DrawerController?
     private var nowPlaying: NowPlayingProvider?
     private var battery: BatteryProvider?
     private var lyrics: LyricsProvider?
@@ -79,7 +80,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        panel = IslandPanelController(model: model)
+        let islandPanel = IslandPanelController(model: model)
+        panel = islandPanel
+        drawer = DrawerController(sharing: islandPanel, islandModel: model)
 
         let lp = LyricsProvider(model: model)
         lyrics = lp
@@ -277,6 +280,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self.model.debugHold.toggle()
                     if self.model.debugHold { self.model.isExpanded = true }
                     DebugLog.write("hold=\(self.model.debugHold) fenêtre=\(self.panel?.windowNumber ?? 0)")
+                // `drawer-open` / `drawer-close` / `drawer-page:<overview|agents|library>` : le tiroir, pour les captures.
+                case "drawer-open":
+                    self.drawer?.open(debug: true)
+                    DebugLog.write("drawer fenêtre=\(self.drawer?.windowNumber ?? 0)")
+                case "drawer-close": self.drawer?.close()
+                // `drawer-demo:1` remplit le tiroir de contenu fictif, `drawer-demo:0` rend l'état réel.
+                case _ where command.hasPrefix("drawer-demo:"):
+                    self.model.setDrawerDemo(command.hasSuffix(":1"))
+                case _ where command.hasPrefix("drawer-page:"):
+                    if let page = DrawerPage(rawValue: String(command.dropFirst("drawer-page:".count))) {
+                        self.drawer?.model.page = page
+                    }
                 case "shelf-clear": self.model.clearShelf()
                 case "onboarding": self.model.startOnboarding()
                 case "edit-general": self.model.editingGeneral.toggle()

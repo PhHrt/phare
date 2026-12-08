@@ -62,6 +62,33 @@ $target = join(' ', grep { defined && !ref } @{ $ti->{command} }) if $target eq 
 # Patch de Codex : l'en-tête suffit pour retrouver le fichier.
 $target = $ti->{input} if $target eq '' && defined $ti->{input} && !ref $ti->{input};
 
+# Sous-agents de Claude Code : l'outil Task (ou Agent) en commence un, son retour le termine. Seuls un nom court
+# (la description, jamais la consigne) et l'identifiant de l'appel sont gardés. Stop les efface tous.
+my @subs = ref $old->{subagents} eq 'ARRAY'
+    ? grep { ref $_ eq 'HASH' && defined $_->{id} && !ref $_->{id} } @{ $old->{subagents} } : ();
+my $tool_name = defined $in->{tool_name} && !ref $in->{tool_name} ? $in->{tool_name} : '';
+my $use_id = defined $in->{tool_use_id} && !ref $in->{tool_use_id} ? $in->{tool_use_id} : '';
+$use_id = '' unless $use_id =~ /^[A-Za-z0-9_.:-]{1,120}$/;
+if ($event eq 'Stop') {
+    @subs = ();
+} elsif ($agent eq 'claude' && $tool_name =~ /^(?:Task|Agent)$/ && $use_id ne '') {
+    if ($event eq 'PreToolUse') {
+        my $label = '';
+        for my $key (qw(description subagent_type)) {
+            if (defined $ti->{$key} && !ref $ti->{$key} && $ti->{$key} =~ /\S/) {
+                $label = $ti->{$key};
+                last;
+            }
+        }
+        $label =~ s/\s+/ /g;
+        push @subs, { id => $use_id, name => substr($label, 0, 80), started => time }
+            unless grep { $_->{id} eq $use_id } @subs;
+    } elsif ($event eq 'PostToolUse') {
+        @subs = grep { $_->{id} ne $use_id } @subs;
+    }
+}
+@subs = @subs[-20 .. -1] if @subs > 20;
+
 my %out = (
     session => $sid,
     agent   => $agent,
@@ -76,6 +103,7 @@ my %out = (
     app     => $app,
     term    => $term,
     tty     => $tty,
+    subagents => \@subs,
 );
 
 my $tmp = "$file.tmp";

@@ -1,14 +1,12 @@
 import Foundation
 
 /// Île large : une page « Général » en colonnes, et des pages qui n'existent que quand il y a quelque chose
-/// (une question de Claude, des fichiers, des sessions). On passe de l'une à l'autre par des points ou à deux doigts.
+/// (une question de Claude, des sessions). Les fichiers et le presse-papiers vivent dans le tiroir. On passe de l'une à l'autre par des points ou à deux doigts.
 public enum IslandPage: Hashable, Sendable {
     /// Page Général ; s'il y a trop de colonnes pour la largeur, elle continue sur une deuxième page (index 1…).
     case general(Int)
     /// Un agent attend une réponse : autorisation, question ou plan (ou alerte de Gemini).
     case claude
-    /// Étagère et dernier envoi Portal.
-    case files
     /// Sessions d'agents en cours.
     case agents
 
@@ -16,7 +14,6 @@ public enum IslandPage: Hashable, Sendable {
         switch self {
         case .general(let i): i == 0 ? String(localized: "Général") : String(localized: "Général \(i + 1)")
         case .claude: String(localized: "Décision")
-        case .files: String(localized: "Fichiers")
         case .agents: String(localized: "Sessions")
         }
     }
@@ -57,7 +54,7 @@ public enum IslandPages {
     /// Espace entre deux colonnes.
     public static let columnSpacing: Double = 20
 
-    /// Colonne où va un bloc ; nil pour ceux qui ont leur propre page (étagère, Portal).
+    /// Colonne où va un bloc ; nil pour ceux qui n'ont pas de colonne (étagère, Portal : ils sont dans le tiroir).
     public static func column(for section: ExpandedSection) -> GeneralColumn? {
         switch section {
         case .music: .music
@@ -99,11 +96,10 @@ public enum IslandPages {
         return pages
     }
 
-    /// Pages dans l'ordre des points : Général (et sa suite), puis Claude, Fichiers, Sessions quand elles existent.
-    public static func pages(generalCount: Int, claudeWaiting: Bool, hasFiles: Bool, hasAgents: Bool) -> [IslandPage] {
+    /// Pages dans l'ordre des points : Général (et sa suite), puis Claude, Sessions quand elles existent.
+    public static func pages(generalCount: Int, claudeWaiting: Bool, hasAgents: Bool) -> [IslandPage] {
         var result = (0..<max(generalCount, 1)).map { IslandPage.general($0) }
         if claudeWaiting { result.append(.claude) }
-        if hasFiles { result.append(.files) }
         if hasAgents { result.append(.agents) }
         return result
     }

@@ -93,7 +93,7 @@ public enum Agenda {
         max(1, Int((event.start.timeIntervalSince(now) / 60).rounded(.up)))
     }
 
-    static func clock(_ date: Date, calendar: Calendar) -> String {
+    public static func clock(_ date: Date, calendar: Calendar) -> String {
         let c = calendar.dateComponents([.hour, .minute], from: date)
         return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
     }

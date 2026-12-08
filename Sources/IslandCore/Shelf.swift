@@ -59,6 +59,13 @@ public struct Shelf: Codable, Equatable, Sendable {
         return items.count != before
     }
 
+    /// Fichiers dont le nom contient la recherche, sans tenir compte des accents ni des majuscules ; vide = tout.
+    public func search(_ query: String) -> [ShelfItem] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return items }
+        return items.filter { $0.name.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+
     public func encoded() -> Data? {
         let e = JSONEncoder()
         e.dateEncodingStrategy = .secondsSince1970

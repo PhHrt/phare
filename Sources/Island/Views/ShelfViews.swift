@@ -61,13 +61,53 @@ struct ShelfRow: View {
     }
 }
 
+/// Bande de dépôt en haut de l'île pendant qu'un fichier la survole (île large) : même allure que la zone de l'étagère.
+struct ShelfDropZone: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "tray.and.arrow.down.fill").foregroundStyle(.cyan)
+            Text("Dépose pour ranger sur l'étagère").font(.system(size: 12.5, weight: .medium))
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Layout.dropZone)
+        .background(.primary.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                .foregroundStyle(.cyan.opacity(0.9))
+        )
+        .transition(.opacity)
+    }
+}
+
+extension IslandModel {
+    /// Pose sur l'étagère les fichiers déposés (île ou tiroir). `afterAdd` part sur le thread principal, une fois
+    /// le premier fichier ajouté. Faux si l'étagère est désactivée : le dépôt est refusé.
+    func acceptShelfDrop(_ providers: [NSItemProvider], afterAdd: @escaping @MainActor () -> Void = {}) -> Bool {
+        guard Prefs.shelf else { return false }
+        for provider in providers {
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                guard let url else { return }
+                DispatchQueue.main.async {
+                    self.addToShelf([url])
+                    afterAdd()
+                }
+            }
+        }
+        return true
+    }
+}
+
 /// Un fichier de l'étagère : clic pour l'ouvrir, glisser pour le copier ailleurs, menu pour le reste.
 struct ShelfTile: View {
     @Environment(IslandModel.self) private var model
     let item: ShelfItem
     /// Taille de la vignette (36 dans l'ancienne île, plus grande dans l'île large).
     var size: CGFloat = 36
+    /// Petite croix au survol pour retirer le fichier de l'étagère (tiroir).
+    var showsRemove = false
     @State private var thumbnail: NSImage?
+    @State private var hovering = false
 
     var body: some View {
         VStack(spacing: 3) {
@@ -83,7 +123,20 @@ struct ShelfTile: View {
                 .foregroundStyle(.secondary)
         }
         .frame(width: size + 26)
+        .overlay(alignment: .topTrailing) {
+            if showsRemove, hovering {
+                Button { model.removeFromShelf(item) } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 14))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, .black.opacity(0.6))
+                }
+                .buttonStyle(.plain)
+                .help("Retirer de l'étagère")
+            }
+        }
         .contentShape(Rectangle())
+        .onHover { hovering = $0 }
         .onTapGesture { NSWorkspace.shared.open(item.url) }
         .onDrag { NSItemProvider(contentsOf: item.url) ?? NSItemProvider() }
         .contextMenu {

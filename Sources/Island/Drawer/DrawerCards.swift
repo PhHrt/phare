@@ -1,0 +1,332 @@
+import IslandCore
+import SwiftUI
+
+/// Les cartes de chaque page du tiroir, construites depuis l'état de l'app. Chaque carte donne sa taille et sa
+/// hauteur, calculée du contenu (`DrawerSizing`) ; `DrawerLayout.pack` les répartit ensuite en pages.
+@MainActor
+enum DrawerCards {
+    /// Toutes les pages réelles, section après section.
+    static func pages(island: IslandModel, now: Date, availableHeight: CGFloat) -> [DrawerPageContent] {
+        DrawerPage.allCases.flatMap { section -> [DrawerPageContent] in
+            let cards = cards(for: section, island: island, now: now, availableHeight: availableHeight)
+            let byID = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, $0) })
+            let packed = DrawerLayout.pack(cards.map(\.spec), availableHeight: availableHeight)
+            return packed.enumerated().map { DrawerPageContent(section: section, index: $0, rows: $1, cards: byID) }
+        }
+    }
+
+    static func cards(for section: DrawerPage, island: IslandModel, now: Date, availableHeight: CGFloat) -> [DrawerCard] {
+        switch section {
+        case .overview: overview(island, now: now, availableHeight: availableHeight)
+        case .agents: agents(island, now: now, availableHeight: availableHeight)
+        case .library: library(availableHeight: availableHeight)
+        }
+    }
+
+    // MARK: Aperçu
+
+    private static func overview(_ island: IslandModel, now: Date, availableHeight: CGFloat) -> [DrawerCard] {
+        let stats = island.systemStats
+        let small = DrawerSizing.smallCard
+        var list: [DrawerCard] = []
+        func add(_ size: DrawerCardSize, _ height: CGFloat, _ content: () -> some View) {
+            list.append(DrawerCard(spec: .init(id: list.count, size: size, height: height), content: content))
+        }
+
+        add(.small, small) {
+            StatCard(label: "Processeur", value: percent(stats?.cpu), detail: nil,
+                     ring: stats.map { ($0.cpu, SystemStatsRow.tint($0.cpu)) })
+        }
+        add(.small, small) {
+            StatCard(label: "Mémoire", value: percent(stats?.memory), detail: stats.map { pressureLabel($0.pressure) },
+                     ring: stats.map { ($0.memory, SystemStatsRow.tint($0.pressure)) })
+        }
+        add(.small, small) { batteryCard(island.battery) }
+        add(.small, small) { networkCard(stats?.network) }
+
+        let items = DrawerTimeline.items(events: island.todayEvents, flight: island.flight,
+                                         tasks: island.agendaTasks, now: now)
+        add(.wide, DrawerSizing.timelineCard(rows: items.count)) { TodayCard(items: items, now: now) }
+
+        let (shown, hidden, height) = fitAgents(island.allAgentSessions, maxHeight: availableHeight)
+        add(.wide, height) { AgentsCard(sessions: shown, hidden: hidden) }
+        return list
+    }
+
+    private static func percent(_ value: Double?) -> String {
+        value.map { String(localized: "\(Int(($0 * 100).rounded())) %") } ?? "–"
+    }
+
+    private static func pressureLabel(_ p: SystemStats.MemoryPressure) -> String {
+        switch p {
+        case .normal: String(localized: "Pression normale")
+        case .warning: String(localized: "Pression élevée")
+        case .critical: String(localized: "Pression critique")
+        }
+    }
+
+    private static func batteryCard(_ battery: BatteryState?) -> some View {
+        guard let b = battery else {
+            return StatCard(label: "Batterie", value: "–", detail: String(localized: "Pas de batterie"))
+        }
+        let detail = b.isCharging ? String(localized: "en charge")
+            : b.pluggedIn ? String(localized: "sur secteur") : String(localized: "sur batterie")
+        let tint: Color? = b.pluggedIn ? nil : b.percent <= 10 ? .red : b.percent <= 20 ? .orange : nil
+        return StatCard(label: "Batterie", value: String(localized: "\(b.percent) %"), detail: detail,
+                        valueTint: tint, detailTint: b.isCharging ? .green : nil)
+    }
+
+    private static func networkCard(_ quality: NetworkQuality?) -> some View {
+        guard let q = quality else { return StatCard(label: "Réseau", value: "–", detail: nil) }
+        // Le mot dit déjà « Filaire » ou « Hors ligne » : le Wi-Fi n'est nommé que pour un signal sans fil.
+        let wireless = q != .wired && q != .offline
+        return StatCard(label: "Réseau", value: q.label, detail: wireless ? String(localized: "Wi-Fi") : nil,
+                        valueTint: q == .offline ? .red : q == .poor ? .orange : nil,
+                        symbol: networkSymbol(q))
+    }
+
+    private static func networkSymbol(_ q: NetworkQuality) -> (name: String, variable: Double?) {
+        switch q {
+        case .wired: ("cable.connector", nil)
+        case .offline: ("wifi.slash", nil)
+        default: ("wifi", Double(q.bars) / 3)
+        }
+    }
+
+    // MARK: Agents
+
+    /// Sessions qui tiennent dans une carte de `maxHeight`, celles qui restent, et la hauteur de la carte.
+    private static func fitAgents(_ sessions: [AgentSession], maxHeight: CGFloat) -> ([AgentSession], Int, CGFloat) {
+        let counts = sessions.map(\.subagents.count)
+        let n = DrawerSizing.sessionsFitting(subagentCounts: counts, maxHeight: maxHeight)
+        let hidden = sessions.count - n
+        return (Array(sessions.prefix(n)), hidden, DrawerSizing.agentsCard(subagentCounts: Array(counts.prefix(n)), hidden: hidden))
+    }
+
+    private static func agents(_ island: IslandModel, now: Date, availableHeight: CGFloat) -> [DrawerCard] {
+        var list: [DrawerCard] = []
+        let (shown, hidden, height) = fitAgents(island.allAgentSessions, maxHeight: availableHeight)
+        list.append(DrawerCard(spec: .init(id: 0, size: .wide, height: height)) { AgentsCard(sessions: shown, hidden: hidden) })
+        if let usage = island.claudeUsage {
+            let windows = [("5 h", usage.fiveHour), ("7 j", usage.sevenDay)].compactMap { name, w in w.map { (name, $0) } }
+            if !windows.isEmpty {
+                list.append(DrawerCard(spec: .init(id: 1, size: .wide, height: DrawerSizing.quotaCard(bars: windows.count))) {
+                    QuotaCard(windows: windows, now: now)
+                })
+            }
+        }
+        return list
+    }
+
+    // MARK: Bibliothèque
+
+    /// Une page pleine, pas des cartes à répartir : une seule « carte » large qui prend toute la hauteur et défile
+    /// à l'intérieur (recherche, étagère, presse-papiers).
+    private static func library(availableHeight: CGFloat) -> [DrawerCard] {
+        [DrawerCard(spec: .init(id: 0, size: .wide, height: max(availableHeight, 1))) { DrawerLibraryView() }]
+    }
+}
+
+// MARK: - Vues des cartes
+
+/// Petite carte : libellé, grand chiffre (ou mot), ligne de détail en gris ; une jauge ronde ou un symbole en haut à droite.
+private struct StatCard: View {
+    let label: LocalizedStringKey
+    let value: String
+    let detail: String?
+    var valueTint: Color?
+    var detailTint: Color?
+    var ring: (value: Double, tint: Color)?
+    var symbol: (name: String, variable: Double?)?
+
+    var body: some View {
+        DrawerCardFrame(label: label) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(value)
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(valueTint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if let detail {
+                    Text(detail)
+                        .font(.system(size: 11))
+                        .foregroundStyle(detailTint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
+                        .lineLimit(1)
+                }
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if let ring { DrawerRing(value: ring.value, tint: ring.tint).padding(11) }
+            else if let symbol {
+                Image(systemName: symbol.name, variableValue: symbol.variable)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(12)
+            }
+        }
+    }
+}
+
+/// Petite jauge ronde, sans texte.
+private struct DrawerRing: View {
+    let value: Double
+    let tint: Color
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(.primary.opacity(0.12), lineWidth: 3)
+            Circle()
+                .trim(from: 0, to: min(1, max(0, value)))
+                .stroke(tint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .frame(width: 20, height: 20)
+        .animation(.easeOut(duration: 0.4), value: value)
+    }
+}
+
+/// Le reste de la journée : heure en gras, titre, et ce qui mérite une marque (en cours, avis du vol).
+private struct TodayCard: View {
+    let items: [DrawerTimelineItem]
+    let now: Date
+
+    var body: some View {
+        DrawerCardFrame(label: "Aujourd'hui") {
+            if items.isEmpty {
+                Text("Rien d'autre aujourd'hui")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.secondary)
+                    .frame(height: DrawerSizing.emptyRow, alignment: .leading)
+            } else {
+                VStack(alignment: .leading, spacing: DrawerSizing.timelineSpacing) {
+                    ForEach(items) { row($0) }
+                }
+            }
+        }
+    }
+
+    private func row(_ item: DrawerTimelineItem) -> some View {
+        HStack(spacing: 8) {
+            Text(Agenda.clock(item.time, calendar: .current))
+                .font(.system(size: 12.5, weight: .bold))
+                .monospacedDigit()
+                .frame(width: 38, alignment: .leading)
+            switch item {
+            case .event(let e, let inProgress):
+                Text(e.title).font(.system(size: 12.5)).lineLimit(1)
+                Spacer(minLength: 4)
+                if inProgress { Text("en cours").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.cyan) }
+            case .flight(let f):
+                Text(String(localized: "Vol \(f.aerodrome)")).font(.system(size: 12.5)).lineLimit(1)
+                Spacer(minLength: 4)
+                Circle().fill(FlightWeatherRow.tint(f.briefing?.verdict)).frame(width: 7, height: 7)
+                    .help(FlightWeatherRow.tooltip(f))
+            case .reminder(let t):
+                Text(t.title).font(.system(size: 12.5)).lineLimit(1)
+                Spacer(minLength: 4)
+                Text("rappel").font(.system(size: 10.5)).foregroundStyle(.tertiary)
+            }
+        }
+        .frame(height: DrawerSizing.timelineRow)
+    }
+}
+
+/// Une ligne par session (pastille, agent, projet, activité) et ses sous-agents en retrait ; un clic ramène à la session.
+private struct AgentsCard: View {
+    @Environment(IslandModel.self) private var island
+    let sessions: [AgentSession]
+    let hidden: Int
+
+    var body: some View {
+        DrawerCardFrame(label: "Agents") {
+            if sessions.isEmpty {
+                Text("Aucun agent en cours")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.secondary)
+                    .frame(height: DrawerSizing.emptyRow, alignment: .leading)
+            } else {
+                VStack(alignment: .leading, spacing: DrawerSizing.sessionSpacing) {
+                    ForEach(sessions) { session in
+                        Button { island.jumpToSession(session) } label: { block(session) }
+                            .buttonStyle(.plain)
+                            .help(AgentActivityRow.help(for: session))
+                    }
+                    if hidden > 0 {
+                        Text(String(localized: "+ \(hidden) autres"))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.tertiary)
+                            .frame(height: DrawerSizing.moreLine)
+                    }
+                }
+            }
+        }
+    }
+
+    private func block(_ s: AgentSession) -> some View {
+        VStack(alignment: .leading, spacing: DrawerSizing.sessionGap) {
+            HStack(spacing: 6) {
+                AgentDot(kind: s.agent, size: 7)
+                Text(s.agent.name).font(.system(size: 12, weight: .semibold))
+                if let project = s.activity.project {
+                    Text(project).font(.system(size: 11.5)).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            .frame(height: DrawerSizing.sessionHead)
+            Text(s.activity.text)
+                .font(.system(size: 11.5))
+                .foregroundStyle(s.activity.phase == .waiting ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(height: DrawerSizing.sessionActivity, alignment: .leading)
+            ForEach(s.subagents) { sub in
+                Text("↳ \(sub.name)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .padding(.leading, 13)
+                    .frame(height: DrawerSizing.subagentRow, alignment: .leading)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Quota de l'abonnement Claude : une barre par fenêtre, avec le pourcentage et l'heure de remise à zéro.
+private struct QuotaCard: View {
+    let windows: [(name: String, window: ClaudeUsage.Window)]
+    let now: Date
+
+    var body: some View {
+        DrawerCardFrame(label: "Quota Claude") {
+            VStack(alignment: .leading, spacing: DrawerSizing.quotaSpacing) {
+                ForEach(windows, id: \.name) { name, w in
+                    let tint = ClaudeUsageRow.tint(w.percent)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(name).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.secondary)
+                            Text(String(localized: "\(Int(w.percent.rounded())) %"))
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(tint)
+                            Spacer(minLength: 4)
+                            Text(ClaudeUsage.resetLabel(w.resetsAt, now: now))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.tertiary)
+                                .lineLimit(1)
+                        }
+                        .frame(height: 14)
+                        GeometryReader { geo in
+                            Capsule().fill(.white.opacity(0.12))
+                                .overlay(alignment: .leading) {
+                                    Capsule().fill(tint).frame(width: geo.size.width * w.percent / 100)
+                                }
+                        }
+                        .frame(height: 5)
+                    }
+                }
+            }
+        }
+    }
+}

@@ -18,8 +18,11 @@ Une mise à jour n'est installée que si elle est signée avec la clé privée E
 
 ## À chaque version
 
+Les outils de Sparkle 2.10.1 sont rangés hors du dépôt, dans `~/Developer/sparkle-2.10.1` (archive officielle
+`Sparkle-2.10.1.tar.xz` des releases de sparkle-project/Sparkle) : ils survivent aux redémarrages.
+
 ```bash
-SPARKLE_BIN=/chemin/vers/Sparkle-2.10.1/bin scripts/publish-release.sh 1.0.0
+SPARKLE_BIN=~/Developer/sparkle-2.10.1/bin scripts/publish-release.sh 1.0.0
 ```
 
 Construit `build/release/1.0.0/` : le DMG universel signé (version et numéro de build fixés) et `appcast.xml`.

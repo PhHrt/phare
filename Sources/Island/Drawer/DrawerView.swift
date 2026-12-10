@@ -84,6 +84,7 @@ struct DrawerView: View {
         TimelineView(.everyMinute) { context in
             DrawerPageView(now: context.date, availableHeight: max(0, model.fullFrame.height - Self.chrome))
         }
+        .glassLegibility()
         .padding(.horizontal, 14)
         .frame(width: DrawerGeometry.width)
         .background(DrawerGlass())
@@ -263,7 +264,17 @@ struct DrawerCardFrame<Content: View>: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.08)))
+        .background(CardPlate())
+    }
+}
+
+/// Fond d'une carte : une plaque plus sombre que le verre, qui garde le texte lisible quel que soit le fond,
+/// bordée d'un filet de lumière pour rester une carte.
+private struct CardPlate: View {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        shape.fill(.black.opacity(0.22))
+            .overlay(shape.strokeBorder(.white.opacity(0.10), lineWidth: 0.5))
     }
 }
 

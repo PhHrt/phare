@@ -49,6 +49,7 @@ struct IslandView: View {
                     .frame(width: size.width + 2 * Layout.topFlare, height: size.height, alignment: .top)
                     .animation(nil, value: size)
                     .environment(\.colorScheme, model.mode == .expanded && theme == .light ? .light : .dark)
+                    .glassLegibility(model.mode == .expanded && theme == .glass)
             }
             .clipped()
             // Liseré d'action : posé par-dessus l'île, rien à l'écran tant qu'aucun balayage ne tourne.

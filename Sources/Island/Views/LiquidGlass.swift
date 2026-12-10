@@ -22,6 +22,11 @@ struct LiquidGlassBackground<S: Shape>: View {
             // Teinte fumée, un peu plus dense en haut, où se trouve le texte le plus fin.
             shape.fill(LinearGradient(colors: [smoke.opacity(0.54), smoke.opacity(0.42)],
                                       startPoint: .top, endPoint: .bottom))
+            // Cœur plus dense : sous le contenu, la teinte s'épaissit en douceur ; les bords restent clairs.
+            shape.fill(smoke.opacity(0.30))
+                .padding(16)
+                .blur(radius: 16)
+                .clipShape(shape)
             // Bords lumineux : la lumière s'accumule dans l'épaisseur du verre, sur tout le pourtour.
             shape.stroke(.white.opacity(0.18), lineWidth: 14)
                 .blur(radius: 10)
@@ -38,5 +43,22 @@ struct LiquidGlassBackground<S: Shape>: View {
                                         startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
         }
         .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    /// Halo sombre très serré autour de chaque glyphe et icône : le texte se détache même sur un fond clair,
+    /// sans assombrir tout le verre (choisi par Paul avec le cœur dense, le 10 décembre 2026). Le contenu est
+    /// d'abord aplati, pour une seule ombre au lieu d'une par vue.
+    @ViewBuilder
+    func glassLegibility(_ active: Bool = true) -> some View {
+        if active {
+            self.compositingGroup()
+                .shadow(color: .black.opacity(0.75), radius: 1.5, y: 0.5)
+                .shadow(color: .black.opacity(0.55), radius: 4)
+                .shadow(color: .black.opacity(0.35), radius: 10)
+        } else {
+            self
+        }
     }
 }

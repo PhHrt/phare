@@ -255,9 +255,10 @@ struct DrawerCardFrame<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            // Le tiroir est toujours sur verre sombre : un blanc franc à 70 %, plus lisible que le gris secondaire.
             Text(label)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.7))
                 .frame(height: 14)
             content
             Spacer(minLength: 0)

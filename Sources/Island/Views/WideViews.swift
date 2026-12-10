@@ -272,9 +272,10 @@ struct GeneralColumnView: View {
 
     private func titled<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 7) {
+            // Secondaire plutôt que tertiaire : sur le verre, un gris plus pâle se perdait dans le fond.
             Text(column.kind.title)
                 .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
             content()
         }
     }

@@ -33,6 +33,15 @@ public enum DrawerGeometry {
                       height: max(0, visibleFrame.height - 2 * inset))
     }
 
+    /// Cadre d'un tiroir de `height` pt de haut, centré à la hauteur `centerY` et gardé dans le cadre maximal
+    /// (12 pt sous la barre des menus et au-dessus du Dock). Une hauteur trop grande est ramenée au maximum.
+    public static func frame(visibleFrame: CGRect, side: DrawerSide, height: CGFloat, centerY: CGFloat) -> CGRect {
+        let limit = frame(visibleFrame: visibleFrame, side: side)
+        let h = min(max(height, 0), limit.height)
+        let y = min(max(centerY - h / 2, limit.minY), limit.maxY - h)
+        return CGRect(x: limit.minX, y: y, width: width, height: h)
+    }
+
     /// Zone où le pointeur reste « dans » le tiroir : son cadre, prolongé jusqu'au bord de l'écran
     /// (le pointeur y arrive, collé au bord, à 12 pt du tiroir).
     public static func hitRect(frame: CGRect, screen: CGRect, side: DrawerSide) -> CGRect {
@@ -163,6 +172,53 @@ public enum DrawerLayout {
         }
         if !page.isEmpty { pages.append(page) }
         return pages
+    }
+}
+
+/// Une section de contenu du tiroir (Aperçu, Agents, Bibliothèque) : la hauteur qu'elle veut, et celle en dessous
+/// de laquelle elle ne descend pas (la Bibliothèque défile : son minimum est bien plus petit que sa hauteur voulue).
+public struct DrawerSection: Equatable, Sendable {
+    public var page: DrawerPage
+    public var height: CGFloat
+    public var minHeight: CGFloat
+    public init(page: DrawerPage, height: CGFloat, minHeight: CGFloat? = nil) {
+        self.page = page
+        self.height = height
+        self.minHeight = minHeight ?? height
+    }
+}
+
+/// Regroupement des sections en pages : le moins de pages possible, dans l'ordre.
+public enum DrawerPages {
+    /// Hauteur minimale de la Bibliothèque : la recherche et quelques éléments.
+    public static let libraryMinimum: CGFloat = 260
+
+    /// Sections par page. On remplit la page tant que la section suivante, à sa hauteur minimale, tient dans
+    /// `available` (avec l'écart entre cartes) ; sinon page suivante. Une section seule garde sa page même si elle
+    /// est trop haute (ses cartes se répartissent alors en sous-pages). Chaque section est placée une fois, l'ordre
+    /// ne change pas, et il n'y a jamais plus de pages que de sections.
+    public static func merge(sections: [DrawerSection], available: CGFloat) -> [[DrawerPage]] {
+        var pages: [[DrawerPage]] = []
+        var page: [DrawerPage] = []
+        var used: CGFloat = 0
+        for section in sections {
+            let needed = used + (page.isEmpty ? 0 : DrawerLayout.spacing) + section.minHeight
+            if page.isEmpty || needed <= available {
+                page.append(section.page)
+                used = needed
+            } else {
+                pages.append(page)
+                page = [section.page]
+                used = section.minHeight
+            }
+        }
+        if !page.isEmpty { pages.append(page) }
+        return pages
+    }
+
+    /// Hauteur de la Bibliothèque dans `room` pt : celle de son contenu, au moins `libraryMinimum`, jamais plus que la place.
+    public static func libraryHeight(content: CGFloat, room: CGFloat) -> CGFloat {
+        max(1, min(max(content, libraryMinimum), room))
     }
 }
 

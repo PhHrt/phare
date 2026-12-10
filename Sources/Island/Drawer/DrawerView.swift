@@ -8,12 +8,30 @@ import SwiftUI
 final class DrawerModel {
     /// Vrai quand le tiroir est (ou glisse vers) sa position ouverte ; faux : hors de l'écran.
     var shown = false
+    /// Section demandée (par la commande de debug, le dépôt d'un fichier, un point) : la page affichée est celle
+    /// qui contient cette section (les sections tiennent ensemble quand elles tiennent).
     var page: DrawerPage = .overview {
         didSet { if page != oldValue { subpage = 0 } }
     }
     /// Page dans la section (une section dont les cartes ne tiennent pas s'étend sur plusieurs pages).
     var subpage = 0
     var side: DrawerSide = .right
+
+    /// Zone visible de l'écran où le tiroir s'ouvre (en coordonnées d'écran), fixée à l'ouverture.
+    var visibleFrame = CGRect(x: 0, y: 0, width: 1440, height: 900)
+    /// Hauteur d'écran où le tiroir est centré à l'ouverture (le pointeur, ou le milieu de l'écran).
+    var anchorY: CGFloat = 450
+    /// Hauteur du verre : l'en-tête, les cartes et les marges. Animée quand le contenu change.
+    var glassHeight: CGFloat = 400
+    /// Hauteur naturelle du contenu de la Bibliothèque (recherche comprise), mesurée par sa vue.
+    var libraryContentHeight: CGFloat = 0
+
+    /// Cadre maximal (toute la hauteur) : celui de la fenêtre, ombre en moins.
+    var fullFrame: CGRect { DrawerGeometry.frame(visibleFrame: visibleFrame, side: side) }
+    /// Cadre du verre, en coordonnées d'écran : sa hauteur, centrée sur `anchorY`, gardée dans l'écran.
+    var glassFrame: CGRect {
+        DrawerGeometry.frame(visibleFrame: visibleFrame, side: side, height: glassHeight, centerY: anchorY)
+    }
 
     /// Bibliothèque : texte cherché, vide à chaque ouverture.
     var query = ""
@@ -30,7 +48,8 @@ enum DrawerMetrics {
     static let shadowMargin: CGFloat = 28
 }
 
-/// Le contenu de la fenêtre : le tiroir, qui glisse depuis son bord.
+/// Le contenu de la fenêtre : le tiroir, qui glisse depuis son bord. La fenêtre fait toute la hauteur, le verre
+/// n'a que celle de son contenu et se place à la hauteur voulue dedans.
 struct DrawerRoot: View {
     @Environment(DrawerModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -38,54 +57,68 @@ struct DrawerRoot: View {
     var body: some View {
         // Distance à parcourir pour sortir de l'écran : largeur + écart au bord + marge d'ombre.
         let hidden = DrawerGeometry.width + DrawerGeometry.inset + DrawerMetrics.shadowMargin
-        DrawerView()
-            .padding(DrawerMetrics.shadowMargin)
-            .offset(x: reduceMotion || model.shown ? 0 : (model.side == .right ? hidden : -hidden))
-            .opacity(!reduceMotion || model.shown ? 1 : 0)
+        let glass = model.glassFrame
+        ZStack(alignment: .top) {
+            DrawerView()
+                .frame(height: glass.height)
+                .offset(y: model.fullFrame.maxY - glass.maxY)
+        }
+        .padding(DrawerMetrics.shadowMargin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .offset(x: reduceMotion || model.shown ? 0 : (model.side == .right ? hidden : -hidden))
+        .opacity(!reduceMotion || model.shown ? 1 : 0)
     }
 }
 
 /// Le tiroir : verre, en-tête (nom de la page et points), puis la page. Le contenu se recompose chaque minute
 /// (l'heure change ce qui est « en cours ») et à chaque changement des données de l'app.
 struct DrawerView: View {
+    @Environment(DrawerModel.self) private var model
     /// Marges verticales du tiroir (haut et bas) et hauteur de l'en-tête (ligne de 20 + 12 dessous).
     static let verticalPadding: CGFloat = 14
     static let headerHeight: CGFloat = 20 + 12
+    /// Tout ce qui n'est pas des cartes : en-tête et marges.
+    static let chrome = 2 * verticalPadding + headerHeight
 
     var body: some View {
-        GeometryReader { geo in
-            let available = max(0, geo.size.height - 2 * Self.verticalPadding - Self.headerHeight)
-            TimelineView(.everyMinute) { context in
-                DrawerPages(now: context.date, availableHeight: available)
-            }
+        TimelineView(.everyMinute) { context in
+            DrawerPageView(now: context.date, availableHeight: max(0, model.fullFrame.height - Self.chrome))
         }
+        .glassLegibility()
         .padding(.horizontal, 14)
         .frame(width: DrawerGeometry.width)
-        .frame(maxHeight: .infinity)
         .background(DrawerGlass())
     }
 }
 
-/// Une page à l'écran : les rangées de cartes que `DrawerLayout.pack` a fait tenir dans la hauteur.
+/// Une page à l'écran : les rangées de cartes que `DrawerLayout.pack` a fait tenir dans la hauteur. Une page
+/// réunit une ou plusieurs sections ; `group` numérote les pages issues du même groupe de sections.
 struct DrawerPageContent: Identifiable {
-    let section: DrawerPage
+    let sections: [DrawerPage]
+    let group: Int
     let index: Int
     let rows: [DrawerRow]
     let cards: [Int: DrawerCard]
-    var id: String { "\(section.rawValue)-\(index)" }
+    var id: String { "\(group)-\(index)" }
+    /// Titre de la première section.
+    var title: String { sections.first?.title ?? "" }
+    var height: CGFloat { DrawerLayout.height(of: rows) }
 }
 
-/// En-tête et page courante. Les sections dont les cartes ne tiennent pas se prolongent sur une page de plus :
-/// les points comptent toutes les pages réelles.
-struct DrawerPages: View {
+/// En-tête et page courante. Les sections se réunissent quand elles tiennent ensemble ; celles dont les cartes ne
+/// tiennent pas se prolongent sur une page de plus. Les points n'apparaissent que s'il y a plusieurs pages.
+struct DrawerPageView: View {
     @Environment(DrawerModel.self) private var model
     @Environment(IslandModel.self) private var island
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let now: Date
     let availableHeight: CGFloat
 
     var body: some View {
-        let pages = DrawerCards.pages(island: island, now: now, availableHeight: availableHeight)
+        let pages = DrawerCards.pages(island: island, now: now, availableHeight: availableHeight,
+                                      libraryContent: model.libraryContentHeight)
         let current = Self.currentIndex(in: pages, section: model.page, subpage: model.subpage)
+        let height = DrawerCards.glassHeight(pages: pages, current: current)
         VStack(spacing: 0) {
             header(pages: pages, current: current)
             ZStack(alignment: .top) {
@@ -99,36 +132,46 @@ struct DrawerPages: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .padding(.vertical, DrawerView.verticalPadding)
+        // Le verre suit la hauteur du contenu (une session apparaît, on change de page, la recherche filtre).
+        .onChange(of: height, initial: true) { _, new in
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0.1)) {
+                model.glassHeight = new
+            }
+        }
     }
 
-    /// Page à l'écran : la sous-page demandée de la section (ramenée à la dernière si la section a raccourci).
+    /// Page à l'écran : la première qui contient la section demandée, plus la sous-page (ramenée à la dernière
+    /// si le groupe a raccourci).
     static func currentIndex(in pages: [DrawerPageContent], section: DrawerPage, subpage: Int) -> Int {
-        let ofSection = pages.indices.filter { pages[$0].section == section }
-        guard let first = ofSection.first else { return 0 }
-        return first + min(max(subpage, 0), ofSection.count - 1)
+        guard let first = pages.firstIndex(where: { $0.sections.contains(section) }) else { return 0 }
+        let count = pages.filter { $0.group == pages[first].group }.count
+        let start = pages.firstIndex { $0.group == pages[first].group } ?? first
+        return start + min(max(subpage, 0), count - 1)
     }
 
     private func header(pages: [DrawerPageContent], current: Int) -> some View {
         HStack {
-            Text(model.page.title)
+            Text(pages.indices.contains(current) ? pages[current].title : model.page.title)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.92))
             Spacer()
-            HStack(spacing: 4) {
-                ForEach(Array(pages.enumerated()), id: \.element.id) { i, p in
-                    Button {
-                        model.page = p.section
-                        model.subpage = p.index
-                    } label: {
-                        Circle()
-                            .fill(.white.opacity(i == current ? 0.9 : 0.28))
-                            .frame(width: 6, height: 6)
-                            .padding(4) // zone de clic plus large que le point
-                            .contentShape(Rectangle())
+            if pages.count > 1 {
+                HStack(spacing: 4) {
+                    ForEach(Array(pages.enumerated()), id: \.element.id) { i, p in
+                        Button {
+                            model.page = p.sections[0]
+                            model.subpage = p.index
+                        } label: {
+                            Circle()
+                                .fill(.white.opacity(i == current ? 0.9 : 0.28))
+                                .frame(width: 6, height: 6)
+                                .padding(4) // zone de clic plus large que le point
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(p.title)
+                        .accessibilityLabel(p.title)
                     }
-                    .buttonStyle(.plain)
-                    .help(p.section.title)
-                    .accessibilityLabel(p.section.title)
                 }
             }
         }
@@ -147,6 +190,16 @@ struct DrawerCard: Identifiable {
     init<Content: View>(spec: DrawerCardSpec, @ViewBuilder content: () -> Content) {
         self.spec = spec
         self.content = AnyView(content())
+    }
+
+    private init(spec: DrawerCardSpec, view: AnyView) {
+        self.spec = spec
+        self.content = view
+    }
+
+    /// La même carte, sous un autre numéro et à une autre hauteur (pour réunir des sections sans collision d'ids).
+    func with(id: Int, height: CGFloat) -> DrawerCard {
+        DrawerCard(spec: .init(id: id, size: spec.size, height: height), view: content)
     }
 }
 
@@ -202,16 +255,27 @@ struct DrawerCardFrame<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            // Le tiroir est toujours sur verre sombre : un blanc franc à 70 %, plus lisible que le gris secondaire.
             Text(label)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.7))
                 .frame(height: 14)
             content
             Spacer(minLength: 0)
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.08)))
+        .background(CardPlate())
+    }
+}
+
+/// Fond d'une carte : une plaque plus sombre que le verre, qui garde le texte lisible quel que soit le fond,
+/// bordée d'un filet de lumière pour rester une carte.
+private struct CardPlate: View {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        shape.fill(.black.opacity(0.22))
+            .overlay(shape.strokeBorder(.white.opacity(0.10), lineWidth: 0.5))
     }
 }
 
@@ -225,19 +289,6 @@ extension DrawerCardFrame where Content == EmptyView {
 struct DrawerGlass: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DrawerGeometry.cornerRadius, style: .continuous)
-        ZStack {
-            Color.clear
-                .glassEffect(.regular.tint(.black.opacity(0.06)), in: shape)
-                .shadow(color: .black.opacity(0.28), radius: 22, y: 10)
-            shape.stroke(LinearGradient(stops: [.init(color: .white.opacity(0.06), location: 0),
-                                                .init(color: .white.opacity(0.14), location: 0.3),
-                                                .init(color: .white.opacity(0.28), location: 1)],
-                                        startPoint: .top, endPoint: .bottom), lineWidth: 1.2)
-            LinearGradient(stops: [.init(color: .white.opacity(0.07), location: 0),
-                                   .init(color: .white.opacity(0), location: 0.5)],
-                           startPoint: .top, endPoint: .bottom)
-                .clipShape(shape)
-                .allowsHitTesting(false)
-        }
+        LiquidGlassBackground(shape: shape)
     }
 }

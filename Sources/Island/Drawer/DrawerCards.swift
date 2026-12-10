@@ -1,31 +1,64 @@
 import IslandCore
 import SwiftUI
 
-/// Les cartes de chaque page du tiroir, construites depuis l'état de l'app. Chaque carte donne sa taille et sa
-/// hauteur, calculée du contenu (`DrawerSizing`) ; `DrawerLayout.pack` les répartit ensuite en pages.
+/// Les cartes de chaque section du tiroir, construites depuis l'état de l'app. Chaque carte donne sa taille et sa
+/// hauteur, calculée du contenu (`DrawerSizing`) ; `DrawerPages.merge` réunit les sections qui tiennent ensemble
+/// et `DrawerLayout.pack` répartit les cartes de chaque page.
 @MainActor
 enum DrawerCards {
-    /// Toutes les pages réelles, section après section.
-    static func pages(island: IslandModel, now: Date, availableHeight: CGFloat) -> [DrawerPageContent] {
-        DrawerPage.allCases.flatMap { section -> [DrawerPageContent] in
-            let cards = cards(for: section, island: island, now: now, availableHeight: availableHeight)
-            let byID = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, $0) })
-            let packed = DrawerLayout.pack(cards.map(\.spec), availableHeight: availableHeight)
-            return packed.enumerated().map { DrawerPageContent(section: section, index: $0, rows: $1, cards: byID) }
-        }
+    private struct Section {
+        let page: DrawerPage
+        let cards: [DrawerCard]
+        var height: CGFloat { DrawerLayout.height(of: DrawerLayout.rows(of: cards.map(\.spec))) }
     }
 
-    static func cards(for section: DrawerPage, island: IslandModel, now: Date, availableHeight: CGFloat) -> [DrawerCard] {
-        switch section {
-        case .overview: overview(island, now: now, availableHeight: availableHeight)
-        case .agents: agents(island, now: now, availableHeight: availableHeight)
-        case .library: library(availableHeight: availableHeight)
+    /// Hauteur du verre pour la page affichée : en-tête, cartes et marges.
+    static func glassHeight(pages: [DrawerPageContent], current: Int) -> CGFloat {
+        DrawerView.chrome + (pages.indices.contains(current) ? pages[current].height : 0)
+    }
+
+    /// Toutes les pages réelles. Sections, dans l'ordre : l'aperçu, les agents (liste complète et quota : si
+    /// l'aperçu montre déjà toutes les sessions, seul le quota reste), la bibliothèque.
+    static func pages(island: IslandModel, now: Date, availableHeight: CGFloat, libraryContent: CGFloat) -> [DrawerPageContent] {
+        let (overviewCards, allShown) = overview(island, now: now, availableHeight: availableHeight)
+        let sections = [
+            Section(page: .overview, cards: overviewCards),
+            Section(page: .agents, cards: agents(island, now: now, availableHeight: availableHeight, listShownInOverview: allShown)),
+            Section(page: .library, cards: library()),
+        ].filter { !$0.cards.isEmpty }
+        let groups = DrawerPages.merge(
+            sections: sections.map {
+                DrawerSection(page: $0.page, height: $0.height,
+                              minHeight: $0.page == .library ? DrawerPages.libraryMinimum : $0.height)
+            },
+            available: availableHeight)
+        var result: [DrawerPageContent] = []
+        for (g, group) in groups.enumerated() {
+            let members = group.compactMap { page in sections.first { $0.page == page } }
+            // Hauteur prise par les autres cartes : ce qui reste est pour la Bibliothèque.
+            let others = members.filter { $0.page != .library }.flatMap(\.cards)
+            let othersHeight = DrawerLayout.height(of: DrawerLayout.rows(of: others.map(\.spec)))
+            let room = availableHeight - (others.isEmpty ? 0 : othersHeight + DrawerLayout.spacing)
+            var cards: [DrawerCard] = []
+            for (m, section) in members.enumerated() {
+                for card in section.cards {
+                    let height = section.page == .library ? DrawerPages.libraryHeight(content: libraryContent, room: room) : card.spec.height
+                    cards.append(card.with(id: m * 100 + card.id, height: height))
+                }
+            }
+            let byID = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, $0) })
+            let packed = DrawerLayout.pack(cards.map(\.spec), availableHeight: availableHeight)
+            for (i, rows) in packed.enumerated() {
+                result.append(DrawerPageContent(sections: group, group: g, index: i, rows: rows, cards: byID))
+            }
         }
+        return result
     }
 
     // MARK: Aperçu
 
-    private static func overview(_ island: IslandModel, now: Date, availableHeight: CGFloat) -> [DrawerCard] {
+    /// Les cartes de l'aperçu, et si la carte des agents montre toutes les sessions.
+    private static func overview(_ island: IslandModel, now: Date, availableHeight: CGFloat) -> ([DrawerCard], Bool) {
         let stats = island.systemStats
         let small = DrawerSizing.smallCard
         var list: [DrawerCard] = []
@@ -50,7 +83,7 @@ enum DrawerCards {
 
         let (shown, hidden, height) = fitAgents(island.allAgentSessions, maxHeight: availableHeight)
         add(.wide, height) { AgentsCard(sessions: shown, hidden: hidden) }
-        return list
+        return (list, hidden == 0)
     }
 
     private static func percent(_ value: Double?) -> String {
@@ -103,10 +136,15 @@ enum DrawerCards {
         return (Array(sessions.prefix(n)), hidden, DrawerSizing.agentsCard(subagentCounts: Array(counts.prefix(n)), hidden: hidden))
     }
 
-    private static func agents(_ island: IslandModel, now: Date, availableHeight: CGFloat) -> [DrawerCard] {
+    /// La liste des sessions, sauf si l'aperçu la montre déjà en entier (la même carte deux fois n'apporte rien) ;
+    /// puis le quota.
+    private static func agents(_ island: IslandModel, now: Date, availableHeight: CGFloat,
+                               listShownInOverview: Bool) -> [DrawerCard] {
         var list: [DrawerCard] = []
-        let (shown, hidden, height) = fitAgents(island.allAgentSessions, maxHeight: availableHeight)
-        list.append(DrawerCard(spec: .init(id: 0, size: .wide, height: height)) { AgentsCard(sessions: shown, hidden: hidden) })
+        if !listShownInOverview {
+            let (shown, hidden, height) = fitAgents(island.allAgentSessions, maxHeight: availableHeight)
+            list.append(DrawerCard(spec: .init(id: 0, size: .wide, height: height)) { AgentsCard(sessions: shown, hidden: hidden) })
+        }
         if let usage = island.claudeUsage {
             let windows = [("5 h", usage.fiveHour), ("7 j", usage.sevenDay)].compactMap { name, w in w.map { (name, $0) } }
             if !windows.isEmpty {
@@ -120,10 +158,10 @@ enum DrawerCards {
 
     // MARK: Bibliothèque
 
-    /// Une page pleine, pas des cartes à répartir : une seule « carte » large qui prend toute la hauteur et défile
-    /// à l'intérieur (recherche, étagère, presse-papiers).
-    private static func library(availableHeight: CGFloat) -> [DrawerCard] {
-        [DrawerCard(spec: .init(id: 0, size: .wide, height: max(availableHeight, 1))) { DrawerLibraryView() }]
+    /// Une « carte » large qui défile à l'intérieur (recherche, étagère, presse-papiers) ; sa hauteur est
+    /// décidée à l'assemblage de la page.
+    private static func library() -> [DrawerCard] {
+        [DrawerCard(spec: .init(id: 0, size: .wide, height: DrawerPages.libraryMinimum)) { DrawerLibraryView() }]
     }
 }
 

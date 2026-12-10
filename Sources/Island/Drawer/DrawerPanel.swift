@@ -29,3 +29,25 @@ final class DrawerPanel: NSPanel {
     /// Le cadre déborde de l'écran pendant que le tiroir est hors champ : macOS ne doit pas le ramener.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
+
+/// Hôte du tiroir : même réglages que celui de l'île (taille imposée par la fenêtre, premier clic accepté), et les
+/// clics hors du verre (la fenêtre fait toute la hauteur) ne l'atteignent pas : `hitTest` répond « rien ».
+final class DrawerHostingView<Content: View>: NSHostingView<Content> {
+    /// Cadre du verre en coordonnées d'écran.
+    var glassRect: () -> NSRect = { .zero }
+
+    required init(rootView: Content) {
+        super.init(rootView: rootView)
+        sizingOptions = []
+    }
+
+    @MainActor required dynamic init?(coder: NSCoder) { fatalError() }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard let window else { return super.hitTest(point) }
+        let onScreen = window.convertPoint(toScreen: convert(convert(point, from: superview), to: nil))
+        return glassRect().contains(onScreen) ? super.hitTest(point) : nil
+    }
+}

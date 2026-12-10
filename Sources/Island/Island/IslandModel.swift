@@ -162,6 +162,7 @@ final class IslandModel {
     var pendingPermission: PermissionRequest? {
         // Claude attend une réponse : l'île s'ouvre sur sa page.
         didSet {
+            if pendingPermission != nil, oldValue == nil { actionSweep &+= 1 }
             if pendingPermission != nil, oldValue == nil, Prefs.wideLayout { page = claudeInline ? .general(0) : .claude }
         }
     }
@@ -250,6 +251,8 @@ final class IslandModel {
 
     // Toast affiché en ce moment (géré par post(_:)).
     private(set) var toast: Toast?
+    /// Compteur de liserés d'action : chaque incrément déclenche un balayage orange sur le contour de l'île.
+    private(set) var actionSweep = 0
     @ObservationIgnored private var toastQueue: [Toast] = []
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
@@ -565,6 +568,9 @@ final class IslandModel {
         }
     }
 
+    /// Joue un liseré d'action (aussi appelé par la commande de debug `sweep`).
+    func triggerActionSweep() { actionSweep &+= 1 }
+
     // MARK: Toasts
 
     func post(_ toast: Toast) {
@@ -575,6 +581,7 @@ final class IslandModel {
     private func showNextToast() {
         guard !toastQueue.isEmpty else { toast = nil; return }
         toast = toastQueue.removeFirst()
+        if case .agent(.attention)? = toast?.kind { actionSweep &+= 1 }
         if Prefs.haptics { Haptics.tap() }
         toastTask?.cancel()
         toastTask = Task { [weak self] in

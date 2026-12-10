@@ -182,3 +182,93 @@ struct DrawerLayoutTests {
         #expect(leaving)
     }
 }
+
+@Suite("Tiroir : hauteur et pages fusionnées")
+struct DrawerMergeTests {
+    func sec(_ p: DrawerPage, _ h: CGFloat, min: CGFloat? = nil) -> DrawerSection { .init(page: p, height: h, minHeight: min) }
+
+    @Test func frameFitsContentAndCentersOnPointer() {
+        let visible = CGRect(x: 0, y: 80, width: 1512, height: 870) // cadre max : y 92…938
+        let f = DrawerGeometry.frame(visibleFrame: visible, side: .right, height: 400, centerY: 500)
+        #expect(f == CGRect(x: 1200, y: 300, width: 300, height: 400))
+    }
+
+    @Test func frameIsClampedInsideTheVisibleArea() {
+        let visible = CGRect(x: 0, y: 80, width: 1512, height: 870)
+        let low = DrawerGeometry.frame(visibleFrame: visible, side: .right, height: 400, centerY: 100)
+        #expect(low.minY == 92)
+        let high = DrawerGeometry.frame(visibleFrame: visible, side: .left, height: 400, centerY: 940)
+        #expect(high.maxY == 938)
+        #expect(high.minX == 12)
+        let tall = DrawerGeometry.frame(visibleFrame: visible, side: .right, height: 5000, centerY: 500)
+        #expect(tall == DrawerGeometry.frame(visibleFrame: visible, side: .right))
+    }
+
+    @Test func growingKeepsTheCenterUntilClamped() {
+        let visible = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let a = DrawerGeometry.frame(visibleFrame: visible, side: .right, height: 200, centerY: 400)
+        let b = DrawerGeometry.frame(visibleFrame: visible, side: .right, height: 300, centerY: 400)
+        #expect(a.midY == 400 && b.midY == 400)
+    }
+
+    @Test func overviewAndQuotaShareAPage() {
+        let pages = DrawerPages.merge(sections: [sec(.overview, 400), sec(.agents, 80)], available: 600)
+        #expect(pages == [[.overview, .agents]])
+    }
+
+    @Test func tallOverviewKeepsQuotaApart() {
+        // 400 + 9 + 80 = 489 > 480
+        let pages = DrawerPages.merge(sections: [sec(.overview, 400), sec(.agents, 80)], available: 480)
+        #expect(pages == [[.overview], [.agents]])
+    }
+
+    @Test func libraryGetsItsOwnPageUnlessOverviewIsTiny() {
+        let lib = sec(.library, 900, min: DrawerPages.libraryMinimum)
+        #expect(DrawerPages.merge(sections: [sec(.overview, 400), lib], available: 600) == [[.overview], [.library]])
+        #expect(DrawerPages.merge(sections: [sec(.overview, 300), lib], available: 600) == [[.overview, .library]])
+        #expect(DrawerPages.merge(sections: [sec(.overview, 300), lib], available: 568) == [[.overview], [.library]])
+    }
+
+    @Test func singleTooTallSectionStaysAlone() {
+        let pages = DrawerPages.merge(sections: [sec(.overview, 900), sec(.agents, 80)], available: 600)
+        #expect(pages == [[.overview], [.agents]])
+        #expect(DrawerPages.merge(sections: [], available: 600).isEmpty)
+    }
+
+    @Test func libraryHeightBounds() {
+        #expect(DrawerPages.libraryHeight(content: 100, room: 700) == 260)
+        #expect(DrawerPages.libraryHeight(content: 400, room: 700) == 400)
+        #expect(DrawerPages.libraryHeight(content: 900, room: 700) == 700)
+        #expect(DrawerPages.libraryHeight(content: 400, room: 200) == 200)
+    }
+
+    @Test func randomizedSweep() {
+        var state: UInt64 = 0x71_20_26
+        func next(_ n: Int) -> Int {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            return Int((state >> 33) % UInt64(n))
+        }
+        for _ in 0..<3000 {
+            let count = next(4)
+            let order = Array(DrawerPage.allCases.prefix(count))
+            let sections = order.map { p -> DrawerSection in
+                let h = CGFloat(30 + next(700))
+                return p == .library ? sec(p, h, min: min(h, DrawerPages.libraryMinimum)) : sec(p, h)
+            }
+            let available = CGFloat(100 + next(800))
+            let pages = DrawerPages.merge(sections: sections, available: available)
+            #expect(pages.flatMap { $0 } == order)
+            #expect(pages.count <= sections.count)
+            #expect(pages.allSatisfy { !$0.isEmpty })
+            for page in pages where page.count > 1 {
+                let hs = page.map { p in sections.first { $0.page == p }!.minHeight }
+                #expect(hs.reduce(0, +) + DrawerLayout.spacing * CGFloat(hs.count - 1) <= available)
+            }
+            // Optimal : deux pages voisines ne pourraient pas se fondre en une.
+            for (a, b) in zip(pages, pages.dropFirst()) {
+                let hs = (a + [b[0]]).map { p in sections.first { $0.page == p }!.minHeight }
+                #expect(hs.reduce(0, +) + DrawerLayout.spacing * CGFloat(hs.count - 1) > available)
+            }
+        }
+    }
+}

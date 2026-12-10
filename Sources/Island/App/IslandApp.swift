@@ -30,7 +30,8 @@ struct IslandApp: App {
                 Button("Rechercher les mises à jour…") { AppUpdater.shared.checkForUpdates() }
             }
             Divider()
-            SettingsLink { Text("Réglages…") }
+            // Bouton plutôt que SettingsLink : la fenêtre doit passer devant les autres apps.
+            Button("Réglages…") { delegate.model.openSettingsWindow() }
                 .keyboardShortcut(",")
             Divider()
             Button("Quitter Phare") { NSApp.terminate(nil) }
@@ -274,6 +275,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                         DebugLog.write(self.model.layoutReport(spec: spec))
                     }
+                // `sweep` : un liseré d'action (balayage orange sur le contour), pour les captures.
+                case "sweep": self.model.triggerActionSweep()
                 case "layout-demo-end": self.model.endLayoutDemo()
                 case "hold":
                     // L'île reste ouverte pour une capture : `screencapture -l <fenêtre>` ne montre qu'elle.

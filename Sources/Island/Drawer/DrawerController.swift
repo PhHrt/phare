@@ -21,7 +21,8 @@ final class DrawerController {
     /// App au premier plan avant une recherche, à qui on rend le clavier ensuite.
     private var previousApp: NSRunningApplication?
     private var screenFrame: NSRect = .zero
-    private var drawerFrame: NSRect = .zero
+    /// Le verre (hauteur du contenu, centré, gardé dans l'écran) : ce qui compte pour le pointeur et les clics.
+    private var drawerFrame: NSRect { model.glassFrame }
 
     var windowNumber: Int { panel.windowNumber }
     /// Ouvert (ou en train de s'ouvrir) : vrai de `open` jusqu'à `close`.
@@ -33,7 +34,8 @@ final class DrawerController {
     init(sharing island: IslandPanelController, islandModel: IslandModel) {
         self.islandModel = islandModel
         // Même hôte que l'île (taille imposée par la fenêtre, premier clic accepté).
-        let host = FirstMouseHostingView(rootView: DrawerRoot().environment(model).environment(islandModel))
+        let host = DrawerHostingView(rootView: DrawerRoot().environment(model).environment(islandModel))
+        host.glassRect = { [model] in model.glassFrame }
         host.frame = panel.contentRect(forFrameRect: panel.frame)
         host.autoresizingMask = [.width, .height]
         panel.contentView = host
@@ -86,6 +88,8 @@ final class DrawerController {
     private func pointerMoved() {
         let p = NSEvent.mouseLocation
         if isOpen {
+            // La fenêtre fait toute la hauteur : hors du verre, les clics vont aux apps dessous.
+            panel.ignoresMouseEvents = !drawerFrame.contains(p)
             guard !pinned else { return }
             let inside = DrawerGeometry.hitRect(frame: drawerFrame, screen: screenFrame, side: model.side).contains(p)
             // Ouvert par un dépôt : on laisse le temps de venir le voir.
@@ -139,7 +143,7 @@ final class DrawerController {
             // Pas par-dessus une app en plein écran (vidéo, présentation). `NSMenu.menuBarVisible()` ne convient
             // pas : pour une app sans barre de menus comme Phare, il répond toujours « cachée ».
             guard !Self.fullScreenAppActive(on: screen) else { return }
-            open(on: screen, side: side)
+            open(on: screen, side: side, anchorY: p.y)
         } else if dwell.isTiming {
             // Un pointeur immobile n'envoie plus d'événement : on se réveille à l'échéance. Cette minuterie
             // n'existe que pendant que le pointeur est dans la zone du bord.
@@ -190,7 +194,8 @@ final class DrawerController {
         }
     }
 
-    private func open(on screen: NSScreen, side: DrawerSide) {
+    /// `anchorY` : hauteur d'écran où centrer le tiroir (le pointeur) ; sans elle, le milieu de la zone visible.
+    private func open(on screen: NSScreen, side: DrawerSide, anchorY: CGFloat? = nil) {
         guard !isOpen else { return }
         isOpen = true
         // Les mesures (processeur, mémoire, réseau) tournent tant que le tiroir est ouvert.
@@ -200,10 +205,14 @@ final class DrawerController {
         closeTask = nil
         pinned = false
         screenFrame = screen.frame
-        drawerFrame = DrawerGeometry.frame(visibleFrame: screen.visibleFrame, side: side)
+        model.visibleFrame = screen.visibleFrame
         model.side = side
+        model.anchorY = anchorY ?? screen.visibleFrame.midY
+        // La hauteur juste, sans animation, avant que le tiroir ne se montre (les données ont pu changer fermé).
+        model.glassHeight = currentGlassHeight()
+        panel.ignoresMouseEvents = false
         let margin = DrawerMetrics.shadowMargin
-        panel.setFrame(drawerFrame.insetBy(dx: -margin, dy: -margin), display: false)
+        panel.setFrame(model.fullFrame.insetBy(dx: -margin, dy: -margin), display: false)
         panel.orderFrontRegardless()
         DebugLog.write("tiroir: ouvert (\(side.rawValue))")
         model.shown = false
@@ -213,6 +222,15 @@ final class DrawerController {
             guard let self, self.isOpen else { return }
             withAnimation(animation) { self.model.shown = true }
         }
+    }
+
+    /// Hauteur du verre pour la page affichée, avec les données d'aujourd'hui (même calcul que la vue).
+    private func currentGlassHeight() -> CGFloat {
+        let pages = DrawerCards.pages(island: islandModel, now: Date(),
+                                      availableHeight: max(0, model.fullFrame.height - DrawerView.chrome),
+                                      libraryContent: model.libraryContentHeight)
+        let current = DrawerPageView.currentIndex(in: pages, section: model.page, subpage: model.subpage)
+        return DrawerCards.glassHeight(pages: pages, current: current)
     }
 
     func close() {

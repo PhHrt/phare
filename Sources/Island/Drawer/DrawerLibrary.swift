@@ -28,6 +28,11 @@ struct DrawerLibraryView: View {
                     if let received { receivedSection(received) }
                     clipboardSection
                 }
+                // Hauteur naturelle du contenu : le tiroir s'y ajuste (recherche et espacement en plus).
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    let total = 30 + DrawerLayout.spacing + height
+                    if abs(drawer.libraryContentHeight - total) > 0.5 { drawer.libraryContentHeight = total }
+                }
             }
         }
         .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in

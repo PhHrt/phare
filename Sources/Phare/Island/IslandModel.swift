@@ -47,10 +47,6 @@ final class IslandModel {
     @ObservationIgnored var measuredColumns: [GeneralColumn: CGSize] = [:]
 
     // Données des providers
-    var nowPlaying: NowPlaying? {
-        get { if let layoutDemo { return layoutDemo.nowPlaying }; return realNowPlaying }
-        set { realNowPlaying = newValue }
-    }
     var realNowPlaying: NowPlaying?
     var battery: BatteryState?
     var lyrics: Lyrics?
@@ -62,20 +58,9 @@ final class IslandModel {
 
     // Activité de Claude Code (hooks), affichée en vue ouverte tant qu'elle est récente.
     // Sessions Claude Code récentes (une ligne chacune), décisions attendues d'abord.
-    var agentSessions: [AgentSession] {
-        get { if let layoutDemo { return layoutDemo.agentSessions }; return realAgentSessions }
-        set { realAgentSessions = newValue }
-    }
     var realAgentSessions: [AgentSession] = []
-    /// Toutes les sessions récentes, sans la limite de l'île : celles du tiroir.
-    var allAgentSessions: [AgentSession] {
-        get { if let layoutDemo { return layoutDemo.agentSessions }; return realAllAgentSessions }
-        set { realAllAgentSessions = newValue }
-    }
     var realAllAgentSessions: [AgentSession] = []
     @ObservationIgnored var jumpToSession: (AgentSession) -> Void = { _ in }
-
-    var activityVisible: Bool { Prefs.agentActivity && !agentSessions.isEmpty }
 
     // Agenda et Rappels (EventKit) : réunion en cours ou suivante, rappels du jour.
     var agendaEvent: AgendaEvent? {
@@ -110,8 +95,6 @@ final class IslandModel {
     @ObservationIgnored var airDropShelf: () -> Void = {}
     @ObservationIgnored var sendShelfToPhone: () -> Void = {}
 
-    var shelfVisible: Bool { Prefs.shelf && (!shelfItems.isEmpty || shelfTargeted) }
-
     // Micro et caméra (visio).
     var callDevices = CallDevices()
     var cameraPreviewOn = false
@@ -134,30 +117,6 @@ final class IslandModel {
     /// Hauteur de défilement possible, mesurée par la vue du texte.
     var prompterMaxOffset: Double = 0
 
-    func startPrompter() {
-        prompter = PrompterClock(speed: Prefs.prompterSpeed)
-        // Deux secondes pour regarder la caméra avant que le texte ne bouge.
-        prompter.play(at: Date(), after: 2)
-        isExpanded = false
-        prompterOn = true
-        DebugLog.write("prompteur: démarré")
-    }
-
-    func stopPrompter() {
-        prompterOn = false
-        isExpanded = false
-        DebugLog.write("prompteur: arrêté")
-    }
-
-    func togglePrompterPause() { prompter.toggle(at: Date(), maxOffset: prompterMaxOffset) }
-
-    func changePrompterSpeed(by steps: Double) {
-        prompter.setSpeed(prompter.speed + steps * PrompterClock.speedStep, at: Date(), maxOffset: prompterMaxOffset)
-        Prefs.prompterSpeed = prompter.speed
-    }
-
-    func nudgePrompter(by delta: Double) { prompter.nudge(by: delta, at: Date(), maxOffset: prompterMaxOffset) }
-
     // Demande d'autorisation d'un agent IA en attente de réponse (carte en haut de la vue ouverte).
     var pendingPermission: PermissionRequest? {
         // Claude attend une réponse : l'île s'ouvre sur sa page.
@@ -172,22 +131,9 @@ final class IslandModel {
     @ObservationIgnored var answerInTerminal: (PermissionRequest) -> Void = { _ in }
     /// Alerte d'un agent qui ne laisse pas répondre (Gemini) : l'écarter, ou revenir à sa session.
     @ObservationIgnored var dismissNotice: (PermissionRequest) -> Void = { _ in }
-    func openNotice(_ request: PermissionRequest) {
-        if let session = agentSessions.first(where: { $0.id == request.session }) { jumpToSession(session) }
-        dismissNotice(request)
-    }
     /// Plan de Claude Code : accepté, ou à revoir avec une remarque.
     @ObservationIgnored var approvePlan: (PermissionRequest) -> Void = { _ in }
     @ObservationIgnored var revisePlan: (PermissionRequest, String) -> Void = { _, _ in }
-
-    /// Hauteur de la carte en haut de l'île ouverte : autorisation, ou question et ses choix.
-    var permissionCardHeight: CGFloat {
-        guard let request = pendingPermission else { return 0 }
-        if request.isPlan { return Layout.planCard + (textEntry == .planFeedback ? Layout.planFeedback : 0) }
-        guard let question = request.questions.first else { return Layout.permissionCard }
-        let most = request.questions.map(\.options.count).max() ?? question.options.count
-        return Layout.questionHeader + CGFloat(most) * Layout.questionOption + Layout.questionFooter
-    }
 
     // Processeur, mémoire, réseau (mesurés seulement pendant que l'île ou le tiroir est ouvert).
     var systemStats: SystemStats?
@@ -252,7 +198,7 @@ final class IslandModel {
     // Toast affiché en ce moment (géré par post(_:)).
     private(set) var toast: Toast?
     /// Compteur de liserés d'action : chaque incrément déclenche un balayage orange sur le contour de l'île.
-    private(set) var actionSweep = 0
+    var actionSweep = 0
     @ObservationIgnored private var toastQueue: [Toast] = []
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
@@ -312,45 +258,6 @@ final class IslandModel {
     /// du haut de l'écran ou quand il y a quelque chose à montrer, sauf si l'utilisateur veut la garder.
     var hidesWhenIdle: Bool { !notch.hasNotch && !Prefs.notchlessPillVisible }
 
-    /// Paroles synchronisées disponibles pour le morceau en cours.
-    var hasSyncedLyrics: Bool {
-        Prefs.lyrics && Prefs.showMusic && nowPlaying != nil && lyrics?.isSynced == true
-    }
-
-    /// Ligne de paroles affichée sous l'encoche en mode compact.
-    var showsCompactLyrics: Bool {
-        toast == nil && Prefs.lyricsInCompact && hasSyncedLyrics && nowPlaying?.isPlaying == true
-    }
-
-    /// Taille de la forme noire (sans les « ailettes » du haut) pour le mode courant.
-    var islandSize: CGSize {
-        let n = notch
-        switch mode {
-        case .idle:
-            return CGSize(width: n.width, height: n.height)
-        case .compact:
-            if toast == nil, levelHUD != nil {
-                return CGSize(width: n.width + 2 * Layout.compactWing, height: n.height + Layout.levelBar)
-            }
-            let lyricsWidth = showsCompactLyrics ? Layout.compactLyricsWidth : 0
-            return CGSize(width: max(n.width + 2 * Layout.compactWing, lyricsWidth),
-                          height: n.height + (showsCompactLyrics ? Layout.lyricLine : 0))
-        case .expanded where editingGeneral:
-            return CGSize(width: max(n.width + 2 * Layout.compactWing, wideWidth),
-                          height: n.height + Layout.wideTop + Layout.generalEditor + Layout.wideBottom)
-        case .expanded where onboarding != nil:
-            return CGSize(width: max(n.width + 2 * Layout.compactWing, wideWidth),
-                          height: n.height + Layout.wideTop + onboardingHeight + Layout.pageDots + Layout.wideBottom)
-        case .expanded:
-            let dots: CGFloat = pages.count > 1 && textEntry != .clipboard ? Layout.pageDots : 0
-            return CGSize(width: max(n.width + 2 * Layout.compactWing, expandedWidth),
-                          height: n.height + Layout.wideTop + widePageHeight + dots + Layout.wideBottom)
-        case .prompter:
-            return CGSize(width: max(n.width + 2 * Layout.compactWing, Layout.prompterWidth),
-                          height: n.height + Layout.prompterHeight)
-        }
-    }
-
     // MARK: Île large en pages
 
     /// Largeur de l'écran de l'île (pour la largeur de la vue ouverte).
@@ -366,44 +273,9 @@ final class IslandModel {
     /// Cadre de la colonne de musique dans la fenêtre (origine en haut à gauche) : y glisser change de morceau.
     @ObservationIgnored var musicFrame: CGRect = .zero
 
-    /// Demande de Claude assez courte pour tenir en haut du Général (autorisation, question simple à 4 choix
-    /// au plus) ; un plan ou une question longue a sa propre page.
-    var claudeInline: Bool {
-        guard let r = pendingPermission, !r.isPlan else { return false }
-        guard r.isQuestion else { return true }
-        return r.questions.count == 1 && !r.questions[0].multiSelect && r.questions[0].options.count <= 4
-    }
-
-    var claudeBannerHeight: CGFloat {
-        guard claudeInline, let r = pendingPermission else { return 0 }
-        return (r.isQuestion ? Layout.inlineQuestion : Layout.inlinePermission) + 10
-    }
-
-    /// Largeur maximale de l'île ouverte (selon l'écran).
-    var wideWidth: CGFloat { CGFloat(IslandPages.width(forScreenWidth: Double(screenWidth))) }
-
     /// Largeurs naturelles des deux côtés de la barre du haut (date et météo ; boutons et batterie), mesurées.
     var statusLeftWidth: CGFloat = 0
     var statusRightWidth: CGFloat = 0
-
-    /// Largeur minimale : la barre du haut doit tenir (les deux côtés de l'encoche ont la même largeur, celle du
-    /// plus rempli), et jamais moins de 500 points pour garder une silhouette stable (choix de Paul).
-    var minimumWideWidth: CGFloat {
-        let wing = max(statusLeftWidth, statusRightWidth)
-        return max(500, 2 * wing + notch.width + 16 + 2 * Layout.wingInset)
-    }
-
-    /// Largeur de l'île ouverte : celle de la page Général affichée (ses colonnes, sans les étirer), entre le
-    /// minimum et le maximum. Les autres pages, la saisie et les cartes gardent la largeur maximale.
-    var expandedWidth: CGFloat {
-        guard case .general(let i) = currentPage, textEntry == nil, !cameraPreviewOn,
-              !(i == 0 && claudeInline && pendingPermission != nil) else { return wideWidth }
-        let slots = generalColumnPages
-        guard slots.indices.contains(i) else { return max(minimumWideWidth, min(wideWidth, minimumWideWidth)) }
-        let content = slots[i].reduce(0) { $0 + CGFloat($1.points) }
-            + CGFloat(max(slots[i].count - 1, 0)) * CGFloat(IslandPages.columnSpacing + 0.5)
-        return min(wideWidth, max(minimumWideWidth, content + 2 * Layout.wideInset))
-    }
 
     /// Disposition du Général choisie par l'utilisateur (colonnes, contenu, largeur, page).
     var generalLayout: GeneralLayout = Prefs.generalLayout {
@@ -414,128 +286,7 @@ final class IslandModel {
         didSet { if editingGeneral { isExpanded = true } }
     }
 
-    /// Une colonne a-t-elle quelque chose à montrer en ce moment ?
-    func isColumnShown(_ c: GeneralLayout.Column) -> Bool {
-        switch c.kind {
-        case .music: Prefs.showMusic && nowPlaying != nil
-        case .today: (c.shows(.meeting) && agendaEvent != nil) || (c.shows(.flight) && Prefs.flightWeather && flight != nil)
-        case .reminders: !agendaTasks.isEmpty
-        case .shortcuts: Prefs.shortcutsInIsland && !Prefs.shortcuts.isEmpty
-        case .mac:
-            (Prefs.systemStats && !c.contents.isDisjoint(with: [.cpu, .memory, .network]))
-                || (c.shows(.quota) && claudeUsage?.fiveHour != nil)
-        // Jusqu'à 3 sessions, elles tiennent dans une colonne ; au-delà, elles ont leur page.
-        case .sessions: activityVisible && agentSessions.count <= IslandPages.sessionsInColumn
-        }
-    }
-
-    /// Pages du Général : celles choisies par l'utilisateur, sans les colonnes qui n'ont rien à montrer ;
-    /// les colonnes peu remplies s'empilent quand la page manque de largeur (voir GeneralLayout.slots).
-    var generalColumnPages: [[GeneralLayout.Slot]] {
-        generalLayout.slots(where: isColumnShown, available: Double(wideWidth - 2 * Layout.wideInset),
-                            height: { Double(self.columnHeight($0)) })
-    }
-
-    var portalRecent: Bool {
-        Prefs.portalInIsland && PortalService.shared.recent.map { Date().timeIntervalSince($0.date) < 15 * 60 } ?? false
-    }
-
-    var pages: [IslandPage] {
-        IslandPages.pages(generalCount: generalColumnPages.count, claudeWaiting: pendingPermission != nil && !claudeInline,
-                          hasAgents: activityVisible && agentSessions.count > IslandPages.sessionsInColumn)
-    }
-
-    var currentPage: IslandPage { IslandPages.resolve(page, in: pages) }
-
-    func showPage(_ target: IslandPage) {
-        guard target != currentPage else { return }
-        let all = pages
-        pageStep = (all.firstIndex(of: target) ?? 0) >= (all.firstIndex(of: currentPage) ?? 0) ? 1 : -1
-        page = target
-    }
-
-    func showPage(step: Int) {
-        showPage(IslandPages.neighbor(of: currentPage, step: step, in: pages))
-    }
-
-    var onboardingHeight: CGFloat {
-        switch onboarding?.step {
-        case .features: Layout.onboardingFeatures
-        default: Layout.onboardingPage
-        }
-    }
-
-    /// Hauteur d'une colonne, titre compris.
-    func columnHeight(_ c: GeneralLayout.Column) -> CGFloat {
-        let title: CGFloat = 21
-        switch c.kind {
-        case .music:
-            return 100
-        case .today:
-            let event: CGFloat = c.shows(.meeting) && agendaEvent != nil ? 34 : 0
-            let flight: CGFloat = c.shows(.flight) && Prefs.flightWeather && flight != nil ? 48 : 0
-            return title + event + flight + (event > 0 && flight > 0 ? 8 : 0)
-        case .reminders:
-            return title + CGFloat(min(agendaTasks.count, 3)) * 24 + (agendaTasks.count > 3 ? 16 : 0)
-        case .shortcuts:
-            return title + CGFloat(min(Prefs.shortcuts.count, 3)) * 29
-        case .mac:
-            // Une jauge par ligne (22 points, 4 d'écart) : processeur, mémoire, quota 5 h, réseau.
-            let stats = Prefs.systemStats ? c.contents.intersection([.cpu, .memory, .network]).count : 0
-            let rows = stats + (c.shows(.quota) && claudeUsage?.fiveHour != nil ? 1 : 0)
-            return title + CGFloat(rows) * 22 + CGFloat(max(rows - 1, 0)) * 4
-        case .sessions:
-            return title + CGFloat(min(agentSessions.count, IslandPages.sessionsInColumn)) * 26
-        }
-    }
-
-    /// Hauteur d'une page Général : celle de sa place la plus haute (deux colonnes empilées comptent ensemble).
-    func generalHeight(_ slots: [GeneralLayout.Slot]) -> CGFloat {
-        let heights = slots.map { slot in
-            slot.columns.map(columnHeight).reduce(0, +) + CGFloat(GeneralLayout.stackGap) * CGFloat(max(slot.columns.count - 1, 0))
-        }
-        return max(heights.max() ?? 0, 44) + 4
-    }
-
-    /// Hauteur du contenu de la page courante (sans l'encoche ni les points).
-    var widePageHeight: CGFloat {
-        // Zone de dépôt (fichier glissé sur l'île) : une bande en haut de la page, sous laquelle la page reste.
-        let drop = shelfTargeted ? Layout.dropZone + 10 : 0
-        if textEntry == .clipboard { return drop + Layout.clipboardPanel }
-        let extra = drop + (textEntry == .inbox ? Layout.quickAddRow : 0) + (cameraPreviewOn ? Layout.cameraPreview : 0)
-        switch currentPage {
-        case .general(let i):
-            let columns = generalColumnPages
-            let banner = i == 0 ? claudeBannerHeight : 0
-            let body = columns.indices.contains(i) ? generalHeight(columns[i]) : (banner > 0 ? 0 : Layout.musicPlaceholder)
-            return extra + banner + body
-        case .claude:
-            if pendingPermission?.isPlan == true { return extra + Layout.widePlan }
-            return extra + max(permissionCardHeight - 8, Layout.permissionCard)
-        case .agents:
-            return extra + CGFloat(agentSessions.count) * Layout.agentLine
-        }
-    }
-
     // MARK: Blocs de l'île ouverte
-
-    func isVisible(_ section: ExpandedSection) -> Bool {
-        switch section {
-        case .music: Prefs.showMusic && nowPlaying != nil
-        case .agenda: agendaEvent != nil
-        case .flight: Prefs.flightWeather && flight != nil
-        case .reminders: !agendaTasks.isEmpty
-        case .shelf: shelfVisible
-        case .portal: Prefs.portalInIsland && PortalService.shared.recent.map { Date().timeIntervalSince($0.date) < 15 * 60 } ?? false
-        case .agents: activityVisible
-        case .shortcuts: Prefs.shortcutsInIsland && !Prefs.shortcuts.isEmpty
-        case .claudeUsage: claudeUsage != nil
-        case .systemStats: Prefs.systemStats
-        }
-    }
-
-    /// Joue un liseré d'action (aussi appelé par la commande de debug `sweep`).
-    func triggerActionSweep() { actionSweep &+= 1 }
 
     // MARK: Toasts
 
@@ -658,37 +409,5 @@ struct Toast: Equatable, Identifiable {
 enum Haptics {
     static func tap() {
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
-    }
-}
-
-/// Journal de debug dans ~/Library/Logs/Phare.log (activé seulement si ISLAND_DEBUG=1 ou le fichier existe déjà).
-enum DebugLog {
-    static let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Phare.log")
-
-    static func write(_ message: String) {
-        guard FileManager.default.fileExists(atPath: url.path) else { return }
-        let line = "\(Date().formatted(.iso8601)) \(message)\n"
-        if let h = try? FileHandle(forWritingTo: url) {
-            h.seekToEndOfFile()
-            h.write(Data(line.utf8))
-            try? h.close()
-        }
-    }
-}
-
-/// Choix de l'écran qui porte l'île (et la carte d'écran verrouillé, l'arrivée Portal).
-enum IslandScreens {
-    @MainActor static var current: NSScreen? {
-        let primary = NSScreen.screens.first // écran de la barre de menus
-        switch Prefs.screen {
-        case .notch:
-            // MacBook fermé ou sans encoche : on se rabat sur l'écran principal.
-            return NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? primary
-        case .main:
-            return primary
-        case .mouse:
-            let p = NSEvent.mouseLocation
-            return NSScreen.screens.first { NSMouseInRect(p, $0.frame, false) } ?? primary
-        }
     }
 }

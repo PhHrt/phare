@@ -260,7 +260,7 @@ private struct ReorderDrop: DropDelegate {
 
     func performDrop(info: DropInfo) -> Bool {
         guard let provider = info.itemProviders(for: [.plainText]).first else { return false }
-        _ = provider.loadObject(ofClass: NSString.self) { object, _ in
+        _ = provider.loadObject(ofClass: NSString.self) { @Sendable object, _ in
             guard let raw = object as? String, let kind = GeneralColumn(rawValue: raw), kind != target else { return }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {

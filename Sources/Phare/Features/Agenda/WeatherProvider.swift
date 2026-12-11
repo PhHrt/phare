@@ -87,7 +87,8 @@ final class FocusProvider {
             return
         }
         let center = INFocusStatusCenter.default
-        center.requestAuthorization { [weak self] status in
+        // @Sendable : rappel sur une file quelconque (voir AgendaProvider.fetchReminders).
+        center.requestAuthorization { @Sendable [weak self] status in
             DispatchQueue.main.async {
                 guard let self else { return }
                 DebugLog.write("focus authorization: \(status.rawValue)")

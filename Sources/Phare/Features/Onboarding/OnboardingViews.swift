@@ -100,7 +100,7 @@ enum PermissionCenter {
                     URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
             }
         case .focus:
-            INFocusStatusCenter.default.requestAuthorization { _ in }
+            INFocusStatusCenter.default.requestAuthorization { @Sendable _ in }
         }
     }
 }

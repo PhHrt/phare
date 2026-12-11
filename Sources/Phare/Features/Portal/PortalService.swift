@@ -236,7 +236,8 @@ final class PortalService {
         let request = QLThumbnailGenerator.Request(
             fileAt: url, size: CGSize(width: 240, height: 240), scale: 2,
             representationTypes: .thumbnail)
-        QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { [weak self] rep, _ in
+        // @Sendable : Quick Look rappelle hors du fil principal.
+        QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { @Sendable [weak self] rep, _ in
             guard let image = rep?.nsImage else { return }
             DispatchQueue.main.async { [weak self] in
                 guard let self, let r = self.recent, r.id == itemID else { return }

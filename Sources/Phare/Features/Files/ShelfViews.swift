@@ -28,7 +28,7 @@ extension IslandModel {
     func acceptShelfDrop(_ providers: [NSItemProvider], afterAdd: @escaping @MainActor () -> Void = {}) -> Bool {
         guard Prefs.shelf else { return false }
         for provider in providers {
-            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+            _ = provider.loadObject(ofClass: URL.self) { @Sendable url, _ in
                 guard let url else { return }
                 DispatchQueue.main.async {
                     self.addToShelf([url])

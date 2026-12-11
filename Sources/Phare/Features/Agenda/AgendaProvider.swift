@@ -167,7 +167,9 @@ final class AgendaProvider {
         let endOfDay = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: Date()))
         let predicate = store.predicateForIncompleteReminders(
             withDueDateStarting: nil, ending: endOfDay, calendars: nil)
-        store.fetchReminders(matching: predicate) { [weak self] reminders in
+        // @Sendable : EventKit rappelle sur sa propre file. Sans cela, Swift 6 suppose la fermeture liée au fil
+        // principal (comme la classe) et arrête l'app à l'exécution.
+        store.fetchReminders(matching: predicate) { @Sendable [weak self] reminders in
             let tasks: [AgendaTask] = (reminders ?? []).map { r in
                 let comps = r.dueDateComponents
                 return AgendaTask(

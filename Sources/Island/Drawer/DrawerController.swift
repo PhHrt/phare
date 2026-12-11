@@ -89,7 +89,8 @@ final class DrawerController {
         let p = NSEvent.mouseLocation
         if isOpen {
             // La fenêtre fait toute la hauteur : hors du verre, les clics vont aux apps dessous.
-            panel.ignoresMouseEvents = !drawerFrame.contains(p)
+            let overGlass = drawerFrame.contains(p)
+            if panel.ignoresMouseEvents == overGlass { panel.ignoresMouseEvents = !overGlass }
             guard !pinned else { return }
             let inside = DrawerGeometry.hitRect(frame: drawerFrame, screen: screenFrame, side: model.side).contains(p)
             // Ouvert par un dépôt : on laisse le temps de venir le voir.
@@ -213,6 +214,7 @@ final class DrawerController {
         panel.ignoresMouseEvents = false
         let margin = DrawerMetrics.shadowMargin
         panel.setFrame(model.fullFrame.insetBy(dx: -margin, dy: -margin), display: false)
+        model.mounted = true
         panel.orderFrontRegardless()
         DebugLog.write("tiroir: ouvert (\(side.rawValue))")
         model.shown = false
@@ -253,6 +255,7 @@ final class DrawerController {
             try? await Task.sleep(for: .milliseconds(260))
             guard !Task.isCancelled, let self, !self.model.shown else { return }
             self.panel.orderOut(nil)
+            self.model.mounted = false
             DebugLog.write("tiroir: fermé")
         }
     }

@@ -82,7 +82,7 @@ struct LockLyrics: View {
     let wordByWord: Bool
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.05)) { ctx in
+        TimelineView(.animation(minimumInterval: 0.05, paused: !nowPlaying.isPlaying)) { ctx in
             let t = nowPlaying.elapsed(at: ctx.date)
             let idx = lyrics.lineIndex(at: t)
             VStack(spacing: 4) {

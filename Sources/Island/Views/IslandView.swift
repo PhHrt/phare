@@ -233,7 +233,7 @@ struct CompactLyricsLine: View {
     let nowPlaying: NowPlaying
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.2)) { ctx in
+        TimelineView(.animation(minimumInterval: 0.2, paused: !nowPlaying.isPlaying)) { ctx in
             let idx = lyrics.lineIndex(at: nowPlaying.elapsed(at: ctx.date))
             let text = idx.map { lyrics.lines[$0].text } ?? ""
             Text(text.isEmpty ? "♪" : text)

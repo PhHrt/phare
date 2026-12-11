@@ -39,7 +39,7 @@ struct SystemStatsRow: View {
                 .foregroundStyle(.primary)
                 .frame(width: 36, alignment: .leading)
         }
-        .animation(.easeOut(duration: 0.4), value: value)
+        // Sans animation : mise à jour chaque seconde (une animation à chaque fois redessinait presque en continu).
         .help(help)
     }
 

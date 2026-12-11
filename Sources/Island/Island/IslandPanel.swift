@@ -166,8 +166,21 @@ final class IslandPanelController {
     }
 
     /// Rectangle (coordonnées écran) occupé par l'île dans son état courant, avec une petite marge.
+    /// Taille de l'île gardée entre deux mouvements de souris : la recalculer (pages, colonnes) à chaque événement,
+    /// jusqu'à 120 fois par seconde, coûtait pour rien. Elle est oubliée dès que l'une de ses données change.
+    private var cachedIslandSize: CGSize?
+
+    private var currentIslandSize: CGSize {
+        if let cachedIslandSize { return cachedIslandSize }
+        let size = withObservationTracking { model.islandSize } onChange: { [weak self] in
+            Task { @MainActor in self?.cachedIslandSize = nil }
+        }
+        cachedIslandSize = size
+        return size
+    }
+
     private func islandRect() -> NSRect {
-        let size = model.islandSize
+        let size = currentIslandSize
         let state: IslandHitArea.State = switch model.mode {
         case .expanded, .prompter: .expanded
         case .compact: .compact
@@ -298,7 +311,8 @@ final class IslandPanelController {
             layout()
         }
         let inside = islandRect().contains(NSEvent.mouseLocation)
-        panel.ignoresMouseEvents = !inside
+        // Seulement quand l'état change : chaque affectation est un aller-retour avec le serveur de fenêtres.
+        if panel.ignoresMouseEvents == inside { panel.ignoresMouseEvents = !inside }
         guard inside != model.isHovering else { return }
         if !inside, model.isPopupOpen { return } // on reste ouvert tant que la popup est là
         if !inside, model.textEntry != nil { return } // pas de fermeture en pleine saisie

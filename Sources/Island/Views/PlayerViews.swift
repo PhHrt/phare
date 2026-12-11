@@ -32,7 +32,8 @@ struct ExpandedLyrics: View {
     let nowPlaying: NowPlaying
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.1)) { ctx in
+        // En pause, plus aucune image : la ligne ne bouge pas.
+        TimelineView(.animation(minimumInterval: 0.1, paused: !nowPlaying.isPlaying)) { ctx in
             let t = nowPlaying.elapsed(at: ctx.date)
             let idx = lyrics.lineIndex(at: t)
             let current = idx.map { lyrics.lines[$0].text } ?? ""
@@ -112,7 +113,8 @@ struct Scrubber: View {
     @State private var hovering = false
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
+        // En pause, la barre et le temps écoulé sont figés : aucune mise à jour.
+        TimelineView(.animation(minimumInterval: 0.5, paused: !nowPlaying.isPlaying)) { ctx in
             let duration = max(nowPlaying.duration, 0)
             let live = duration > 0 ? nowPlaying.elapsed(at: ctx.date) / duration : 0
             let fraction = dragFraction ?? live

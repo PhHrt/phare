@@ -394,7 +394,8 @@ struct MacColumn: View {
                 Text(value.map { "\(Int(($0 * 100).rounded()))" } ?? "–")
                     .font(.system(size: 8.5, weight: .semibold, design: .rounded))
             }
-            .animation(.easeOut(duration: 0.4), value: value)
+            // Sans animation : la valeur change chaque seconde, et 0,4 s d'animation à chaque fois faisait redessiner
+            // l'île presque en continu sur un écran à 120 Hz (≈ 11 points de processeur mesurés).
         }
         .help(value.map { String(localized: "\(help) : \(Int(($0 * 100).rounded())) %") } ?? help)
     }

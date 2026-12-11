@@ -220,7 +220,8 @@ private struct DrawerRing: View {
                 .rotationEffect(.degrees(-90))
         }
         .frame(width: 20, height: 20)
-        .animation(.easeOut(duration: 0.4), value: value)
+        // Pas d'animation : la valeur change chaque seconde, et 0,4 s d'animation à chaque fois faisait redessiner
+        // le tiroir presque en continu sur un écran à 120 Hz (≈ 11 points de processeur mesurés).
     }
 }
 

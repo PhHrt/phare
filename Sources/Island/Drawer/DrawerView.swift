@@ -8,6 +8,9 @@ import SwiftUI
 final class DrawerModel {
     /// Vrai quand le tiroir est (ou glisse vers) sa position ouverte ; faux : hors de l'écran.
     var shown = false
+    /// Contenu construit seulement pendant que la fenêtre est à l'écran : fermé, le tiroir ne suit plus les données
+    /// de l'île (il se recomposait jusqu'à 50 fois par seconde, invisible).
+    var mounted = false
     /// Section demandée (par la commande de debug, le dépôt d'un fichier, un point) : la page affichée est celle
     /// qui contient cette section (les sections tiennent ensemble quand elles tiennent).
     var page: DrawerPage = .overview {
@@ -59,9 +62,11 @@ struct DrawerRoot: View {
         let hidden = DrawerGeometry.width + DrawerGeometry.inset + DrawerMetrics.shadowMargin
         let glass = model.glassFrame
         ZStack(alignment: .top) {
-            DrawerView()
-                .frame(height: glass.height)
-                .offset(y: model.fullFrame.maxY - glass.maxY)
+            if model.mounted {
+                DrawerView()
+                    .frame(height: glass.height)
+                    .offset(y: model.fullFrame.maxY - glass.maxY)
+            }
         }
         .padding(DrawerMetrics.shadowMargin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

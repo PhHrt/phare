@@ -37,11 +37,13 @@ final class LevelHUDProvider {
         let brightness = readBrightness()
         DebugLog.write("luminosité: \(brightness.map { "lecture ok (\(Int($0 * 100)) %)" } ?? "indisponible")")
         _ = brightness.map { brightnessWatcher.update(level: $0) }
-        // Pas de notification publique pour la luminosité : lecture 4 fois par seconde, très légère.
-        brightnessTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+        // Pas de notification publique pour la luminosité : lecture une fois par seconde. Les touches de luminosité
+        // passent par MediaKeyInterceptor, qui montre la barre tout de suite ; ici, on rattrape le reste (curseur du
+        // Centre de contrôle). C'était 4 fois par seconde : tous les réveils de Phare au repos.
+        brightnessTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkBrightness() }
         }
-        brightnessTimer?.tolerance = 0.08
+        brightnessTimer?.tolerance = 0.3
     }
 
     // MARK: Volume
@@ -99,7 +101,9 @@ final class LevelHUDProvider {
     // MARK: Luminosité
 
     private func checkBrightness() {
-        guard let level = readBrightness(), brightnessWatcher.update(level: level), Prefs.levelHUD,
+        // Barre désactivée : rien à lire.
+        guard Prefs.levelHUD else { return }
+        guard let level = readBrightness(), brightnessWatcher.update(level: level),
               Date() >= model?.brightnessDrivenUntil ?? .distantPast else { return }
         model?.showLevel(LevelHUD(kind: .brightness, level: level))
     }

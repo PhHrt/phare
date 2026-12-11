@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "Island",
+    name: "Phare",
     platforms: [.macOS(.v26), .iOS(.v26)],
     products: [
-        .library(name: "IslandCore", targets: ["IslandCore"]),
+        .library(name: "PhareCore", targets: ["PhareCore"]),
         .library(name: "PortalKit", targets: ["PortalKit"]),
     ],
     dependencies: [
@@ -15,8 +15,8 @@ let package = Package(
     targets: [
         // Logique pure, sans UI ni API système : testée par `swift test`.
         .target(
-            name: "IslandCore",
-            path: "Sources/IslandCore",
+            name: "PhareCore",
+            path: "Sources/PhareCore",
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         // Transport Portal (iPhone -> Mac), partagé par l'app Mac et l'app iPhone.
@@ -26,15 +26,15 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .executableTarget(
-            name: "Island",
-            dependencies: ["IslandCore", "PortalKit",
+            name: "Phare",
+            dependencies: ["PhareCore", "PortalKit",
                            .product(name: "Sparkle", package: "Sparkle", condition: .when(platforms: [.macOS]))],
-            path: "Sources/Island",
+            path: "Sources/Phare",
             swiftSettings: [.swiftLanguageMode(.v5)],
             // Sparkle.framework est rangé dans Phare.app/Contents/Frameworks.
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
-        // Outil de test : envoie un fichier ou du texte à Island depuis le Mac, comme le ferait l'iPhone.
+        // Outil de test : envoie un fichier ou du texte à Phare depuis le Mac, comme le ferait l'iPhone.
         .executableTarget(
             name: "portal-send",
             dependencies: ["PortalKit"],
@@ -42,9 +42,9 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(
-            name: "IslandCoreTests",
-            dependencies: ["IslandCore"],
-            path: "Tests/IslandCoreTests"
+            name: "PhareCoreTests",
+            dependencies: ["PhareCore"],
+            path: "Tests/PhareCoreTests"
         ),
         .testTarget(
             name: "PortalKitTests",

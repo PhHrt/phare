@@ -4,7 +4,7 @@
 set -e
 setopt pipefail
 cd "$(dirname "$0")/.."
-echo "== Tests (IslandCore)"
+echo "== Tests (PhareCore)"
 swift test 2>&1 | grep -E "✘|error:|Test run with" | sed 's/\x1b\[[0-9;]*m//g'
 echo "== Build + app"
 ./scripts/make-app.sh | tail -1

@@ -27,7 +27,7 @@ jobs:
           xcodebuild -version
           swift --version
 
-      - name: Tests (IslandCore, PortalKit)
+      - name: Tests (PhareCore, PortalKit)
         run: swift test
 
       - name: App Mac (signature ad hoc)

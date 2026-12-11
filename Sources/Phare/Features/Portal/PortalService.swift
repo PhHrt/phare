@@ -40,7 +40,7 @@ final class PortalService {
     /// Nombre d'envois qui attendent l'iPhone.
     private(set) var pendingForPhone = 0
 
-    static var macName: String { Host.current().localizedName ?? "Mac" }
+    nonisolated static var macName: String { Host.current().localizedName ?? "Mac" }
 
     private init() {
         // Le trousseau peut afficher une demande d'accès (clé créée par Island) : jamais sur le fil principal,
@@ -222,7 +222,7 @@ final class PortalService {
     private func generateThumbnail(for url: URL, itemID: UUID) {
         let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 240, height: 240), scale: 2,
                                                    representationTypes: .thumbnail)
-        QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { rep, _ in
+        QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { [weak self] rep, _ in
             guard let image = rep?.nsImage else { return }
             DispatchQueue.main.async { [weak self] in
                 guard let self, let r = self.recent, r.id == itemID else { return }

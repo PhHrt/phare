@@ -61,7 +61,8 @@ final class MediaKeyInterceptor {
             // Une seule demande par lancement ; ensuite on regarde toutes les 3 s si l'autorisation est arrivée.
             if !askedThisLaunch, Prefs.onboardingDone {
                 askedThisLaunch = true
-                let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+                // Valeur de kAXTrustedCheckOptionPrompt (la globale C n'est pas sûre en Swift 6).
+                let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
                 _ = AXIsProcessTrustedWithOptions(options)
                 DebugLog.write("touches: autorisation Accessibilité demandée")
             }
@@ -121,7 +122,7 @@ final class MediaKeyInterceptor {
             if press.isDown { changeVolume(press.key, device: device, fine: fine, isRepeat: press.isRepeat) }
             return true
         }
-        guard let setBrightness, let getBrightness, let display = Self.builtInDisplay() else { return false }
+        guard setBrightness != nil, let getBrightness, let display = Self.builtInDisplay() else { return false }
         if press.isDown {
             var current: Float = 0
             guard getBrightness(display, &current) == 0 else { return false }
@@ -130,13 +131,13 @@ final class MediaKeyInterceptor {
             // La barre de Phare suit l'appui tout de suite ; la relecture périodique se tait pendant le glissement.
             model?.brightnessDrivenUntil = Date().addingTimeInterval(Self.glideDuration + 0.5)
             model?.showLevel(LevelHUD(kind: .brightness, level: next))
-            glide(display: display, from: Double(current), to: next, setter: setBrightness)
+            glide(display: display, from: Double(current), to: next)
         }
         return true
     }
 
     /// Fait glisser la luminosité jusqu'à `to` (60 images par seconde, départ vif puis ralenti).
-    private func glide(display: CGDirectDisplayID, from: Double, to: Double, setter: @escaping SetBrightness) {
+    private func glide(display: CGDirectDisplayID, from: Double, to: Double) {
         glideFrom = from
         glideTo = to
         glideStart = Date()
@@ -147,7 +148,7 @@ final class MediaKeyInterceptor {
                 guard let self else { return }
                 let t = min(1, Date().timeIntervalSince(self.glideStart) / Self.glideDuration)
                 let eased = 1 - pow(1 - t, 3)
-                _ = setter(display, Float(self.glideFrom + (self.glideTo - self.glideFrom) * eased))
+                _ = self.setBrightness?(display, Float(self.glideFrom + (self.glideTo - self.glideFrom) * eased))
                 guard t >= 1 else { return }
                 self.glideTimer?.invalidate()
                 self.glideTimer = nil

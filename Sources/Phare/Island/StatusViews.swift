@@ -118,10 +118,12 @@ struct AirPlayButton: NSViewRepresentable {
         init(model: IslandModel) { self.model = model }
 
         func routePickerViewWillBeginPresentingRoutes(_ routePickerView: AVRoutePickerView) {
+            let model = model  // capturé sans `self` (le bloc isolé ne peut pas recevoir le Coordinator)
             MainActor.assumeIsolated { model.beginPopup() }
         }
 
         func routePickerViewDidEndPresentingRoutes(_ routePickerView: AVRoutePickerView) {
+            let model = model  // capturé sans `self` (le bloc isolé ne peut pas recevoir le Coordinator)
             MainActor.assumeIsolated { model.endPopup() }
         }
     }

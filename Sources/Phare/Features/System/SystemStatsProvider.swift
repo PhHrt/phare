@@ -131,9 +131,12 @@ final class SystemStatsProvider {
             }
         }
         guard result == KERN_SUCCESS else { return nil }
+        // Taille de page lue via l'hôte : la globale `vm_kernel_page_size` n'est pas sûre en Swift 6.
+        var pageSize: vm_size_t = 0
+        host_page_size(mach_host_self(), &pageSize)
         let app = UInt64(vm.internal_page_count) - min(UInt64(vm.internal_page_count), UInt64(vm.purgeable_count))
         return SystemStats.memory(appPages: app, wiredPages: UInt64(vm.wire_count),
                                   compressedPages: UInt64(vm.compressor_page_count),
-                                  pageSize: UInt64(vm_kernel_page_size), physical: ProcessInfo.processInfo.physicalMemory)
+                                  pageSize: UInt64(pageSize), physical: ProcessInfo.processInfo.physicalMemory)
     }
 }

@@ -88,7 +88,7 @@ enum SkyLight {
     /// Niveau du space validé en phase 0 (au-dessus de l'écran verrouillé).
     static let lockLevel: Int32 = 400
 
-    static func moveToLockScreenSpace(_ window: NSWindow) -> Bool {
+    @MainActor static func moveToLockScreenSpace(_ window: NSWindow) -> Bool {
         guard let h = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW),
               let a = dlsym(h, "SLSMainConnectionID"), let b = dlsym(h, "SLSSpaceCreate"),
               let c = dlsym(h, "SLSSpaceSetAbsoluteLevel"), let d = dlsym(h, "SLSShowSpaces"),

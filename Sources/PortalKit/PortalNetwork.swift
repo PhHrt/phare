@@ -2,6 +2,17 @@ import CryptoKit
 import Foundation
 import Network
 import Security
+import Synchronization
+
+/// Garde à usage unique pour les continuations : `once()` ne renvoie vrai qu'au premier appel, quel que soit le thread.
+final class OneShot: Sendable {
+    private let flag = Mutex(false)
+    func once() -> Bool { flag.withLock { done in
+        if done { return false }
+        done = true
+        return true
+    } }
+}
 
 /// TCP + TLS 1.2 avec clé pré-partagée (PSK) : seul un appareil qui a scanné le QR code peut se connecter,
 /// et tout le trafic est chiffré. Même schéma que l'exemple TicTacToe d'Apple.
@@ -76,15 +87,15 @@ public final class PortalServer: @unchecked Sendable {
         self.listener = listener
 
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-            var resumed = false
+            let resumed = OneShot()
             listener.stateUpdateHandler = { [weak self] state in
                 self?.onStateChange?("\(state)")
                 switch state {
                 case .ready:
                     self?.port = listener.port?.rawValue
-                    if !resumed { resumed = true; cont.resume() }
+                    if resumed.once() { cont.resume() }
                 case .failed(let error):
-                    if !resumed { resumed = true; cont.resume(throwing: error) }
+                    if resumed.once() { cont.resume(throwing: error) }
                 default: break
                 }
             }
@@ -254,12 +265,12 @@ final class ServerSession: @unchecked Sendable {
             let header = PortalHeader(kind: .file, name: item.name, size: size, sender: "Mac", id: item.id)
             connection.send(content: PortalFraming.encode(header), completion: .contentProcessed { [weak self] error in
                 guard error == nil else { try? handle.close(); return }
-                self?.stream(handle, remaining: size) { self?.sendOutbox(rest) }
+                self?.stream(handle, remaining: size) { [weak self] in self?.sendOutbox(rest) }
             })
         }
     }
 
-    private func stream(_ handle: FileHandle, remaining: Int64, then next: @escaping () -> Void) {
+    private func stream(_ handle: FileHandle, remaining: Int64, then next: @escaping @Sendable () -> Void) {
         guard remaining > 0 else { try? handle.close(); next(); return }
         let chunk = (try? handle.read(upToCount: Int(min(remaining, 256 * 1024)))) ?? Data()
         guard !chunk.isEmpty else { try? handle.close(); connection.cancel(); return }
@@ -315,18 +326,18 @@ public final class PortalClient: @unchecked Sendable {
 
     public func connect() async throws {
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-            var resumed = false
+            let resumed = OneShot()
             connection.stateUpdateHandler = { state in
                 switch state {
                 case .ready:
-                    if !resumed { resumed = true; cont.resume() }
+                    if resumed.once() { cont.resume() }
                 case .failed(let e):
-                    if !resumed { resumed = true; cont.resume(throwing: PortalClientError.connectionFailed("\(e)")) }
+                    if resumed.once() { cont.resume(throwing: PortalClientError.connectionFailed("\(e)")) }
                 case .waiting(let e):
                     // Mauvaise clé ou Mac injoignable : on n'attend pas indéfiniment.
-                    if !resumed { resumed = true; cont.resume(throwing: PortalClientError.connectionFailed("\(e)")) }
+                    if resumed.once() { cont.resume(throwing: PortalClientError.connectionFailed("\(e)")) }
                 case .cancelled:
-                    if !resumed { resumed = true; cont.resume(throwing: PortalClientError.closed) }
+                    if resumed.once() { cont.resume(throwing: PortalClientError.closed) }
                 default: break
                 }
             }

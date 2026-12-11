@@ -1,5 +1,6 @@
 import AppKit
-import EventKit
+// EventKit n'est pas annoté Sendable : le store n'est utilisé que sur la file dédiée du fournisseur.
+@preconcurrency import EventKit
 import PhareCore
 
 /// Prochaine réunion (Calendrier) et rappels du jour (Rappels), lus localement avec EventKit.
@@ -112,7 +113,8 @@ final class AgendaProvider {
         }
         fetchGeneration += 1
         let generation = fetchGeneration
-        let store = self.store
+        // EKEventStore n'est pas Sendable ; il n'est lu que sur la file `queue`, jamais en parallèle.
+        nonisolated(unsafe) let store = self.store
         queue.async { [weak self] in
             let now = Date()
             let predicate = store.predicateForEvents(withStart: now.addingTimeInterval(-12 * 3600),

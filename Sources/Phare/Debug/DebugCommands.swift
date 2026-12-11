@@ -10,8 +10,9 @@ extension AppDelegate {
         guard UserDefaults.standard.bool(forKey: "debugCommands") else { return }
         DistributedNotificationCenter.default().addObserver(forName: .init("io.github.phhrt.phare.debug"), object: nil,
                                                             queue: .main) { [weak self] note in
+            let command = note.object as? String ?? ""  // lu hors du bloc isolé : Notification n'est pas Sendable
             MainActor.assumeIsolated {
-                self?.handleDebugCommand(note.object as? String ?? "")
+                self?.handleDebugCommand(command)
             }
         }
     }

@@ -16,21 +16,18 @@ let package = Package(
         // Logique pure, sans UI ni API système : testée par `swift test`.
         .target(
             name: "PhareCore",
-            path: "Sources/PhareCore",
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            path: "Sources/PhareCore"
         ),
         // Transport Portal (iPhone -> Mac), partagé par l'app Mac et l'app iPhone.
         .target(
             name: "PortalKit",
-            path: "Sources/PortalKit",
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            path: "Sources/PortalKit"
         ),
         .executableTarget(
             name: "Phare",
             dependencies: ["PhareCore", "PortalKit",
                            .product(name: "Sparkle", package: "Sparkle", condition: .when(platforms: [.macOS]))],
             path: "Sources/Phare",
-            swiftSettings: [.swiftLanguageMode(.v5)],
             // Sparkle.framework est rangé dans Phare.app/Contents/Frameworks.
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
@@ -38,8 +35,7 @@ let package = Package(
         .executableTarget(
             name: "portal-send",
             dependencies: ["PortalKit"],
-            path: "Sources/PortalSend",
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            path: "Sources/PortalSend"
         ),
         .testTarget(
             name: "PhareCoreTests",

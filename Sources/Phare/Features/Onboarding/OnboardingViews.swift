@@ -92,7 +92,8 @@ enum PermissionCenter {
         case .reminders:
             Task { _ = try? await EKEventStore().requestFullAccessToReminders() }
         case .accessibility:
-            let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+            // Valeur de kAXTrustedCheckOptionPrompt (la globale C n'est pas sûre en Swift 6).
+            let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
             if !AXIsProcessTrustedWithOptions(options) {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
             }

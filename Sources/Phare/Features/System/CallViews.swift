@@ -1,4 +1,5 @@
-import AVFoundation
+// AVCaptureSession n'est pas annoté Sendable : on ne la touche que depuis la file `queue` (recommandation d'Apple).
+@preconcurrency import AVFoundation
 import AppKit
 import PhareCore
 import SwiftUI

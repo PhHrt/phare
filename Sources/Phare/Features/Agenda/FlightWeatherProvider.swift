@@ -1,4 +1,5 @@
-import EventKit
+// EventKit n'est pas annoté Sendable : le store n'est utilisé que sur la file dédiée du fournisseur.
+@preconcurrency import EventKit
 import Foundation
 import PhareCore
 
@@ -77,7 +78,8 @@ final class FlightWeatherProvider {
             return
         }
         guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { model.flight = nil; return }
-        let store = self.store
+        // EKEventStore n'est pas Sendable ; il n'est lu que sur la file `queue`, jamais en parallèle.
+        nonisolated(unsafe) let store = self.store
         queue.async { [weak self] in
             let now = Date()
             let calendars = store.calendars(for: .event).filter { cal in

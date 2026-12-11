@@ -327,7 +327,7 @@ enum AppLanguage {
         }
     }
 
-    static func relaunch() {
+    @MainActor static func relaunch() {
         let url = Bundle.main.bundleURL
         // Une seconde plus tard, le temps que cette instance se ferme.
         let task = Process()

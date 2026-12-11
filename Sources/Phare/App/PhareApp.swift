@@ -4,7 +4,7 @@ import PhareCore
 import SwiftUI
 
 @main
-struct IslandApp: App {
+struct PhareApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @AppStorage(Prefs.Key.showMenuBarIcon) private var showMenuBarIcon = true
 

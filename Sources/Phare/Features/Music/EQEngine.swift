@@ -178,7 +178,6 @@ final class EQEngine {
         }
     }
 
-    var activeChainCount: Int { chains.count }
 }
 
 // MARK: - Processus audio

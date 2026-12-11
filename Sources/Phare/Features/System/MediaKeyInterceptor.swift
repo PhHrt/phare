@@ -25,7 +25,6 @@ final class MediaKeyInterceptor {
         .map { unsafeBitCast($0, to: GetBrightness.self) }
 
 
-    var isActive: Bool { tap != nil }
 
     init(model: IslandModel) {
         self.model = model

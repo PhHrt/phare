@@ -195,7 +195,7 @@ private struct StatCard: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if let ring { DrawerRing(value: ring.value, tint: ring.tint).padding(11) }
+            if let ring { RingGauge(value: ring.value, tint: ring.tint).frame(width: 20, height: 20).padding(11) }
             else if let symbol {
                 Image(systemName: symbol.name, variableValue: symbol.variable)
                     .font(.system(size: 12, weight: .semibold))
@@ -207,24 +207,6 @@ private struct StatCard: View {
 }
 
 /// Petite jauge ronde, sans texte.
-private struct DrawerRing: View {
-    let value: Double
-    let tint: Color
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(.primary.opacity(0.12), lineWidth: 3)
-            Circle()
-                .trim(from: 0, to: min(1, max(0, value)))
-                .stroke(tint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-        }
-        .frame(width: 20, height: 20)
-        // Pas d'animation : la valeur change chaque seconde, et 0,4 s d'animation à chaque fois faisait redessiner
-        // le tiroir presque en continu sur un écran à 120 Hz (≈ 11 points de processeur mesurés).
-    }
-}
-
 /// Le reste de la journée : heure en gras, titre, et ce qui mérite une marque (en cours, avis du vol).
 private struct TodayCard: View {
     let items: [DrawerTimelineItem]

@@ -42,17 +42,11 @@ struct MacColumn: View {
 
     private func ring(_ caption: String, _ help: String, _ value: Double?, _ tint: Color) -> some View {
         item(caption) {
-            ZStack {
-                Circle().stroke(.primary.opacity(0.12), lineWidth: 2.5)
-                Circle()
-                    .trim(from: 0, to: min(1, max(0, value ?? 0)))
-                    .stroke(tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(value.map { "\(Int(($0 * 100).rounded()))" } ?? "–")
-                    .font(.system(size: 8.5, weight: .semibold, design: .rounded))
-            }
-            // Sans animation : la valeur change chaque seconde, et 0,4 s d'animation à chaque fois faisait redessiner
-            // l'île presque en continu sur un écran à 120 Hz (≈ 11 points de processeur mesurés).
+            RingGauge(value: value ?? 0, tint: tint, lineWidth: 2.5)
+                .overlay {
+                    Text(value.map { "\(Int(($0 * 100).rounded()))" } ?? "–")
+                        .font(.system(size: 8.5, weight: .semibold, design: .rounded))
+                }
         }
         .help(value.map { String(localized: "\(help) : \(Int(($0 * 100).rounded())) %") } ?? help)
     }

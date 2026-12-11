@@ -68,22 +68,13 @@ elle apparaît pour une activité ou au survol du haut de l'écran. Test sur un 
 - `Sources/Phare/Settings` — réglages en onglets (`Prefs`, `SettingsView`), lancement à l'ouverture de session
 - `Helpers/nowplaying` — helper C chargé dans `/usr/bin/perl` (flux JSON sur stdout, commandes sur stdin)
 
-## Prototypes de faisabilité (`spikes/`)
+## Prototypes de faisabilité
 
-Prototypes jetables écrits avant le développement pour vérifier les points risqués.
+Les prototypes du début (Now Playing, process tap, écran verrouillé) ont servi à valider les API ; ils ne sont
+plus dans le dépôt mais restent dans l'historique git : `git show 4187e6a^:spikes/build.sh`.
 
-| Spike | Dossier | Question |
-| --- | --- | --- |
-| Now Playing | `spikes/nowplaying` | Lit-on titre / artiste sur macOS 27 (MediaRemote direct, via perl, ou AppleScript) ? |
-| Process tap | `spikes/processtap` | Peut-on capter le son d'une app, le modifier et le ressortir sans craquement ? |
-| Lock screen | `spikes/lockscreen` | Une fenêtre peut-elle s'afficher par-dessus l'écran verrouillé ? |
-
-Construire tous les spikes : `./spikes/build.sh` (binaires dans `build/`).
-
-### Résultats (novembre 2026, macOS 27.2)
-
-| Spike | Verdict | Note |
-| --- | --- | --- |
-| Now Playing | Go | Direct bloqué ; via `/usr/bin/perl` + `mr_adapter.dylib` → titre, artiste, pochette, durée, position. |
-| Process tap | Go | Capte Music, applique un gain, ressort en Bluetooth sans craquement. Autoriser l'app dans Réglages → Enregistrement audio système. |
-| Lock screen | Go (API privée) | `plain` invisible une fois verrouillé ; `skylight` (space SkyLight niveau 400) visible. |
+| Prototype | Verdict (novembre 2026, macOS 27.2) |
+| --- | --- |
+| Now Playing | Go : accès direct bloqué ; via `/usr/bin/perl` + un helper MediaRemote → titre, artiste, pochette, durée, position. |
+| Process tap | Go : capte une app, applique un gain, ressort en Bluetooth sans craquement (autorisation « Enregistrement audio système »). |
+| Écran verrouillé | Go (API privée) : une fenêtre ordinaire est invisible ; un space SkyLight de niveau 400 est visible. |

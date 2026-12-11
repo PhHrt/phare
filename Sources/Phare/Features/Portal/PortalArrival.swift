@@ -13,9 +13,12 @@ final class PortalArrivalController {
         let size = NSSize(width: 360, height: 360)
         let panel = self.panel ?? makePanel()
         self.panel = panel
-        panel.setFrame(NSRect(x: screen.frame.maxX - size.width, y: screen.frame.midY - size.height / 2,
-                              width: size.width, height: size.height), display: true)
-        panel.contentView = NSHostingView(rootView: ArrivalView(item: item, style: ArrivalStyle(rawValue: item.transition) ?? .slide))
+        panel.setFrame(
+            NSRect(
+                x: screen.frame.maxX - size.width, y: screen.frame.midY - size.height / 2,
+                width: size.width, height: size.height), display: true)
+        panel.contentView = NSHostingView(
+            rootView: ArrivalView(item: item, style: ArrivalStyle(rawValue: item.transition) ?? .slide))
         panel.orderFrontRegardless()
         hideTask?.cancel()
         hideTask = Task { [weak self] in
@@ -26,7 +29,8 @@ final class PortalArrivalController {
     }
 
     private func makePanel() -> NSPanel {
-        let p = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let p = NSPanel(
+            contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.level = .statusBar
         p.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         p.backgroundColor = .clear
@@ -54,7 +58,7 @@ enum ArrivalStyle: String, CaseIterable, Identifiable {
 private struct ArrivalView: View {
     let item: PortalItem
     let style: ArrivalStyle
-    @State private var phase = 0 // 0 hors écran, 1 posé, 2 parti vers l'île
+    @State private var phase = 0  // 0 hors écran, 1 posé, 2 parti vers l'île
 
     var body: some View {
         card
@@ -82,7 +86,7 @@ private struct ArrivalView: View {
         switch phase {
         case 0: style == .plane ? CGSize(width: 320, height: 160) : CGSize(width: 340, height: 0)
         case 1: .zero
-        default: CGSize(width: -200, height: -420) // vers l'île, en haut au centre
+        default: CGSize(width: -200, height: -420)  // vers l'île, en haut au centre
         }
     }
 

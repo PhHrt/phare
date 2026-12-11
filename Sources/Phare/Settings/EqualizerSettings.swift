@@ -36,8 +36,9 @@ struct EqualizerSettings: View {
                 if let app = selected ?? apps.first {
                     EqualizerEditor(app: app, store: store)
                 } else {
-                    ContentUnavailableView("Aucune app", systemImage: "speaker.slash",
-                                           description: Text("Les apps qui produisent du son apparaissent ici."))
+                    ContentUnavailableView(
+                        "Aucune app", systemImage: "speaker.slash",
+                        description: Text("Les apps qui produisent du son apparaissent ici."))
                 }
             }
             .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
@@ -64,10 +65,13 @@ struct EqualizerEditor: View {
             HStack {
                 Text(store.displayName(app)).font(.title3.weight(.semibold))
                 Spacer()
-                Toggle("Égaliseur actif", isOn: Binding(
-                    get: { profile.enabled },
-                    set: { on in store.update(app) { $0.enabled = on } }
-                ))
+                Toggle(
+                    "Égaliseur actif",
+                    isOn: Binding(
+                        get: { profile.enabled },
+                        set: { on in store.update(app) { $0.enabled = on } }
+                    )
+                )
                 .toggleStyle(.switch)
             }
 
@@ -76,20 +80,30 @@ struct EqualizerEditor: View {
                     Text(status.label).font(.caption).foregroundStyle(.secondary)
                     if status == .permissionNeeded {
                         Button("Ouvrir les réglages") {
-                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")!)
+                            NSWorkspace.shared.open(
+                                URL(
+                                    string:
+                                        "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")!
+                            )
                         }
                         .controlSize(.small)
                     }
                 }
             }
 
-            Picker("Préréglage", selection: Binding(
-                get: { profile.preset ?? "Personnalisé" },
-                set: { name in
-                    guard let p = Equalizer.presets.first(where: { $0.name == name }) else { return }
-                    store.update(app) { $0.gains = p.gains; $0.preset = p.name }
-                }
-            )) {
+            Picker(
+                "Préréglage",
+                selection: Binding(
+                    get: { profile.preset ?? "Personnalisé" },
+                    set: { name in
+                        guard let p = Equalizer.presets.first(where: { $0.name == name }) else { return }
+                        store.update(app) {
+                            $0.gains = p.gains
+                            $0.preset = p.name
+                        }
+                    }
+                )
+            ) {
                 // Le nom enregistré reste en français ; seul l'affichage est traduit.
                 ForEach(Equalizer.presets, id: \.name) { Text(LocalizedStringKey($0.name)).tag($0.name) }
                 if profile.preset == nil { Text("Personnalisé").tag("Personnalisé") }
@@ -101,10 +115,17 @@ struct EqualizerEditor: View {
 
             HStack(alignment: .bottom, spacing: 0) {
                 ForEach(0..<Equalizer.bandCount, id: \.self) { i in
-                    BandSlider(value: Binding(
-                        get: { profile.gains[i] },
-                        set: { v in store.update(app) { $0.gains[i] = (v * 2).rounded() / 2; $0.preset = nil } }
-                    ), label: Self.label(Equalizer.frequencies[i]))
+                    BandSlider(
+                        value: Binding(
+                            get: { profile.gains[i] },
+                            set: { v in
+                                store.update(app) {
+                                    $0.gains[i] = (v * 2).rounded() / 2
+                                    $0.preset = nil
+                                }
+                            }
+                        ), label: Self.label(Equalizer.frequencies[i])
+                    )
                     .frame(maxWidth: .infinity)
                 }
             }
@@ -114,8 +135,13 @@ struct EqualizerEditor: View {
                 Text("Le son de l'app passe par Phare seulement quand l'égaliseur est actif. Rien n'est enregistré.")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button("Remettre à plat") { store.update(app) { $0.gains = Array(repeating: 0, count: Equalizer.bandCount); $0.preset = "Plat" } }
-                    .controlSize(.small)
+                Button("Remettre à plat") {
+                    store.update(app) {
+                        $0.gains = Array(repeating: 0, count: Equalizer.bandCount)
+                        $0.preset = "Plat"
+                    }
+                }
+                .controlSize(.small)
             }
         }
         .padding(18)

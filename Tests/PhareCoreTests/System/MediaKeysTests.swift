@@ -1,4 +1,5 @@
 import Testing
+
 @testable import PhareCore
 
 @Suite("Touches de volume et de luminosité")
@@ -9,7 +10,9 @@ struct MediaKeysTests {
     }
 
     @Test func decodesTheKeys() {
-        #expect(MediaKey.decode(subtype: 8, data1: data1(0, down: true)) == .init(key: .volumeUp, isDown: true, isRepeat: false))
+        #expect(
+            MediaKey.decode(subtype: 8, data1: data1(0, down: true))
+                == .init(key: .volumeUp, isDown: true, isRepeat: false))
         #expect(MediaKey.decode(subtype: 8, data1: data1(1, down: false))?.key == .volumeDown)
         #expect(MediaKey.decode(subtype: 8, data1: data1(7, down: true))?.key == .mute)
         #expect(MediaKey.decode(subtype: 8, data1: data1(2, down: true, repeat: true))?.isRepeat == true)

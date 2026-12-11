@@ -20,7 +20,9 @@ public struct AgentSession: Equatable, Sendable, Identifiable {
         }
     }
 
-    public init(id: String, agent: AgentKind = .claude, activity: AgentActivity, jump: AgentJump, subagents: [Subagent] = []) {
+    public init(
+        id: String, agent: AgentKind = .claude, activity: AgentActivity, jump: AgentJump, subagents: [Subagent] = []
+    ) {
         self.id = id
         self.agent = agent
         self.activity = activity
@@ -43,21 +45,27 @@ public struct AgentSession: Equatable, Sendable, Identifiable {
 
     public static func parse(_ data: Data) -> AgentSession? {
         guard let activity = AgentActivity.parse(data),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return nil }
         let id = json["session"] as? String ?? ""
         guard !id.isEmpty else { return nil }
-        let jump = AgentJump(hostSession: json["host"] as? String ?? "",
-                             appBundleID: json["app"] as? String ?? "",
-                             termProgram: json["term"] as? String ?? "",
-                             tty: json["tty"] as? String ?? "")
+        let jump = AgentJump(
+            hostSession: json["host"] as? String ?? "",
+            appBundleID: json["app"] as? String ?? "",
+            termProgram: json["term"] as? String ?? "",
+            tty: json["tty"] as? String ?? "")
         // Une session terminée n'a plus de sous-agent en cours, même si le fichier en garde la trace.
-        let subagents: [Subagent] = activity.phase == .finished ? [] : (json["subagents"] as? [[String: Any]] ?? []).compactMap { item in
-            guard let sid = item["id"] as? String, !sid.isEmpty else { return nil }
-            let name = (item["name"] as? String).map { AgentActivity.oneLine($0, limit: 60) } ?? ""
-            return Subagent(id: sid, name: name.isEmpty ? String(localized: "Sous-agent") : name)
-        }
-        return AgentSession(id: id, agent: AgentKind(stored: json["agent"] as? String), activity: activity, jump: jump,
-                            subagents: subagents)
+        let subagents: [Subagent] =
+            activity.phase == .finished
+            ? []
+            : (json["subagents"] as? [[String: Any]] ?? []).compactMap { item in
+                guard let sid = item["id"] as? String, !sid.isEmpty else { return nil }
+                let name = (item["name"] as? String).map { AgentActivity.oneLine($0, limit: 60) } ?? ""
+                return Subagent(id: sid, name: name.isEmpty ? String(localized: "Sous-agent") : name)
+            }
+        return AgentSession(
+            id: id, agent: AgentKind(stored: json["agent"] as? String), activity: activity, jump: jump,
+            subagents: subagents)
     }
 
     /// Sessions à afficher : récentes (ou en attente d'une décision), décisions d'abord, puis travail en cours,
@@ -65,7 +73,11 @@ public struct AgentSession: Equatable, Sendable, Identifiable {
     /// `limit` : nombre maximal de sessions (`nil` : toutes, pour le tiroir).
     public static func visible(_ sessions: [AgentSession], now: Date, limit: Int? = maxShown) -> [AgentSession] {
         func rank(_ p: AgentActivity.Phase) -> Int {
-            switch p { case .waiting: 0; case .working: 1; case .finished: 2 }
+            switch p {
+            case .waiting: 0
+            case .working: 1
+            case .finished: 2
+            }
         }
         return sessions.filter { s in
             let age = now.timeIntervalSince(s.activity.receivedAt)
@@ -107,7 +119,8 @@ public struct AgentJump: Equatable, Sendable {
 
     public var action: Action {
         if hostSession.range(of: #"^local_[A-Za-z0-9-]+$"#, options: .regularExpression) != nil,
-           let url = URL(string: "claude://claude.ai/epitaxy/\(hostSession)") {
+            let url = URL(string: "claude://claude.ai/epitaxy/\(hostSession)")
+        {
             return .openURL(url)
         }
         let validTTY = tty.range(of: #"^/dev/ttys[0-9]+$"#, options: .regularExpression) != nil
@@ -145,41 +158,41 @@ public struct AgentJump: Equatable, Sendable {
         switch app {
         case .terminal:
             return """
-            tell application "Terminal"
-                repeat with w in windows
-                    repeat with t in tabs of w
-                        if tty of t is "\(tty)" then
-                            set selected of t to true
-                            set index of w to 1
-                            activate
-                            return true
-                        end if
-                    end repeat
-                end repeat
-                activate
-            end tell
-            return false
-            """
-        case .iTerm:
-            return """
-            tell application "iTerm2"
-                repeat with w in windows
-                    repeat with t in tabs of w
-                        repeat with s in sessions of t
-                            if tty of s is "\(tty)" then
-                                select w
-                                select t
-                                select s
+                tell application "Terminal"
+                    repeat with w in windows
+                        repeat with t in tabs of w
+                            if tty of t is "\(tty)" then
+                                set selected of t to true
+                                set index of w to 1
                                 activate
                                 return true
                             end if
                         end repeat
                     end repeat
-                end repeat
-                activate
-            end tell
-            return false
-            """
+                    activate
+                end tell
+                return false
+                """
+        case .iTerm:
+            return """
+                tell application "iTerm2"
+                    repeat with w in windows
+                        repeat with t in tabs of w
+                            repeat with s in sessions of t
+                                if tty of s is "\(tty)" then
+                                    select w
+                                    select t
+                                    select s
+                                    activate
+                                    return true
+                                end if
+                            end repeat
+                        end repeat
+                    end repeat
+                    activate
+                end tell
+                return false
+                """
         }
     }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import PhareCore
 
 @Suite("Agenda et Rappels")
@@ -19,7 +20,9 @@ struct AgendaTests {
     }
 
     @Test func picksNextIgnoringAllDay() {
-        let events = [event("férié", 0, 0, 23, 59, allDay: true), event("cours", 14, 0, 15, 30), event("réu", 16, 0, 17, 0)]
+        let events = [
+            event("férié", 0, 0, 23, 59, allDay: true), event("cours", 14, 0, 15, 30), event("réu", 16, 0, 17, 0),
+        ]
         #expect(Agenda.current(among: events, now: at(13, 0))?.id == "cours")
     }
 
@@ -68,15 +71,25 @@ struct AgendaTests {
     }
 
     @Test func overdue() {
-        #expect(Agenda.isOverdue(AgendaTask(id: "a", title: "", due: at(10, 0), hasTime: true), now: at(12, 0), calendar: cal))
-        #expect(!Agenda.isOverdue(AgendaTask(id: "b", title: "", due: at(0, 0), hasTime: false), now: at(12, 0), calendar: cal))
-        #expect(Agenda.isOverdue(AgendaTask(id: "c", title: "", due: at(0, 0, day: 29), hasTime: false), now: at(12, 0), calendar: cal))
+        #expect(
+            Agenda.isOverdue(
+                AgendaTask(id: "a", title: "", due: at(10, 0), hasTime: true), now: at(12, 0), calendar: cal))
+        #expect(
+            !Agenda.isOverdue(
+                AgendaTask(id: "b", title: "", due: at(0, 0), hasTime: false), now: at(12, 0), calendar: cal))
+        #expect(
+            Agenda.isOverdue(
+                AgendaTask(id: "c", title: "", due: at(0, 0, day: 29), hasTime: false), now: at(12, 0), calendar: cal))
     }
 
     @Test func findsMeetingLinks() {
-        #expect(MeetingLink.find(in: [nil, "Salle 2", "Rejoindre : https://meet.google.com/abc-defg-hij"])?.host == "meet.google.com")
+        #expect(
+            MeetingLink.find(in: [nil, "Salle 2", "Rejoindre : https://meet.google.com/abc-defg-hij"])?.host
+                == "meet.google.com")
         #expect(MeetingLink.find(in: ["https://hec.zoom.us/j/123456789?pwd=x"])?.host == "hec.zoom.us")
-        #expect(MeetingLink.find(in: ["<https://teams.microsoft.com/l/meetup-join/19%3ameeting>"])?.host == "teams.microsoft.com")
+        #expect(
+            MeetingLink.find(in: ["<https://teams.microsoft.com/l/meetup-join/19%3ameeting>"])?.host
+                == "teams.microsoft.com")
         #expect(MeetingLink.find(in: ["https://example.com/zoom.us", "Amphi Blériot"]) == nil)
         #expect(MeetingLink.find(in: ["https://evilzoom.us/j/1"]) == nil)
     }

@@ -1,13 +1,15 @@
 import Testing
+
 @testable import PhareCore
 
 @Suite("Premier lancement")
 struct OnboardingTests {
     @Test func essentialsAskOnlyWhatTheyNeed() {
-        #expect(Onboarding.steps(for: Onboarding.essentials) == [
-            .welcome, .features, .permission(.calendar), .permission(.reminders), .permission(.accessibility),
-            .permission(.focus), .done,
-        ])
+        #expect(
+            Onboarding.steps(for: Onboarding.essentials) == [
+                .welcome, .features, .permission(.calendar), .permission(.reminders), .permission(.accessibility),
+                .permission(.focus), .done,
+            ])
     }
 
     @Test func fewerFeaturesFewerPermissions() {

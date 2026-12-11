@@ -4,13 +4,19 @@ import SwiftUI
 
 extension IslandModel {
     var agentSessions: [AgentSession] {
-        get { if let layoutDemo { return layoutDemo.agentSessions }; return realAgentSessions }
+        get {
+            if let layoutDemo { return layoutDemo.agentSessions }
+            return realAgentSessions
+        }
         set { realAgentSessions = newValue }
     }
 
     /// Toutes les sessions récentes, sans la limite de l'île : celles du tiroir.
     var allAgentSessions: [AgentSession] {
-        get { if let layoutDemo { return layoutDemo.agentSessions }; return realAllAgentSessions }
+        get {
+            if let layoutDemo { return layoutDemo.agentSessions }
+            return realAllAgentSessions
+        }
         set { realAllAgentSessions = newValue }
     }
 

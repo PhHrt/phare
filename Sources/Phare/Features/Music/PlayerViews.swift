@@ -108,7 +108,8 @@ struct Scrubber: View {
     private func format(_ s: Double) -> String {
         guard s.isFinite, s >= 0 else { return "--:--" }
         let t = Int(s.rounded(.down))
-        return t >= 3600 ? String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60)
-                         : String(format: "%d:%02d", t / 60, t % 60)
+        return t >= 3600
+            ? String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60)
+            : String(format: "%d:%02d", t / 60, t % 60)
     }
 }

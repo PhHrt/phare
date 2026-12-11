@@ -17,7 +17,11 @@ struct ClaudeUsageRow: View {
                 Spacer(minLength: 0)
             }
         }
-        .help(String(localized: "Quota de ton abonnement Claude, relevé par Claude Code \(usage.updatedAt.formatted(.relative(presentation: .named)))"))
+        .help(
+            String(
+                localized:
+                    "Quota de ton abonnement Claude, relevé par Claude Code \(usage.updatedAt.formatted(.relative(presentation: .named)))"
+            ))
     }
 
     private func gauge(_ label: String, _ window: ClaudeUsage.Window, now: Date) -> some View {

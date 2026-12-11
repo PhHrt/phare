@@ -30,23 +30,28 @@ final class FlightWeatherProvider {
     /// Réglages : ceux du profil Portal (~/.portal/profil.json), sans quoi la fonction reste éteinte.
     static var config: FlightWeather.Config? {
         let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".portal/profil.json")
-        guard let data = try? Data(contentsOf: url), let c = FlightWeather.config(fromPortalProfile: data), c.isUsable else { return nil }
+        guard let data = try? Data(contentsOf: url), let c = FlightWeather.config(fromPortalProfile: data), c.isUsable
+        else { return nil }
         return c
     }
 
     static var configSummary: String {
         guard let c = config else {
-            return "Aucun profil aviation trouvé : Phare reprend le terrain, les pistes et les calendriers de vol du profil Portal (~/.portal/profil.json)."
+            return
+                "Aucun profil aviation trouvé : Phare reprend le terrain, les pistes et les calendriers de vol du profil Portal (~/.portal/profil.json)."
         }
         let m = c.minima
-        return "Repris du profil Portal : vols du calendrier \(c.calendars.joined(separator: ", ")), terrain \(c.aerodrome), METAR \(c.metarStations.joined(separator: ", ")), TAF \(c.tafStation), pistes \(c.runways.map { String(format: "%02d", Int($0) / 10) }.joined(separator: "/")). Minima : vent \(Int(m.maxWind)) kt, rafales \(Int(m.maxGust)), travers \(Int(m.maxCrosswind)), visibilité \(Int(m.minVisibilityKm)) km, plafond \(m.minCeilingFt) ft."
+        return
+            "Repris du profil Portal : vols du calendrier \(c.calendars.joined(separator: ", ")), terrain \(c.aerodrome), METAR \(c.metarStations.joined(separator: ", ")), TAF \(c.tafStation), pistes \(c.runways.map { String(format: "%02d", Int($0) / 10) }.joined(separator: "/")). Minima : vent \(Int(m.maxWind)) kt, rafales \(Int(m.maxGust)), travers \(Int(m.maxCrosswind)), visibilité \(Int(m.minVisibilityKm)) km, plafond \(m.minCeilingFt) ft."
     }
 
     func start() {
-        NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) {
+            [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) {
+            [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if !Prefs.flightWeather, self.model.flight != nil { self.model.flight = nil }
@@ -58,7 +63,9 @@ final class FlightWeatherProvider {
         timer?.tolerance = 30
         Task { [weak self] in
             guard let self else { return }
-            if EKEventStore.authorizationStatus(for: .event) != .fullAccess, Prefs.flightWeather, Prefs.onboardingDone, Self.config != nil {
+            if EKEventStore.authorizationStatus(for: .event) != .fullAccess, Prefs.flightWeather, Prefs.onboardingDone,
+                Self.config != nil
+            {
                 _ = try? await self.store.requestFullAccessToEvents()
             }
             self.refresh()
@@ -72,12 +79,18 @@ final class FlightWeatherProvider {
     }
 
     func refresh(force: Bool = false) {
-        guard Prefs.flightWeather, let config = Self.config else { model.flight = nil; return }
+        guard Prefs.flightWeather, let config = Self.config else {
+            model.flight = nil
+            return
+        }
         if let demo = demoFlight {
             apply(title: demo.title, start: demo.start, end: demo.end, config: config, force: force)
             return
         }
-        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { model.flight = nil; return }
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
+            model.flight = nil
+            return
+        }
         // EKEventStore n'est pas Sendable ; il n'est lu que sur la file `queue`, jamais en parallèle.
         nonisolated(unsafe) let store = self.store
         queue.async { [weak self] in
@@ -87,11 +100,16 @@ final class FlightWeatherProvider {
             }
             var next: (String, Date, Date)?
             if !calendars.isEmpty {
-                let predicate = store.predicateForEvents(withStart: now.addingTimeInterval(-12 * 3600),
-                                                         end: now.addingTimeInterval(FlightWeather.displayHorizon), calendars: calendars)
+                let predicate = store.predicateForEvents(
+                    withStart: now.addingTimeInterval(-12 * 3600),
+                    end: now.addingTimeInterval(FlightWeather.displayHorizon), calendars: calendars)
                 next = store.events(matching: predicate)
                     .filter { !$0.isAllDay && $0.status != .canceled && $0.endDate > now }
-                    .filter { FlightWeather.isFlight(calendar: $0.calendar?.title ?? "", texts: [$0.title, $0.location, $0.notes], config: config) }
+                    .filter {
+                        FlightWeather.isFlight(
+                            calendar: $0.calendar?.title ?? "", texts: [$0.title, $0.location, $0.notes], config: config
+                        )
+                    }
                     .min { $0.startDate < $1.startDate }
                     .map { ($0.title ?? String(localized: "Vol"), $0.startDate, $0.endDate) }
             }
@@ -110,11 +128,13 @@ final class FlightWeatherProvider {
         let key = "\(title)|\(start.timeIntervalSince1970)|\(end.timeIntervalSince1970)"
         let changed = key != lastFlightKey
         lastFlightKey = key
-        var flight = model.flight.flatMap { changed ? nil : $0 }
+        var flight =
+            model.flight.flatMap { changed ? nil : $0 }
             ?? FlightBriefing(title: title, start: start, end: end, aerodrome: config.aerodrome)
         // Données déjà lues : on réévalue tout de suite (vol déplacé), la lecture réseau suit si besoin.
         if let cached {
-            flight.briefing = FlightWeather.evaluate(metars: cached.metars, taf: cached.taf, start: start, end: end, config: config)
+            flight.briefing = FlightWeather.evaluate(
+                metars: cached.metars, taf: cached.taf, start: start, end: end, config: config)
         }
         // Vol lointain : affiché, mais sans météo (pas encore publiée) et sans rien lire sur le réseau.
         if start.timeIntervalSinceNow > FlightWeather.lookahead {
@@ -140,7 +160,8 @@ final class FlightWeatherProvider {
                 let taf = (try? JSONDecoder().decode([FlightWeather.Taf].self, from: tafData))?.first
                 self.cached = (metars, taf)
                 guard var flight = self.model.flight else { return }
-                flight.briefing = FlightWeather.evaluate(metars: metars, taf: taf, start: flight.start, end: flight.end, config: config)
+                flight.briefing = FlightWeather.evaluate(
+                    metars: metars, taf: taf, start: flight.start, end: flight.end, config: config)
                 flight.fetchedAt = Date()
                 self.model.flight = flight
                 DebugLog.write("vol: \(flight.briefing?.verdict.rawValue ?? "?") — \(flight.briefing?.summary ?? "")")

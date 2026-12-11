@@ -31,24 +31,30 @@ final class AgendaProvider {
 
     func start() {
         // Calendrier envoie souvent plusieurs changements d'affilée (synchronisation) : on les regroupe.
-        NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) {
+            [weak self] _ in
             MainActor.assumeIsolated { self?.scheduleFetch() }
         }
-        NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) {
+            [weak self] _ in
             MainActor.assumeIsolated { self?.fetch() }
         }
         // Réglage activé ou désactivé -> on (re)demande l'accès et on relit.
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) {
+            [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if self.prefsKey != self.lastPrefs { self.requestAccessAndFetch() }
             }
         }
-        NotificationCenter.default.addObserver(forName: .phareOnboardingFinished, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: .phareOnboardingFinished, object: nil, queue: .main) {
+            [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                self.model.calendarAccess = EKEventStore.authorizationStatus(for: .event) == .fullAccess ? .granted : .unknown
-                self.model.remindersAccess = EKEventStore.authorizationStatus(for: .reminder) == .fullAccess ? .granted : .unknown
+                self.model.calendarAccess =
+                    EKEventStore.authorizationStatus(for: .event) == .fullAccess ? .granted : .unknown
+                self.model.remindersAccess =
+                    EKEventStore.authorizationStatus(for: .reminder) == .fullAccess ? .granted : .unknown
                 self.lastPrefs = self.prefsKey
                 self.fetch()
             }
@@ -72,8 +78,10 @@ final class AgendaProvider {
             guard let self else { return }
             // Avant la fin de l'accueil, c'est lui qui demande : ici on lit seulement ce qui est déjà accordé.
             guard Prefs.onboardingDone else {
-                self.model.calendarAccess = EKEventStore.authorizationStatus(for: .event) == .fullAccess ? .granted : .unknown
-                self.model.remindersAccess = EKEventStore.authorizationStatus(for: .reminder) == .fullAccess ? .granted : .unknown
+                self.model.calendarAccess =
+                    EKEventStore.authorizationStatus(for: .event) == .fullAccess ? .granted : .unknown
+                self.model.remindersAccess =
+                    EKEventStore.authorizationStatus(for: .reminder) == .fullAccess ? .granted : .unknown
                 self.fetch()
                 return
             }
@@ -85,7 +93,8 @@ final class AgendaProvider {
                 let ok = (try? await self.store.requestFullAccessToReminders()) ?? false
                 self.model.remindersAccess = ok ? .granted : .denied
             }
-            DebugLog.write("agenda: accès calendrier=\(self.model.calendarAccess) rappels=\(self.model.remindersAccess)")
+            DebugLog.write(
+                "agenda: accès calendrier=\(self.model.calendarAccess) rappels=\(self.model.remindersAccess)")
             self.fetch()
         }
     }
@@ -117,15 +126,17 @@ final class AgendaProvider {
         nonisolated(unsafe) let store = self.store
         queue.async { [weak self] in
             let now = Date()
-            let predicate = store.predicateForEvents(withStart: now.addingTimeInterval(-12 * 3600),
-                                                     end: now.addingTimeInterval(Agenda.horizon + 3600), calendars: nil)
+            let predicate = store.predicateForEvents(
+                withStart: now.addingTimeInterval(-12 * 3600),
+                end: now.addingTimeInterval(Agenda.horizon + 3600), calendars: nil)
             let events = store.events(matching: predicate)
                 .filter { $0.status != .canceled && !Self.declined($0) }
                 .map { e in
-                    AgendaEvent(id: e.calendarItemIdentifier, title: e.title ?? "Sans titre",
-                                start: e.startDate, end: e.endDate, isAllDay: e.isAllDay,
-                                calendar: e.calendar?.title ?? "",
-                                meetingURL: MeetingLink.find(in: [e.url?.absoluteString, e.location, e.notes]))
+                    AgendaEvent(
+                        id: e.calendarItemIdentifier, title: e.title ?? "Sans titre",
+                        start: e.startDate, end: e.endDate, isAllDay: e.isAllDay,
+                        calendar: e.calendar?.title ?? "",
+                        meetingURL: MeetingLink.find(in: [e.url?.absoluteString, e.location, e.notes]))
                 }
             DispatchQueue.main.async {
                 guard let self, generation == self.fetchGeneration else { return }
@@ -154,13 +165,15 @@ final class AgendaProvider {
         }
         let cal = Calendar.current
         let endOfDay = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: Date()))
-        let predicate = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: endOfDay, calendars: nil)
+        let predicate = store.predicateForIncompleteReminders(
+            withDueDateStarting: nil, ending: endOfDay, calendars: nil)
         store.fetchReminders(matching: predicate) { [weak self] reminders in
             let tasks: [AgendaTask] = (reminders ?? []).map { r in
                 let comps = r.dueDateComponents
-                return AgendaTask(id: r.calendarItemIdentifier, title: r.title ?? "Sans titre",
-                                  due: comps.flatMap { cal.date(from: $0) },
-                                  hasTime: comps?.hour != nil, list: r.calendar?.title ?? "")
+                return AgendaTask(
+                    id: r.calendarItemIdentifier, title: r.title ?? "Sans titre",
+                    due: comps.flatMap { cal.date(from: $0) },
+                    hasTime: comps?.hour != nil, list: r.calendar?.title ?? "")
             }
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -177,7 +190,8 @@ final class AgendaProvider {
         let today = Prefs.agenda ? Self.restOfToday(events, now: now) : []
         if today != model.todayEvents { model.todayEvents = today }
         guard Prefs.agenda, Prefs.meetingToasts,
-              let next = Agenda.toAnnounce(among: events, now: now, announced: announced) else { return }
+            let next = Agenda.toAnnounce(among: events, now: now, announced: announced)
+        else { return }
         announced.insert(Agenda.announceKey(next))
         model.post(Toast(kind: .meeting(minutes: Agenda.minutesUntil(next, now: now))))
         DebugLog.write("agenda: annonce « \(next.title) »")
@@ -202,7 +216,8 @@ final class AgendaProvider {
     private func inboxList() -> EKCalendar? {
         let lists = store.calendars(for: .reminder)
         if !Prefs.inboxList.isEmpty, let chosen = lists.first(where: { $0.title == Prefs.inboxList }) { return chosen }
-        return lists.first { $0.title.localizedCaseInsensitiveContains("inbox") } ?? store.defaultCalendarForNewReminders()
+        return lists.first { $0.title.localizedCaseInsensitiveContains("inbox") }
+            ?? store.defaultCalendarForNewReminders()
     }
 
     /// Crée la tâche tapée dans l'île. Une heure précise ajoute une alerte, comme dans Rappels.
@@ -215,7 +230,8 @@ final class AgendaProvider {
         reminder.title = task.title
         reminder.calendar = list
         if let due = task.due {
-            let units: Set<Calendar.Component> = task.hasTime ? [.year, .month, .day, .hour, .minute] : [.year, .month, .day]
+            let units: Set<Calendar.Component> =
+                task.hasTime ? [.year, .month, .day, .hour, .minute] : [.year, .month, .day]
             reminder.dueDateComponents = Calendar.current.dateComponents(units, from: due)
             if task.hasTime { reminder.addAlarm(EKAlarm(absoluteDate: due)) }
         }

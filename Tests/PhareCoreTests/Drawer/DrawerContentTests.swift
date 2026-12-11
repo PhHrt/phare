@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Testing
+
 @testable import PhareCore
 
 @Suite("Contenu du tiroir")
@@ -37,7 +38,10 @@ struct DrawerContentTests {
         let today = FlightBriefing(title: "Vol", start: at(15), end: at(16), aerodrome: "LFPN")
         let tomorrow = FlightBriefing(title: "Vol", start: at(15, day: 6), end: at(16, day: 6), aerodrome: "LFPN")
         let over = FlightBriefing(title: "Vol", start: at(9), end: at(10), aerodrome: "LFPN")
-        #expect(DrawerTimeline.items(events: [], flight: today, tasks: [], now: now, calendar: calendar).map(\.id) == ["flight"])
+        #expect(
+            DrawerTimeline.items(events: [], flight: today, tasks: [], now: now, calendar: calendar).map(\.id) == [
+                "flight"
+            ])
         #expect(DrawerTimeline.items(events: [], flight: tomorrow, tasks: [], now: now, calendar: calendar).isEmpty)
         #expect(DrawerTimeline.items(events: [], flight: over, tasks: [], now: now, calendar: calendar).isEmpty)
     }
@@ -46,8 +50,10 @@ struct DrawerContentTests {
         func task(_ id: String, _ due: Date?, timed: Bool = true) -> AgendaTask {
             AgendaTask(id: id, title: id, due: due, hasTime: timed)
         }
-        let tasks = [task("c", at(20)), task("a", at(15)), task("sans heure", at(0), timed: false),
-                     task("b", at(17)), task("passé", at(8)), task("demain", at(9, day: 6)), task("sans échéance", nil)]
+        let tasks = [
+            task("c", at(20)), task("a", at(15)), task("sans heure", at(0), timed: false),
+            task("b", at(17)), task("passé", at(8)), task("demain", at(9, day: 6)), task("sans échéance", nil),
+        ]
         let items = DrawerTimeline.items(events: [], flight: nil, tasks: tasks, now: now, calendar: calendar)
         #expect(items.map(\.id) == ["reminder-a", "reminder-b"])
     }

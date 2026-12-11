@@ -89,7 +89,10 @@ public enum PrompterScript {
         for raw in text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: .newlines) {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.isEmpty {
-                if !current.isEmpty { paragraphs.append(current.joined(separator: "\n")); current = [] }
+                if !current.isEmpty {
+                    paragraphs.append(current.joined(separator: "\n"))
+                    current = []
+                }
             } else {
                 current.append(line)
             }

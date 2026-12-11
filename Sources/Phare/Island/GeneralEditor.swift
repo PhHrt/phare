@@ -83,20 +83,28 @@ struct GeneralEditor: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Image(systemName: Self.symbol(column.kind)).font(.system(size: 11, weight: .semibold))
-                    Text(column.kind.title).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(column.kind.title).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(
+                        0.85)
                 }
                 Text(summary(column)).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(2)
             }
             .padding(8)
             .frame(width: max(118, CGFloat(column.points) * 0.72), height: 58, alignment: .topLeading)
-            .background(.primary.opacity(isSelected ? 0.16 : 0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.accentColor.opacity(isSelected ? 0.9 : 0), lineWidth: 1.5))
+            .background(
+                .primary.opacity(isSelected ? 0.16 : 0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Color.accentColor.opacity(isSelected ? 0.9 : 0), lineWidth: 1.5)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .overlay(alignment: .topLeading) {
-            Button { model.generalLayout.hide(column.kind); if selected == column.kind { selected = nil } } label: {
+            Button {
+                model.generalLayout.hide(column.kind)
+                if selected == column.kind { selected = nil }
+            } label: {
                 Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 17, height: 17).background(Circle().fill(Color(white: 0.4)))
             }
@@ -106,8 +114,11 @@ struct GeneralEditor: View {
         }
         // Tremblement léger, décalé d'une carte à l'autre, comme l'écran d'accueil de l'iPhone.
         .rotationEffect(.degrees(wiggle ? (index.isMultiple(of: 2) ? 0.9 : -0.9) : 0))
-        .animation(wiggle ? .easeInOut(duration: 0.14).repeatForever(autoreverses: true).delay(Double(index) * 0.05) : .default,
-                   value: wiggle)
+        .animation(
+            wiggle
+                ? .easeInOut(duration: 0.14).repeatForever(autoreverses: true).delay(Double(index) * 0.05) : .default,
+            value: wiggle
+        )
         .onDrag { NSItemProvider(object: column.kind.rawValue as NSString) }
         .onDrop(of: [.plainText], delegate: ReorderDrop(model: model, target: column.kind, page: editPage))
     }
@@ -124,8 +135,10 @@ struct GeneralEditor: View {
             }
             .foregroundStyle(.secondary)
             .frame(width: 70, height: 58)
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 3])).foregroundStyle(.secondary.opacity(0.6)))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 3])).foregroundStyle(
+                        .secondary.opacity(0.6)))
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -162,7 +175,8 @@ struct GeneralEditor: View {
     }
 
     private func widthChips(_ column: GeneralLayout.Column) -> some View {
-        chips(String(localized: "Largeur"), GeneralLayout.Width.allCases, isOn: { column.width == $0 }, label: \.label) { w in
+        chips(String(localized: "Largeur"), GeneralLayout.Width.allCases, isOn: { column.width == $0 }, label: \.label)
+        { w in
             model.generalLayout.update(column.kind) { $0.width = w }
         }
     }
@@ -173,35 +187,44 @@ struct GeneralEditor: View {
         if !available.isEmpty {
             chips(String(localized: "Contenu"), available, isOn: { column.shows($0) }, label: \.label) { c in
                 model.generalLayout.update(column.kind) { col in
-                    if col.contents.contains(c) { if col.contents.count > 1 { col.contents.remove(c) } }
-                    else { col.contents.insert(c) }
+                    if col.contents.contains(c) {
+                        if col.contents.count > 1 { col.contents.remove(c) }
+                    } else {
+                        col.contents.insert(c)
+                    }
                 }
             }
         }
     }
 
     private func pageButton(_ column: GeneralLayout.Column) -> some View {
-            Button {
-                let other = column.page == 0 ? 1 : 0
-                model.generalLayout.move(column.kind, before: nil, page: other)
-                editPage = other
-            } label: {
-                Label(column.page == 0 ? "Vers la page 2" : "Vers la page 1",
-                      systemImage: column.page == 0 ? "arrow.right" : "arrow.left")
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(.primary)
-            }
-            .buttonStyle(.glass)
-            .controlSize(.small)
+        Button {
+            let other = column.page == 0 ? 1 : 0
+            model.generalLayout.move(column.kind, before: nil, page: other)
+            editPage = other
+        } label: {
+            Label(
+                column.page == 0 ? "Vers la page 2" : "Vers la page 1",
+                systemImage: column.page == 0 ? "arrow.right" : "arrow.left"
+            )
+            .font(.system(size: 11.5, weight: .medium))
+            .foregroundStyle(.primary)
+        }
+        .buttonStyle(.glass)
+        .controlSize(.small)
     }
 
-    private func chips<T: Hashable>(_ title: String, _ values: [T], isOn: @escaping (T) -> Bool,
-                                    label: KeyPath<T, String>, action: @escaping (T) -> Void) -> some View {
+    private func chips<T: Hashable>(
+        _ title: String, _ values: [T], isOn: @escaping (T) -> Bool,
+        label: KeyPath<T, String>, action: @escaping (T) -> Void
+    ) -> some View {
         HStack(spacing: 4) {
             Text(title).font(.system(size: 11)).foregroundStyle(.secondary)
             ForEach(values, id: \.self) { v in
                 let on = isOn(v)
-                Button { action(v) } label: {
+                Button {
+                    action(v)
+                } label: {
                     Text(v[keyPath: label]).font(.system(size: 11, weight: on ? .semibold : .regular))
                         .foregroundStyle(on ? .primary : .secondary)
                         .padding(.horizontal, 8).padding(.vertical, 3)

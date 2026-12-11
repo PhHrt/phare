@@ -27,7 +27,8 @@ public struct AgentActivity: Equatable, Sendable {
         let target = json["target"] as? String ?? ""
         let message = json["message"] as? String ?? ""
         let cwd = json["cwd"] as? String ?? ""
-        let receivedAt = (json["at"] as? Double).map { Date(timeIntervalSince1970: $0) }
+        let receivedAt =
+            (json["at"] as? Double).map { Date(timeIntervalSince1970: $0) }
             ?? (json["at"] as? Int).map { Date(timeIntervalSince1970: Double($0)) }
             ?? Date()
 
@@ -58,7 +59,8 @@ public struct AgentActivity: Equatable, Sendable {
     public static func describe(tool: String, target: String) -> String {
         switch tool {
         case "Read", "read_file", "read_many_files": return labeled(String(localized: "Lit"), fileName(target))
-        case "Edit", "MultiEdit", "NotebookEdit", "replace", "edit": return labeled(String(localized: "Modifie"), fileName(target))
+        case "Edit", "MultiEdit", "NotebookEdit", "replace", "edit":
+            return labeled(String(localized: "Modifie"), fileName(target))
         // Codex modifie par patch : le fichier est dans l'en-tête (« *** Update File: chemin »).
         case "apply_patch", "ApplyPatch": return labeled(String(localized: "Modifie"), patchedFile(target))
         case "Write", "write_file": return labeled(String(localized: "Écrit"), fileName(target))

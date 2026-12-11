@@ -65,7 +65,7 @@ final class EQEngine {
         failedAt[app] = nil
         failures[app] = nil
         if let chain = chains[app], p.enabled {
-            chain.processor.update(gains: p.gains) // changement de gains : pas de reconstruction
+            chain.processor.update(gains: p.gains)  // changement de gains : pas de reconstruction
         } else {
             rebuild(processes: lastProcesses, full: false)
         }
@@ -115,7 +115,9 @@ final class EQEngine {
         // Retire les chaînes devenues inutiles ou obsolètes (processus ou sortie changés).
         for (app, chain) in chains {
             let objects = wanted[app] ?? []
-            if objects.isEmpty || Set(objects) != chain.processObjects || chain.outputDevice != output || !chain.isHealthy {
+            if objects.isEmpty || Set(objects) != chain.processObjects || chain.outputDevice != output
+                || !chain.isHealthy
+            {
                 chain.teardown()
                 chains[app] = nil
             }
@@ -127,12 +129,20 @@ final class EQEngine {
                 status[app] = chain.status
                 continue
             }
-            guard !objects.isEmpty else { status[app] = .waitingForAudio; continue }
-            if let failed = failedAt[app], Date().timeIntervalSince(failed) < Self.retryDelay(failures: failures[app] ?? 1) {
+            guard !objects.isEmpty else {
+                status[app] = .waitingForAudio
+                continue
+            }
+            if let failed = failedAt[app],
+                Date().timeIntervalSince(failed) < Self.retryDelay(failures: failures[app] ?? 1)
+            {
                 status[app] = store.engineStatus[app] ?? .permissionNeeded
                 continue
             }
-            guard !building.contains(app) else { status[app] = store.engineStatus[app] ?? .waitingForAudio; continue }
+            guard !building.contains(app) else {
+                status[app] = store.engineStatus[app] ?? .waitingForAudio
+                continue
+            }
             // Création hors du main thread : la première fois, macOS bloque l'appel le temps de la
             // demande d'autorisation, et l'île ne doit pas se figer pendant ce temps.
             building.insert(app)
@@ -154,14 +164,20 @@ final class EQEngine {
         switch result {
         case .success(let chain):
             // Le profil a pu être désactivé pendant la création.
-            guard store.profile(for: app).enabled else { chain.teardown(); return }
+            guard store.profile(for: app).enabled else {
+                chain.teardown()
+                return
+            }
             chains[app]?.teardown()
             chains[app] = chain
             chain.processor.update(gains: store.profile(for: app).gains)
             store.engineStatus[app] = chain.status
             chain.verifyRunning { [weak self] ok in
                 guard let self, self.chains[app] === chain else { return }
-                guard !ok else { self.failures[app] = nil; return }
+                guard !ok else {
+                    self.failures[app] = nil
+                    return
+                }
                 // On rend le son à l'app tout de suite plutôt que de la laisser muette.
                 chain.teardown()
                 self.chains[app] = nil
@@ -195,7 +211,8 @@ struct AudioProcessEntry: Sendable {
     var displayName: String {
         if bundleID.hasPrefix("com.apple.WebKit") { return String(localized: "Safari et pages web") }
         if let running = NSRunningApplication(processIdentifier: pid), let name = running.localizedName,
-           running.bundleIdentifier == bundleID {
+            running.bundleIdentifier == bundleID
+        {
             return name
         }
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app) {
@@ -246,7 +263,8 @@ enum AudioProcesses {
                 var bAddr = AudioOutputProvider.address(kAudioProcessPropertyBundleID)
                 var bundle: Unmanaged<CFString>?
                 var bSize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-                let id = AudioObjectGetPropertyData(obj, &bAddr, 0, nil, &bSize, &bundle) == noErr
+                let id =
+                    AudioObjectGetPropertyData(obj, &bAddr, 0, nil, &bSize, &bundle) == noErr
                     ? (bundle?.takeRetainedValue() as String?) ?? "" : ""
                 identity = (pid, id)
                 known[obj] = identity
@@ -261,7 +279,8 @@ enum AudioProcesses {
                 AudioObjectGetPropertyData(obj, &rAddr, 0, nil, &rSize, &value)
                 running = value != 0
             }
-            return AudioProcessEntry(object: obj, pid: identity.pid, bundleID: identity.bundle, isRunningOutput: running)
+            return AudioProcessEntry(
+                object: obj, pid: identity.pid, bundleID: identity.bundle, isRunningOutput: running)
         }
         identitiesLock.lock()
         identities = known
@@ -293,7 +312,10 @@ final class TapChain: @unchecked Sendable {
     private let channels: Int
     private(set) var isHealthy = true
 
-    private init(objects: Set<AudioObjectID>, output: AudioDeviceID, processor: EQProcessor, channels: Int, status: EQEngineStatus) {
+    private init(
+        objects: Set<AudioObjectID>, output: AudioDeviceID, processor: EQProcessor, channels: Int,
+        status: EQEngineStatus
+    ) {
         processObjects = objects
         outputDevice = output
         self.processor = processor
@@ -304,7 +326,9 @@ final class TapChain: @unchecked Sendable {
 
     deinit { scratch.deallocate() }
 
-    static func make(processObjects: [AudioObjectID], outputDevice: AudioDeviceID, gains: [Double]) -> Result<TapChain, TapError> {
+    static func make(processObjects: [AudioObjectID], outputDevice: AudioDeviceID, gains: [Double]) -> Result<
+        TapChain, TapError
+    > {
         // 1. Tap muet sur les processus de l'app.
         let desc = CATapDescription(stereoMixdownOfProcesses: processObjects)
         desc.uuid = UUID()
@@ -341,8 +365,12 @@ final class TapChain: @unchecked Sendable {
             kAudioAggregateDeviceIsStackedKey: false,
             kAudioAggregateDeviceTapAutoStartKey: true,
             kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: outputUID]],
-            kAudioAggregateDeviceTapListKey: [[kAudioSubTapDriftCompensationKey: true,
-                                               kAudioSubTapUIDKey: desc.uuid.uuidString]],
+            kAudioAggregateDeviceTapListKey: [
+                [
+                    kAudioSubTapDriftCompensationKey: true,
+                    kAudioSubTapUIDKey: desc.uuid.uuidString,
+                ]
+            ],
         ]
         var agg = AudioObjectID(kAudioObjectUnknown)
         err = AudioHardwareCreateAggregateDevice(aggDesc as CFDictionary, &agg)
@@ -352,8 +380,9 @@ final class TapChain: @unchecked Sendable {
         }
 
         let processor = EQProcessor(channels: channels, sampleRate: sampleRate, gains: gains)
-        let chain = TapChain(objects: Set(processObjects), output: outputDevice, processor: processor, channels: channels,
-                             status: .running(sampleRate: sampleRate, channels: channels))
+        let chain = TapChain(
+            objects: Set(processObjects), output: outputDevice, processor: processor, channels: channels,
+            status: .running(sampleRate: sampleRate, channels: channels))
         chain.tapID = tap
         chain.aggregateID = agg
 

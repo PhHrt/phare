@@ -32,8 +32,9 @@ struct AgentConnector {
 
     /// L'agent a déjà servi sur ce Mac (son dossier existe).
     var isInstalled: Bool {
-        FileManager.default.fileExists(atPath: FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(kind.homeFolder).path)
+        FileManager.default.fileExists(
+            atPath: FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent(kind.homeFolder).path)
     }
 
     /// Réglages actuels ; fichier absent = vide. Un fichier illisible n'est jamais réécrit.
@@ -41,7 +42,8 @@ struct AgentConnector {
         guard FileManager.default.fileExists(atPath: settingsURL.path) else { return [:] }
         let data = try Data(contentsOf: settingsURL)
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw Failure(message: String(localized: "Le fichier \(displayPath) n'est pas lisible : rien n'a été modifié."))
+            throw Failure(
+                message: String(localized: "Le fichier \(displayPath) n'est pas lisible : rien n'a été modifié."))
         }
         return json
     }
@@ -74,7 +76,8 @@ struct AgentConnector {
 
     private static func installScripts() throws {
         guard let source = Bundle.main.resourceURL?.appendingPathComponent("hooks"),
-              FileManager.default.fileExists(atPath: source.path) else {
+            FileManager.default.fileExists(atPath: source.path)
+        else {
             throw Failure(message: String(localized: "Scripts des hooks introuvables dans Phare."))
         }
         let fm = FileManager.default
@@ -91,13 +94,15 @@ struct AgentConnector {
         let fm = FileManager.default
         try fm.createDirectory(at: settingsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         if fm.fileExists(atPath: settingsURL.path) {
-            let stamp = Date().formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false)
-                .timeSeparator(.omitted).dateTimeSeparator(.standard))
+            let stamp = Date().formatted(
+                .iso8601.year().month().day().time(includingFractionalSeconds: false)
+                    .timeSeparator(.omitted).dateTimeSeparator(.standard))
             let backup = settingsURL.deletingLastPathComponent()
                 .appendingPathComponent("\(settingsURL.lastPathComponent).phare-sauvegarde-\(stamp)")
             try? fm.copyItem(at: settingsURL, to: backup)
         }
-        let data = try JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .withoutEscapingSlashes, .sortedKeys])
+        let data = try JSONSerialization.data(
+            withJSONObject: settings, options: [.prettyPrinted, .withoutEscapingSlashes, .sortedKeys])
         try data.write(to: settingsURL, options: .atomic)
     }
 }

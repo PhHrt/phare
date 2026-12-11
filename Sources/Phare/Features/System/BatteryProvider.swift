@@ -53,16 +53,19 @@ final class BatteryProvider {
     /// nil sur un Mac sans batterie.
     static func read() -> BatteryState? {
         guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let list = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+            let list = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef]
+        else { return nil }
         for ps in list {
             guard let desc = IOPSGetPowerSourceDescription(blob, ps)?.takeUnretainedValue() as? [String: Any],
-                  (desc[kIOPSTypeKey] as? String) == kIOPSInternalBatteryType else { continue }
+                (desc[kIOPSTypeKey] as? String) == kIOPSInternalBatteryType
+            else { continue }
             let current = desc[kIOPSCurrentCapacityKey] as? Int ?? 0
             let max = desc[kIOPSMaxCapacityKey] as? Int ?? 100
             let state = desc[kIOPSPowerSourceStateKey] as? String
-            return BatteryState(percent: max > 0 ? Int((Double(current) / Double(max) * 100).rounded()) : current,
-                                pluggedIn: state == kIOPSACPowerValue,
-                                isCharging: desc[kIOPSIsChargingKey] as? Bool ?? false)
+            return BatteryState(
+                percent: max > 0 ? Int((Double(current) / Double(max) * 100).rounded()) : current,
+                pluggedIn: state == kIOPSACPowerValue,
+                isCharging: desc[kIOPSIsChargingKey] as? Bool ?? false)
         }
         return nil
     }

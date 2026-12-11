@@ -51,7 +51,10 @@ public struct LevelWatcher: Equatable, Sendable {
 
     /// Nouvelle lecture ; vrai s'il faut montrer l'affichage.
     public mutating func update(level: Double, muted: Bool = false) -> Bool {
-        defer { last = level; lastMuted = muted }
+        defer {
+            last = level
+            lastMuted = muted
+        }
         guard let last, let lastMuted else { return false }
         return abs(level - last) > tolerance || muted != lastMuted
     }

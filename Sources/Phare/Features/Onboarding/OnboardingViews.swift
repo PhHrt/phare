@@ -56,7 +56,8 @@ enum OnboardingSettings {
         case .reminders: [Prefs.Key.reminders]
         case .shelf: [Prefs.Key.shelf]
         case .levels: [Prefs.Key.levelHUD, Prefs.Key.replaceSystemHUD]
-        case .claude: [Prefs.Key.agentAlerts, Prefs.Key.agentActivity, Prefs.Key.agentPermissions, Prefs.Key.claudeUsage]
+        case .claude:
+            [Prefs.Key.agentAlerts, Prefs.Key.agentActivity, Prefs.Key.agentPermissions, Prefs.Key.claudeUsage]
         case .clipboard: [Prefs.Key.clipboardHistory]
         case .quickAdd: [Prefs.Key.quickAdd]
         case .weather: [Prefs.Key.weather]
@@ -95,7 +96,8 @@ enum PermissionCenter {
             // Valeur de kAXTrustedCheckOptionPrompt (la globale C n'est pas sûre en Swift 6).
             let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
             if !AXIsProcessTrustedWithOptions(options) {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                NSWorkspace.shared.open(
+                    URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
             }
         case .focus:
             INFocusStatusCenter.default.requestAuthorization { _ in }
@@ -113,9 +115,10 @@ struct OnboardingView: View {
                 ZStack(alignment: .topLeading) {
                     content(state)
                         .id(state.step)
-                        .transition(.asymmetric(
-                            insertion: .offset(x: 48 * CGFloat(state.direction)).combined(with: .opacity),
-                            removal: .offset(x: -48 * CGFloat(state.direction)).combined(with: .opacity)))
+                        .transition(
+                            .asymmetric(
+                                insertion: .offset(x: 48 * CGFloat(state.direction)).combined(with: .opacity),
+                                removal: .offset(x: -48 * CGFloat(state.direction)).combined(with: .opacity)))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 HStack(spacing: 5) {
@@ -134,8 +137,13 @@ struct OnboardingView: View {
     private func content(_ state: OnboardingState) -> some View {
         switch state.step {
         case .welcome:
-            page(symbol: "light.beacon.max.fill", tint: .yellow, title: String(localized: "Bienvenue dans Phare"),
-                 text: String(localized: "Ton encoche devient une île vivante : musique, agenda, fichiers, Claude Code… Quelques choix et c'est parti.")) {
+            page(
+                symbol: "light.beacon.max.fill", tint: .yellow, title: String(localized: "Bienvenue dans Phare"),
+                text: String(
+                    localized:
+                        "Ton encoche devient une île vivante : musique, agenda, fichiers, Claude Code… Quelques choix et c'est parti."
+                )
+            ) {
                 Button("Commencer") { model.onboardingMove(1) }.buttonStyle(TintedGlassButtonStyle(tint: .accentColor))
             }
         case .features:
@@ -145,7 +153,10 @@ struct OnboardingView: View {
         case .claudeCode:
             ClaudeStep()
         case .done:
-            page(symbol: "checkmark.seal.fill", tint: .green, title: String(localized: "C'est prêt"), text: doneText(state)) {
+            page(
+                symbol: "checkmark.seal.fill", tint: .green, title: String(localized: "C'est prêt"),
+                text: doneText(state)
+            ) {
                 Button("Terminer") { model.finishOnboarding() }.buttonStyle(TintedGlassButtonStyle(tint: .green))
             }
         }
@@ -158,8 +169,10 @@ struct OnboardingView: View {
         return parts.joined(separator: " ")
     }
 
-    private func page<Actions: View>(symbol: String, tint: Color, title: String, text: String,
-                                     @ViewBuilder actions: () -> Actions) -> some View {
+    private func page<Actions: View>(
+        symbol: String, tint: Color, title: String, text: String,
+        @ViewBuilder actions: () -> Actions
+    ) -> some View {
         HStack(alignment: .center, spacing: 16) {
             Image(systemName: symbol)
                 .font(.system(size: 30, weight: .semibold))
@@ -189,7 +202,11 @@ private struct FeaturesStep: View {
                 Text("Choisis tes fonctions").font(.system(size: 15, weight: .semibold))
                 Text("Tu pourras tout changer dans les réglages.").font(.system(size: 11.5)).foregroundStyle(.secondary)
                 Spacer()
-                Button { model.onboardingMove(-1) } label: { Text("Retour").foregroundStyle(.secondary) }.buttonStyle(.glass)
+                Button {
+                    model.onboardingMove(-1)
+                } label: {
+                    Text("Retour").foregroundStyle(.secondary)
+                }.buttonStyle(.glass)
                 Button("Continuer") { model.onboardingMove(1) }.buttonStyle(TintedGlassButtonStyle(tint: .accentColor))
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
@@ -212,7 +229,10 @@ private struct FeaturesStep: View {
                         .foregroundStyle(on ? .primary : .secondary)
                         .padding(.horizontal, 10)
                         .frame(height: 28)
-                        .background(.primary.opacity(on ? 0.12 : 0.05), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .background(
+                            .primary.opacity(on ? 0.12 : 0.05),
+                            in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        )
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -247,10 +267,16 @@ private struct PermissionStep: View {
                     Label("Autorisé", systemImage: "checkmark.circle.fill")
                         .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.green)
                         .transition(.scale.combined(with: .opacity))
-                    Button("Continuer") { model.onboardingMove(1) }.buttonStyle(TintedGlassButtonStyle(tint: .accentColor))
+                    Button("Continuer") { model.onboardingMove(1) }.buttonStyle(
+                        TintedGlassButtonStyle(tint: .accentColor))
                 } else {
-                    Button { model.onboardingMove(1) } label: { Text("Plus tard").foregroundStyle(.secondary) }.buttonStyle(.glass)
-                    Button("Autoriser") { PermissionCenter.request(permission) }.buttonStyle(TintedGlassButtonStyle(tint: .accentColor))
+                    Button {
+                        model.onboardingMove(1)
+                    } label: {
+                        Text("Plus tard").foregroundStyle(.secondary)
+                    }.buttonStyle(.glass)
+                    Button("Autoriser") { PermissionCenter.request(permission) }.buttonStyle(
+                        TintedGlassButtonStyle(tint: .accentColor))
                 }
             }
             .frame(maxHeight: .infinity)
@@ -274,9 +300,15 @@ private struct ClaudeStep: View {
                 .glassEffect(.regular, in: Circle())
             VStack(alignment: .leading, spacing: 4) {
                 Text("Claude Code").font(.system(size: 17, weight: .semibold))
-                Text(error ?? String(localized: "Phare ajoute ses hooks à ~/.claude/settings.json (une copie de sauvegarde est gardée) : tes sessions, leurs questions et leurs autorisations arrivent dans l'île."))
-                    .font(.system(size: 12.5)).foregroundStyle(error == nil ? Color.secondary : Color.orange)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    error
+                        ?? String(
+                            localized:
+                                "Phare ajoute ses hooks à ~/.claude/settings.json (une copie de sauvegarde est gardée) : tes sessions, leurs questions et leurs autorisations arrivent dans l'île."
+                        )
+                )
+                .font(.system(size: 12.5)).foregroundStyle(error == nil ? Color.secondary : Color.orange)
+                .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
             if connected {
@@ -285,10 +317,17 @@ private struct ClaudeStep: View {
                     .transition(.scale.combined(with: .opacity))
                 Button("Continuer") { model.onboardingMove(1) }.buttonStyle(TintedGlassButtonStyle(tint: .accentColor))
             } else {
-                Button { model.onboardingMove(1) } label: { Text("Plus tard").foregroundStyle(.secondary) }.buttonStyle(.glass)
+                Button {
+                    model.onboardingMove(1)
+                } label: {
+                    Text("Plus tard").foregroundStyle(.secondary)
+                }.buttonStyle(.glass)
                 Button("Connecter") {
-                    do { try AgentConnector(.claude).connect(); connected = true; error = nil }
-                    catch { self.error = error.localizedDescription }
+                    do {
+                        try AgentConnector(.claude).connect()
+                        connected = true
+                        error = nil
+                    } catch { self.error = error.localizedDescription }
                 }
                 .buttonStyle(TintedGlassButtonStyle(tint: .orange))
             }

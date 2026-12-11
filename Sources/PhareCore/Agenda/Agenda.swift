@@ -11,8 +11,10 @@ public struct AgendaEvent: Equatable, Sendable, Identifiable {
     /// Lien de visio trouvé dans l'URL, le lieu ou les notes de l'événement.
     public var meetingURL: URL?
 
-    public init(id: String, title: String, start: Date, end: Date, isAllDay: Bool = false,
-                calendar: String = "", meetingURL: URL? = nil) {
+    public init(
+        id: String, title: String, start: Date, end: Date, isAllDay: Bool = false,
+        calendar: String = "", meetingURL: URL? = nil
+    ) {
         self.id = id
         self.title = title
         self.start = start
@@ -54,7 +56,8 @@ public enum Agenda {
         if let running = timed.filter({ $0.start <= now }).max(by: { $0.start < $1.start }) {
             // Une réunion qui commence dans moins de 5 min passe devant celle qui se termine.
             if let next = timed.filter({ $0.start > now }).min(by: { $0.start < $1.start }),
-               next.start.timeIntervalSince(now) <= announceLead {
+                next.start.timeIntervalSince(now) <= announceLead
+            {
                 return next
             }
             return running
@@ -106,7 +109,7 @@ public enum Agenda {
             .sorted { a, b in
                 let da = a.due ?? .distantFuture, db = b.due ?? .distantFuture
                 let dayA = calendar.startOfDay(for: da), dayB = calendar.startOfDay(for: db)
-                if dayA != dayB { return dayA < dayB }          // en retard d'abord
+                if dayA != dayB { return dayA < dayB }  // en retard d'abord
                 if a.hasTime != b.hasTime { return a.hasTime }  // à heure fixe avant « dans la journée »
                 return da < db
             }
@@ -134,7 +137,8 @@ public enum MeetingLink {
             let range = NSRange(field.startIndex..., in: field)
             for match in detector.matches(in: field, range: range) {
                 guard let url = match.url, let host = url.host?.lowercased(),
-                      url.scheme == "https" || url.scheme == "http" else { continue }
+                    url.scheme == "https" || url.scheme == "http"
+                else { continue }
                 if hosts.contains(where: { host == $0 || host.hasSuffix("." + $0) }) { return url }
             }
         }

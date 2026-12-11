@@ -7,11 +7,13 @@ import Synchronization
 /// Garde à usage unique pour les continuations : `once()` ne renvoie vrai qu'au premier appel, quel que soit le thread.
 final class OneShot: Sendable {
     private let flag = Mutex(false)
-    func once() -> Bool { flag.withLock { done in
-        if done { return false }
-        done = true
-        return true
-    } }
+    func once() -> Bool {
+        flag.withLock { done in
+            if done { return false }
+            done = true
+            return true
+        }
+    }
 }
 
 /// TCP + TLS 1.2 avec clé pré-partagée (PSK) : seul un appareil qui a scanné le QR code peut se connecter,
@@ -25,9 +27,11 @@ public enum PortalTLS {
         var code = HMAC<SHA256>.authenticationCode(for: Data(identity.utf8), using: SymmetricKey(data: key))
         let keyData = withUnsafeBytes(of: &code) { DispatchData(bytes: $0) }
         let idData = Data(identity.utf8).withUnsafeBytes { DispatchData(bytes: $0) }
-        sec_protocol_options_add_pre_shared_key(tls.securityProtocolOptions, keyData as __DispatchData, idData as __DispatchData)
-        sec_protocol_options_append_tls_ciphersuite(tls.securityProtocolOptions,
-                                                    tls_ciphersuite_t(rawValue: UInt16(TLS_PSK_WITH_AES_128_GCM_SHA256))!)
+        sec_protocol_options_add_pre_shared_key(
+            tls.securityProtocolOptions, keyData as __DispatchData, idData as __DispatchData)
+        sec_protocol_options_append_tls_ciphersuite(
+            tls.securityProtocolOptions,
+            tls_ciphersuite_t(rawValue: UInt16(TLS_PSK_WITH_AES_128_GCM_SHA256))!)
         let tcp = NWProtocolTCP.Options()
         tcp.enableKeepalive = true
         tcp.connectionTimeout = 8
@@ -165,7 +169,8 @@ final class ServerSession: @unchecked Sendable {
     func cancel() { connection.cancel() }
 
     private func receive() {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { [weak self] data, _, isComplete, error in
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) {
+            [weak self] data, _, isComplete, error in
             guard let self else { return }
             if let data, !data.isEmpty {
                 do {
@@ -238,8 +243,9 @@ final class ServerSession: @unchecked Sendable {
             }
             memory = Data()
             if reply {
-                connection.send(content: PortalFraming.encode(PortalHeader(kind: .ack, name: h.name, result: result)),
-                                completion: .contentProcessed { _ in })
+                connection.send(
+                    content: PortalFraming.encode(PortalHeader(kind: .ack, name: h.name, result: result)),
+                    completion: .contentProcessed { _ in })
             }
         }
     }
@@ -248,36 +254,62 @@ final class ServerSession: @unchecked Sendable {
     /// l'envoi du précédent pour ne pas tout charger en mémoire), puis `outboxEnd`.
     private func sendOutbox(_ items: [PortalOutbox.Item]) {
         guard let item = items.first else {
-            connection.send(content: PortalFraming.encode(PortalHeader(kind: .outboxEnd)), completion: .contentProcessed { _ in })
+            connection.send(
+                content: PortalFraming.encode(PortalHeader(kind: .outboxEnd)), completion: .contentProcessed { _ in })
             return
         }
         let rest = Array(items.dropFirst())
         switch item.content {
         case .text(let text):
             let data = Data(text.utf8)
-            let header = PortalHeader(kind: .clipboardText, name: item.name, size: Int64(data.count), sender: "Mac", id: item.id)
-            connection.send(content: PortalFraming.encode(header) + data, completion: .contentProcessed { [weak self] error in
-                if error == nil { self?.sendOutbox(rest) }
-            })
+            let header = PortalHeader(
+                kind: .clipboardText, name: item.name, size: Int64(data.count), sender: "Mac", id: item.id)
+            connection.send(
+                content: PortalFraming.encode(header) + data,
+                completion: .contentProcessed { [weak self] error in
+                    if error == nil { self?.sendOutbox(rest) }
+                })
         case .file(let url):
-            let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
-            guard let handle = try? FileHandle(forReadingFrom: url) else { sendOutbox(rest); return }
+            let size =
+                (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
+            guard let handle = try? FileHandle(forReadingFrom: url) else {
+                sendOutbox(rest)
+                return
+            }
             let header = PortalHeader(kind: .file, name: item.name, size: size, sender: "Mac", id: item.id)
-            connection.send(content: PortalFraming.encode(header), completion: .contentProcessed { [weak self] error in
-                guard error == nil else { try? handle.close(); return }
-                self?.stream(handle, remaining: size) { [weak self] in self?.sendOutbox(rest) }
-            })
+            connection.send(
+                content: PortalFraming.encode(header),
+                completion: .contentProcessed { [weak self] error in
+                    guard error == nil else {
+                        try? handle.close()
+                        return
+                    }
+                    self?.stream(handle, remaining: size) { [weak self] in self?.sendOutbox(rest) }
+                })
         }
     }
 
     private func stream(_ handle: FileHandle, remaining: Int64, then next: @escaping @Sendable () -> Void) {
-        guard remaining > 0 else { try? handle.close(); next(); return }
+        guard remaining > 0 else {
+            try? handle.close()
+            next()
+            return
+        }
         let chunk = (try? handle.read(upToCount: Int(min(remaining, 256 * 1024)))) ?? Data()
-        guard !chunk.isEmpty else { try? handle.close(); connection.cancel(); return }
-        connection.send(content: chunk, completion: .contentProcessed { [weak self] error in
-            guard error == nil else { try? handle.close(); return }
-            self?.stream(handle, remaining: remaining - Int64(chunk.count), then: next)
-        })
+        guard !chunk.isEmpty else {
+            try? handle.close()
+            connection.cancel()
+            return
+        }
+        connection.send(
+            content: chunk,
+            completion: .contentProcessed { [weak self] error in
+                guard error == nil else {
+                    try? handle.close()
+                    return
+                }
+                self?.stream(handle, remaining: remaining - Int64(chunk.count), then: next)
+            })
     }
 
     private func finish() {
@@ -320,8 +352,9 @@ public final class PortalClient: @unchecked Sendable {
     }
 
     public convenience init(host: String, port: UInt16, key: Data, senderName: String) {
-        self.init(endpoint: .hostPort(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!),
-                  key: key, senderName: senderName)
+        self.init(
+            endpoint: .hostPort(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!),
+            key: key, senderName: senderName)
     }
 
     public func connect() async throws {
@@ -349,11 +382,14 @@ public final class PortalClient: @unchecked Sendable {
 
     /// Envoie un fichier par morceaux de 256 Ko. `progress` reçoit une fraction de 0 à 1.
     @discardableResult
-    public func sendFile(_ url: URL, name: String? = nil, uti: String? = nil, transition: String? = nil,
-                         progress: (@Sendable (Double) -> Void)? = nil) async throws -> String {
+    public func sendFile(
+        _ url: URL, name: String? = nil, uti: String? = nil, transition: String? = nil,
+        progress: (@Sendable (Double) -> Void)? = nil
+    ) async throws -> String {
         let size = (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
-        let header = PortalHeader(kind: .file, name: name ?? url.lastPathComponent, size: size, uti: uti,
-                                  transition: transition, sender: senderName)
+        let header = PortalHeader(
+            kind: .file, name: name ?? url.lastPathComponent, size: size, uti: uti,
+            transition: transition, sender: senderName)
         try await send(PortalFraming.encode(header))
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
@@ -368,14 +404,20 @@ public final class PortalClient: @unchecked Sendable {
 
     public func sendText(_ text: String, transition: String? = nil) async throws {
         let data = Data(text.utf8)
-        try await send(PortalFraming.encode(PortalHeader(kind: .clipboardText, size: Int64(data.count),
-                                                         transition: transition, sender: senderName)) + data)
+        try await send(
+            PortalFraming.encode(
+                PortalHeader(
+                    kind: .clipboardText, size: Int64(data.count),
+                    transition: transition, sender: senderName)) + data)
         _ = try await waitForAck()
     }
 
     public func sendImage(_ data: Data, uti: String, transition: String? = nil) async throws {
-        try await send(PortalFraming.encode(PortalHeader(kind: .clipboardImage, size: Int64(data.count), uti: uti,
-                                                         transition: transition, sender: senderName)) + data)
+        try await send(
+            PortalFraming.encode(
+                PortalHeader(
+                    kind: .clipboardImage, size: Int64(data.count), uti: uti,
+                    transition: transition, sender: senderName)) + data)
         _ = try await waitForAck()
     }
 
@@ -399,7 +441,10 @@ public final class PortalClient: @unchecked Sendable {
             for event in try decoder.feed(data) {
                 switch event {
                 case .header(let h):
-                    if h.kind == .outboxEnd { finished = true; continue }
+                    if h.kind == .outboxEnd {
+                        finished = true
+                        continue
+                    }
                     current = h
                     memory = Data()
                     if h.kind == .file {
@@ -442,19 +487,30 @@ public final class PortalClient: @unchecked Sendable {
     private func receiveSome() async throws -> Data {
         try await withCheckedThrowingContinuation { cont in
             connection.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { data, _, isComplete, error in
-                if let data, !data.isEmpty { cont.resume(returning: data) }
-                else if let error { cont.resume(throwing: PortalClientError.connectionFailed("\(error)")) }
-                else if isComplete { cont.resume(throwing: PortalClientError.closed) }
-                else { cont.resume(returning: Data()) }
+                if let data, !data.isEmpty {
+                    cont.resume(returning: data)
+                } else if let error {
+                    cont.resume(throwing: PortalClientError.connectionFailed("\(error)"))
+                } else if isComplete {
+                    cont.resume(throwing: PortalClientError.closed)
+                } else {
+                    cont.resume(returning: Data())
+                }
             }
         }
     }
 
     private func send(_ data: Data) async throws {
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-            connection.send(content: data, completion: .contentProcessed { error in
-                if let error { cont.resume(throwing: PortalClientError.connectionFailed("\(error)")) } else { cont.resume() }
-            })
+            connection.send(
+                content: data,
+                completion: .contentProcessed { error in
+                    if let error {
+                        cont.resume(throwing: PortalClientError.connectionFailed("\(error)"))
+                    } else {
+                        cont.resume()
+                    }
+                })
         }
     }
 
@@ -462,10 +518,15 @@ public final class PortalClient: @unchecked Sendable {
         while true {
             let data: Data = try await withCheckedThrowingContinuation { cont in
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { data, _, isComplete, error in
-                    if let data, !data.isEmpty { cont.resume(returning: data) }
-                    else if let error { cont.resume(throwing: PortalClientError.connectionFailed("\(error)")) }
-                    else if isComplete { cont.resume(throwing: PortalClientError.closed) }
-                    else { cont.resume(returning: Data()) }
+                    if let data, !data.isEmpty {
+                        cont.resume(returning: data)
+                    } else if let error {
+                        cont.resume(throwing: PortalClientError.connectionFailed("\(error)"))
+                    } else if isComplete {
+                        cont.resume(throwing: PortalClientError.closed)
+                    } else {
+                        cont.resume(returning: Data())
+                    }
                 }
             }
             for event in try decoder.feed(data) {

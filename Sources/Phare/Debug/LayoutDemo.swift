@@ -28,30 +28,38 @@ extension IslandModel {
                 bundleID: "com.apple.Music", appName: "Musique", artwork: nil, artworkPath: nil, accent: .pink)
         }
         if v["e", default: 0] == 1 {
-            demo.agendaEvent = AgendaEvent(id: "demo", title: long ? "Réunion de lancement du projet avec toute l'équipe" : "Point d'équipe",
-                                           start: now.addingTimeInterval(25 * 60), end: now.addingTimeInterval(85 * 60),
-                                           calendar: "Calendrier")
+            demo.agendaEvent = AgendaEvent(
+                id: "demo", title: long ? "Réunion de lancement du projet avec toute l'équipe" : "Point d'équipe",
+                start: now.addingTimeInterval(25 * 60), end: now.addingTimeInterval(85 * 60),
+                calendar: "Calendrier")
         }
         if v["f", default: 0] == 1 {
-            demo.flight = FlightBriefing(title: "Vol (démo)", start: now.addingTimeInterval(5 * 3600),
-                                         end: now.addingTimeInterval(6 * 3600), aerodrome: "LFPN")
+            demo.flight = FlightBriefing(
+                title: "Vol (démo)", start: now.addingTimeInterval(5 * 3600),
+                end: now.addingTimeInterval(6 * 3600), aerodrome: "LFPN")
         }
         demo.agendaTasks = (0..<v["r", default: 0]).map { i in
-            AgendaTask(id: "demo-\(i)", title: long ? "Une tâche au titre très long numéro \(i + 1) à ne pas oublier" : "Tâche \(i + 1)",
-                       due: now.addingTimeInterval(Double(i + 1) * 3600), hasTime: i % 2 == 0)
+            AgendaTask(
+                id: "demo-\(i)",
+                title: long ? "Une tâche au titre très long numéro \(i + 1) à ne pas oublier" : "Tâche \(i + 1)",
+                due: now.addingTimeInterval(Double(i + 1) * 3600), hasTime: i % 2 == 0)
         }
         let tools = [("Read", "/x/App.swift"), ("Bash", "swift test"), ("Edit", "/x/Model.swift"), ("Grep", "TODO")]
         let agents = ["claude", "codex", "gemini", "claude"]
         demo.agentSessions = (0..<v["s", default: 0]).compactMap { i in
-            var json: [String: Any] = ["session": "demo-\(i)", "agent": agents[i % 4], "event": i == 1 ? "Stop" : "PreToolUse",
-                                       "tool": tools[i % 4].0, "target": long ? "/un/chemin/très/long/vers/un/fichier/avec/un/nom/interminable.swift" : tools[i % 4].1,
-                                       "cwd": "/Users/x/projet-\(i)", "at": now.timeIntervalSince1970]
+            var json: [String: Any] = [
+                "session": "demo-\(i)", "agent": agents[i % 4], "event": i == 1 ? "Stop" : "PreToolUse",
+                "tool": tools[i % 4].0,
+                "target": long ? "/un/chemin/très/long/vers/un/fichier/avec/un/nom/interminable.swift" : tools[i % 4].1,
+                "cwd": "/Users/x/projet-\(i)", "at": now.timeIntervalSince1970,
+            ]
             if i == 0 { json["subagents"] = Self.demoSubagents }
             return (try? JSONSerialization.data(withJSONObject: json)).flatMap(AgentSession.parse)
         }
         if v["q", default: 0] == 1 {
-            demo.claudeUsage = ClaudeUsage(fiveHour: .init(percent: 41, resetsAt: now.addingTimeInterval(7200)),
-                                           sevenDay: .init(percent: 18, resetsAt: now.addingTimeInterval(86400 * 3)), updatedAt: now)
+            demo.claudeUsage = ClaudeUsage(
+                fiveHour: .init(percent: 41, resetsAt: now.addingTimeInterval(7200)),
+                sevenDay: .init(percent: 18, resetsAt: now.addingTimeInterval(86400 * 3)), updatedAt: now)
         }
         demo.todayEvents = Self.demoToday(now: now)
         // Les mesures précédentes restent : une colonne qui ne change pas de taille ne se remesure pas.
@@ -67,9 +75,17 @@ extension IslandModel {
 
     /// Réunions fictives du reste de la journée : une en cours, puis deux à venir.
     static func demoToday(now: Date) -> [AgendaEvent] {
-        [AgendaEvent(id: "d1", title: "Point d'équipe", start: now.addingTimeInterval(-20 * 60), end: now.addingTimeInterval(25 * 60)),
-         AgendaEvent(id: "d2", title: "Revue de design", start: now.addingTimeInterval(55 * 60), end: now.addingTimeInterval(115 * 60)),
-         AgendaEvent(id: "d3", title: "Appel client", start: now.addingTimeInterval(3 * 3600), end: now.addingTimeInterval(4 * 3600))]
+        [
+            AgendaEvent(
+                id: "d1", title: "Point d'équipe", start: now.addingTimeInterval(-20 * 60),
+                end: now.addingTimeInterval(25 * 60)),
+            AgendaEvent(
+                id: "d2", title: "Revue de design", start: now.addingTimeInterval(55 * 60),
+                end: now.addingTimeInterval(115 * 60)),
+            AgendaEvent(
+                id: "d3", title: "Appel client", start: now.addingTimeInterval(3 * 3600),
+                end: now.addingTimeInterval(4 * 3600)),
+        ]
     }
 
     /// `drawer-demo:1` / `drawer-demo:0`.
@@ -82,23 +98,29 @@ extension IslandModel {
         var demo = LayoutDemo()
         demo.todayEvents = Self.demoToday(now: now)
         demo.agendaEvent = demo.todayEvents.first
-        demo.flight = FlightBriefing(title: "Vol (démo)", start: now.addingTimeInterval(2 * 3600),
-                                     end: now.addingTimeInterval(3 * 3600), aerodrome: "LFPN")
-        demo.agendaTasks = [AgendaTask(id: "r1", title: "Appeler le garage", due: now.addingTimeInterval(90 * 60), hasTime: true),
-                            AgendaTask(id: "r2", title: "Envoyer la facture", due: now.addingTimeInterval(5 * 3600), hasTime: true)]
+        demo.flight = FlightBriefing(
+            title: "Vol (démo)", start: now.addingTimeInterval(2 * 3600),
+            end: now.addingTimeInterval(3 * 3600), aerodrome: "LFPN")
+        demo.agendaTasks = [
+            AgendaTask(id: "r1", title: "Appeler le garage", due: now.addingTimeInterval(90 * 60), hasTime: true),
+            AgendaTask(id: "r2", title: "Envoyer la facture", due: now.addingTimeInterval(5 * 3600), hasTime: true),
+        ]
         let rows: [(String, String, String, String, String)] = [
             ("claude", "PreToolUse", "Edit", "/x/DrawerView.swift", "island"),
             ("codex", "PreToolUse", "Bash", "swift test", "portal"),
             ("gemini", "Notification", "", "", "site"),
         ]
         demo.agentSessions = rows.enumerated().compactMap { i, r in
-            var json: [String: Any] = ["session": "demo-\(i)", "agent": r.0, "event": r.1, "tool": r.2, "target": r.3,
-                                       "cwd": "/Users/x/\(r.4)", "message": "Décision attendue", "at": now.timeIntervalSince1970]
+            var json: [String: Any] = [
+                "session": "demo-\(i)", "agent": r.0, "event": r.1, "tool": r.2, "target": r.3,
+                "cwd": "/Users/x/\(r.4)", "message": "Décision attendue", "at": now.timeIntervalSince1970,
+            ]
             if i == 0 { json["subagents"] = Self.demoSubagents }
             return (try? JSONSerialization.data(withJSONObject: json)).flatMap(AgentSession.parse)
         }
-        demo.claudeUsage = ClaudeUsage(fiveHour: .init(percent: 41, resetsAt: now.addingTimeInterval(7200)),
-                                       sevenDay: .init(percent: 83, resetsAt: now.addingTimeInterval(86400 * 3)), updatedAt: now)
+        demo.claudeUsage = ClaudeUsage(
+            fiveHour: .init(percent: 41, resetsAt: now.addingTimeInterval(7200)),
+            sevenDay: .init(percent: 83, resetsAt: now.addingTimeInterval(86400 * 3)), updatedAt: now)
         layoutDemo = demo
     }
 
@@ -118,9 +140,12 @@ extension IslandModel {
         var parts: [String] = []
         if case .general(let i) = currentPage, generalColumnPages.indices.contains(i) {
             let slots = generalColumnPages[i]
-            let content = slots.reduce(0) { $0 + CGFloat($1.points) }
+            let content =
+                slots.reduce(0) { $0 + CGFloat($1.points) }
                 + CGFloat(max(slots.count - 1, 0)) * CGFloat(IslandPages.columnSpacing + 0.5) + 2 * Layout.wideInset
-            if content > size.width + 0.5 { problems.append("colonnes \(Int(content)) > île \(Int(size.width)) (resserrées)") }
+            if content > size.width + 0.5 {
+                problems.append("colonnes \(Int(content)) > île \(Int(size.width)) (resserrées)")
+            }
             let pageBody = generalHeight(slots)
             for slot in slots {
                 var stackHeight: CGFloat = 0
@@ -128,20 +153,30 @@ extension IslandModel {
                     let planned = columnHeight(c)
                     let real = measuredColumns[c.kind]
                     stackHeight += real?.height ?? 0
-                    let note = real.map { "\(c.kind.rawValue) prévu \(Int(planned)) réel \(Int($0.height.rounded()))×\(Int($0.width.rounded()))" }
+                    let note =
+                        real.map {
+                            "\(c.kind.rawValue) prévu \(Int(planned)) réel \(Int($0.height.rounded()))×\(Int($0.width.rounded()))"
+                        }
                         ?? "\(c.kind.rawValue) prévu \(Int(planned)) non mesuré"
                     parts.append(note)
-                    if let real, real.height > planned + 1 { problems.append("ÉCART \(c.kind.rawValue) +\(Int(real.height - planned))") }
+                    if let real, real.height > planned + 1 {
+                        problems.append("ÉCART \(c.kind.rawValue) +\(Int(real.height - planned))")
+                    }
                 }
                 stackHeight += CGFloat(GeneralLayout.stackGap) * CGFloat(slot.columns.count - 1)
-                if stackHeight > pageBody + 1 { problems.append("ÉCART pile \(slot.id) \(Int(stackHeight)) > page \(Int(pageBody))") }
+                if stackHeight > pageBody + 1 {
+                    problems.append("ÉCART pile \(slot.id) \(Int(stackHeight)) > page \(Int(pageBody))")
+                }
             }
-            parts.insert("places " + slots.map(\.id).joined(separator: " | ") + " (\(generalColumnPages.count) page(s))", at: 0)
+            parts.insert(
+                "places " + slots.map(\.id).joined(separator: " | ") + " (\(generalColumnPages.count) page(s))", at: 0)
         } else {
             parts.append("page \(currentPage.label)")
         }
-        return "layout [\(spec)] île \(Int(size.width))×\(Int(size.height)) (min \(Int(minimumWideWidth)), max \(Int(wideWidth))) "
-            + "barre \(Int(statusLeftWidth))/\(Int(statusRightWidth)) côté \(Int(wing)) · " + parts.joined(separator: " · ")
+        return
+            "layout [\(spec)] île \(Int(size.width))×\(Int(size.height)) (min \(Int(minimumWideWidth)), max \(Int(wideWidth))) "
+            + "barre \(Int(statusLeftWidth))/\(Int(statusRightWidth)) côté \(Int(wing)) · "
+            + parts.joined(separator: " · ")
             + (problems.isEmpty ? " · OK" : " · PROBLÈMES : " + problems.joined(separator: ", "))
     }
 }

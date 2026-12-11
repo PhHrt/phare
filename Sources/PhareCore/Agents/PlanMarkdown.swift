@@ -34,15 +34,24 @@ public enum PlanMarkdown {
                 }
                 continue
             }
-            if code != nil { code?.append(raw); continue }
-            if line.isEmpty { flushParagraph(); continue }
+            if code != nil {
+                code?.append(raw)
+                continue
+            }
+            if line.isEmpty {
+                flushParagraph()
+                continue
+            }
             if line.allSatisfy({ $0 == "-" || $0 == "*" || $0 == "_" }), line.count >= 3 {
-                flushParagraph(); blocks.append(.rule); continue
+                flushParagraph()
+                blocks.append(.rule)
+                continue
             }
             if let hashes = line.firstIndex(where: { $0 != "#" }), line.hasPrefix("#"), line[hashes] == " " {
                 flushParagraph()
                 let level = line.distance(from: line.startIndex, to: hashes)
-                blocks.append(.heading(level: min(level, 4), text: String(line[hashes...]).trimmingCharacters(in: .whitespaces)))
+                blocks.append(
+                    .heading(level: min(level, 4), text: String(line[hashes...]).trimmingCharacters(in: .whitespaces)))
                 continue
             }
             let indent = (raw.prefix { $0 == " " || $0 == "\t" }.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }) / 2

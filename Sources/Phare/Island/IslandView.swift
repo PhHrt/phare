@@ -53,51 +53,54 @@ struct IslandView: View {
             .clipped()
             // Liseré d'action : posé par-dessus l'île, rien à l'écran tant qu'aucun balayage ne tourne.
             .overlay(alignment: .top) { ActionSweep(shape: shape, trigger: model.actionSweep) }
-        // La lueur déborde de la forme : posée après `clipped()`, derrière tout le reste.
-        .background(alignment: .top) {
-            AlbumGlow(shape: shape, color: model.nowPlaying?.accent, active: glowActive)
-        }
-        .contentShape(NotchShape(topRadius: Layout.topFlare, bottomRadius: 20))
-        .onTapGesture {
-            // Un clic sur le bouton AirPlay remonte jusqu'ici : sans ce garde-fou, il refermait l'île.
-            // Prompteur : un clic met en pause ou reprend, l'île reste ouverte.
-            if model.mode == .prompter {
-                model.togglePrompterPause()
-                return
+            // La lueur déborde de la forme : posée après `clipped()`, derrière tout le reste.
+            .background(alignment: .top) {
+                AlbumGlow(shape: shape, color: model.nowPlaying?.accent, active: glowActive)
             }
-            if model.isExpanded, model.ignoresIslandTap {
-                DebugLog.write("tap ignoré (AirPlay ou popup)")
-                return
+            .contentShape(NotchShape(topRadius: Layout.topFlare, bottomRadius: 20))
+            .onTapGesture {
+                // Un clic sur le bouton AirPlay remonte jusqu'ici : sans ce garde-fou, il refermait l'île.
+                // Prompteur : un clic met en pause ou reprend, l'île reste ouverte.
+                if model.mode == .prompter {
+                    model.togglePrompterPause()
+                    return
+                }
+                if model.isExpanded, model.ignoresIslandTap {
+                    DebugLog.write("tap ignoré (AirPlay ou popup)")
+                    return
+                }
+                model.isExpanded.toggle()
+                DebugLog.write("tap -> \(model.isExpanded ? "ouvre" : "ferme")")
+                if model.isExpanded, Prefs.haptics { Haptics.tap() }
             }
-            model.isExpanded.toggle()
-            DebugLog.write("tap -> \(model.isExpanded ? "ouvre" : "ferme")")
-            if model.isExpanded, Prefs.haptics { Haptics.tap() }
-        }
-        .onDrop(of: [.fileURL], isTargeted: Binding(
-            get: { model.shelfTargeted },
-            set: { model.shelfTargeted = Prefs.shelf && $0 }
-        )) { providers in
-            model.acceptShelfDrop(providers) {
-                // Les fichiers se retrouvent dans la Bibliothèque du tiroir, qui s'ouvre sur eux.
-                model.openLibraryDrawer()
+            .onDrop(
+                of: [.fileURL],
+                isTargeted: Binding(
+                    get: { model.shelfTargeted },
+                    set: { model.shelfTargeted = Prefs.shelf && $0 }
+                )
+            ) { providers in
+                model.acceptShelfDrop(providers) {
+                    // Les fichiers se retrouvent dans la Bibliothèque du tiroir, qui s'ouvre sur eux.
+                    model.openLibraryDrawer()
+                }
             }
-        }
-        .contextMenu {
-            Button("Réglages…") { SettingsWindow.show(openSettings) }
-            if AppUpdater.shared.isAvailable {
-                Button("Rechercher les mises à jour…") { AppUpdater.shared.checkForUpdates() }
+            .contextMenu {
+                Button("Réglages…") { SettingsWindow.show(openSettings) }
+                if AppUpdater.shared.isAvailable {
+                    Button("Rechercher les mises à jour…") { AppUpdater.shared.checkForUpdates() }
+                }
+                Divider()
+                Button("Quitter Phare") { NSApp.terminate(nil) }
             }
-            Divider()
-            Button("Quitter Phare") { NSApp.terminate(nil) }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onAppear { model.openSettingsWindow = { SettingsWindow.show(openSettings) } }
-        // Le modificateur le plus proche de la vue l'emporte : un changement de mode garde son propre ressort,
-        // même si la taille change en même temps.
-        .animation(.easeOut(duration: 0.18), value: model.levelHUD)
-        .animation(Self.openSpring, value: model.toast)
-        .animation(modeSpring, value: model.mode)
-        .animation(Self.resizeSpring, value: size)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .onAppear { model.openSettingsWindow = { SettingsWindow.show(openSettings) } }
+            // Le modificateur le plus proche de la vue l'emporte : un changement de mode garde son propre ressort,
+            // même si la taille change en même temps.
+            .animation(.easeOut(duration: 0.18), value: model.levelHUD)
+            .animation(Self.openSpring, value: model.toast)
+            .animation(modeSpring, value: model.mode)
+            .animation(Self.resizeSpring, value: size)
     }
 
     /// Au repos et en compact l'île reste noire pour se fondre dans l'encoche ; le thème s'applique à la vue ouverte.
@@ -130,18 +133,24 @@ struct IslandView: View {
             let band = model.notch.height / max(model.islandSize.height, 1)
             ZStack(alignment: .top) {
                 LiquidGlassBackground(shape: shape)
-                LinearGradient(stops: [.init(color: .black, location: 0),
-                                       .init(color: .black, location: band * 0.75),
-                                       .init(color: .black.opacity(0), location: min(1, band * 1.5))],
-                               startPoint: .top, endPoint: .bottom)
-                    .clipShape(shape)
+                LinearGradient(
+                    stops: [
+                        .init(color: .black, location: 0),
+                        .init(color: .black, location: band * 0.75),
+                        .init(color: .black.opacity(0), location: min(1, band * 1.5)),
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .clipShape(shape)
             }
         case .light:
             ZStack(alignment: .top) {
                 shape.fill(Color(white: 0.97))
-                LinearGradient(colors: [.black, .black, Color(white: 0.97).opacity(0)], startPoint: .top,
-                               endPoint: UnitPoint(x: 0.5, y: min(1, model.notch.height * 1.6 / max(model.islandSize.height, 1))))
-                    .clipShape(shape)
+                LinearGradient(
+                    colors: [.black, .black, Color(white: 0.97).opacity(0)], startPoint: .top,
+                    endPoint: UnitPoint(x: 0.5, y: min(1, model.notch.height * 1.6 / max(model.islandSize.height, 1)))
+                )
+                .clipShape(shape)
             }
         case .dark:
             EmptyView()

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import PhareCore
 
 @Suite("Activité des agents IA")
@@ -9,13 +10,18 @@ struct AgentActivityTests {
     }
 
     private func signal(event: String, tool: String = "", target: String = "", message: String = "") -> Data {
-        data(["event": event, "tool": tool, "target": target, "message": message,
-              "cwd": "/Users/toi/dev/island", "at": 1_700_000_000])
+        data([
+            "event": event, "tool": tool, "target": target, "message": message,
+            "cwd": "/Users/toi/dev/island", "at": 1_700_000_000,
+        ])
     }
 
     @Test func readsFileNameAndProject() throws {
-        let a = try #require(AgentActivity.parse(signal(event: "PreToolUse", tool: "Read",
-                                                        target: "/Users/toi/dev/island/Sources/App.swift")))
+        let a = try #require(
+            AgentActivity.parse(
+                signal(
+                    event: "PreToolUse", tool: "Read",
+                    target: "/Users/toi/dev/island/Sources/App.swift")))
         #expect(a.phase == .working)
         #expect(a.text == "Lit App.swift")
         #expect(a.project == "island")
@@ -44,7 +50,8 @@ struct AgentActivityTests {
     }
 
     @Test func notificationUsesItsMessage() throws {
-        let a = try #require(AgentActivity.parse(signal(event: "Notification", message: "Claude a besoin de ta permission")))
+        let a = try #require(
+            AgentActivity.parse(signal(event: "Notification", message: "Claude a besoin de ta permission")))
         #expect(a.phase == .waiting)
         #expect(a.text == "Claude a besoin de ta permission")
         let b = try #require(AgentActivity.parse(signal(event: "Notification")))

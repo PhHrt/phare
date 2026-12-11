@@ -45,7 +45,8 @@ final class NowPlayingProvider {
 
     private static var helperDir: URL? {
         if let dir = Bundle.main.resourceURL?.appendingPathComponent("nowplaying"),
-           FileManager.default.fileExists(atPath: dir.appendingPathComponent("mr_helper.dylib").path) {
+            FileManager.default.fileExists(atPath: dir.appendingPathComponent("mr_helper.dylib").path)
+        {
             return dir
         }
         return nil

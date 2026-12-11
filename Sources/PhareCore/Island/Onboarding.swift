@@ -5,7 +5,8 @@ import Foundation
 public enum Onboarding {
     /// Fonctions proposées au premier lancement (chacune correspond à un ou plusieurs réglages de l'app).
     public enum Feature: String, CaseIterable, Identifiable, Sendable {
-        case music, agenda, reminders, shelf, levels, claude, clipboard, quickAdd, weather, portal, prompter, callControls
+        case music, agenda, reminders, shelf, levels, claude, clipboard, quickAdd, weather, portal, prompter,
+            callControls
 
         public var id: String { rawValue }
 
@@ -62,9 +63,20 @@ public enum Onboarding {
 
         public var reason: String {
             switch self {
-            case .calendar: String(localized: "Pour ta prochaine réunion, le compte à rebours et le bouton « Rejoindre ». Ton agenda reste sur le Mac.")
-            case .reminders: String(localized: "Pour tes rappels du jour et l'ajout rapide dans l'Inbox. Tes rappels restent sur le Mac.")
-            case .accessibility: String(localized: "Pour remplacer la barre de volume et de luminosité de macOS par celle de Phare. Coche Phare dans la liste qui s'ouvre.")
+            case .calendar:
+                String(
+                    localized:
+                        "Pour ta prochaine réunion, le compte à rebours et le bouton « Rejoindre ». Ton agenda reste sur le Mac."
+                )
+            case .reminders:
+                String(
+                    localized:
+                        "Pour tes rappels du jour et l'ajout rapide dans l'Inbox. Tes rappels restent sur le Mac.")
+            case .accessibility:
+                String(
+                    localized:
+                        "Pour remplacer la barre de volume et de luminosité de macOS par celle de Phare. Coche Phare dans la liste qui s'ouvre."
+                )
             case .focus: String(localized: "Pour afficher une petite lune quand un mode Concentration est actif.")
             }
         }

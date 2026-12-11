@@ -10,7 +10,7 @@ let package = Package(
     ],
     dependencies: [
         // Mises à jour automatiques (DMG publiés sur GitHub), version épinglée.
-        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1")
     ],
     targets: [
         // Logique pure, sans UI ni API système : testée par `swift test`.
@@ -25,8 +25,10 @@ let package = Package(
         ),
         .executableTarget(
             name: "Phare",
-            dependencies: ["PhareCore", "PortalKit",
-                           .product(name: "Sparkle", package: "Sparkle", condition: .when(platforms: [.macOS]))],
+            dependencies: [
+                "PhareCore", "PortalKit",
+                .product(name: "Sparkle", package: "Sparkle", condition: .when(platforms: [.macOS])),
+            ],
             path: "Sources/Phare",
             // Sparkle.framework est rangé dans Phare.app/Contents/Frameworks.
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]

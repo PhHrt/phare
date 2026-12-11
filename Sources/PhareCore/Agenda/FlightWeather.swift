@@ -30,8 +30,10 @@ public enum FlightWeather {
         public var patterns: [String]
         public var minima: Minima
 
-        public init(aerodrome: String = "", metarStations: [String] = [], tafStation: String = "", runways: [Double] = [],
-                    calendars: [String] = [], patterns: [String] = [], minima: Minima = Minima()) {
+        public init(
+            aerodrome: String = "", metarStations: [String] = [], tafStation: String = "", runways: [Double] = [],
+            calendars: [String] = [], patterns: [String] = [], minima: Minima = Minima()
+        ) {
             self.aerodrome = aerodrome
             self.metarStations = metarStations
             self.tafStation = tafStation
@@ -53,7 +55,8 @@ public enum FlightWeather {
     /// Lit la section `aviation` du profil Portal (~/.portal/profil.json). nil si elle manque.
     public static func config(fromPortalProfile data: Data) -> Config? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let a = root["aviation"] as? [String: Any] else { return nil }
+            let a = root["aviation"] as? [String: Any]
+        else { return nil }
         var minima = Minima()
         if let m = a["minima"] as? [String: Any] {
             if let v = m["vent_max_kt"] as? Double { minima.maxWind = v }
@@ -63,18 +66,21 @@ public enum FlightWeather {
             if let v = m["plafond_min_ft"] as? Int { minima.minCeilingFt = v }
             if let v = m["phenomenes_interdits"] as? [String] { minima.forbidden = v }
         }
-        return Config(aerodrome: a["aerodrome"] as? String ?? "",
-                      metarStations: a["terrains_metar"] as? [String] ?? [],
-                      tafStation: a["terrain_taf"] as? String ?? "",
-                      runways: (a["pistes"] as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.doubleValue },
-                      calendars: a["calendriers_vols"] as? [String] ?? [],
-                      patterns: generalPatterns + (a["motifs_vol"] as? [String] ?? []),
-                      minima: minima)
+        return Config(
+            aerodrome: a["aerodrome"] as? String ?? "",
+            metarStations: a["terrains_metar"] as? [String] ?? [],
+            tafStation: a["terrain_taf"] as? String ?? "",
+            runways: (a["pistes"] as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.doubleValue },
+            calendars: a["calendriers_vols"] as? [String] ?? [],
+            patterns: generalPatterns + (a["motifs_vol"] as? [String] ?? []),
+            minima: minima)
     }
 
     /// Un événement est un vol s'il est dans un calendrier de vols et que son titre, lieu ou notes contient un motif.
     public static func isFlight(calendar: String, texts: [String?], config: Config) -> Bool {
-        guard config.calendars.contains(where: { $0.caseInsensitiveCompare(calendar) == .orderedSame }) else { return false }
+        guard config.calendars.contains(where: { $0.caseInsensitiveCompare(calendar) == .orderedSame }) else {
+            return false
+        }
         let text = texts.compactMap { $0 }.joined(separator: "\n")
         return config.patterns.contains { p in
             text.range(of: p, options: [.regularExpression, .caseInsensitive]) != nil
@@ -122,8 +128,10 @@ public enum FlightWeather {
         public var wxString: String?
         public var vertVis: Int?
 
-        public init(wdir: Value? = nil, wspd: Double? = nil, wgst: Double? = nil, visib: Value? = nil,
-                    clouds: [Cloud]? = nil, wxString: String? = nil, vertVis: Int? = nil) {
+        public init(
+            wdir: Value? = nil, wspd: Double? = nil, wgst: Double? = nil, visib: Value? = nil,
+            clouds: [Cloud]? = nil, wxString: String? = nil, vertVis: Int? = nil
+        ) {
             self.wdir = wdir
             self.wspd = wspd
             self.wgst = wgst
@@ -167,7 +175,9 @@ public enum FlightWeather {
 
         enum CodingKeys: String, CodingKey { case timeFrom, timeTo, fcstChange, probability }
 
-        public init(timeFrom: Double, timeTo: Double, fcstChange: String? = nil, probability: Int? = nil, conditions: Conditions) {
+        public init(
+            timeFrom: Double, timeTo: Double, fcstChange: String? = nil, probability: Int? = nil, conditions: Conditions
+        ) {
             self.timeFrom = timeFrom
             self.timeTo = timeTo
             self.fcstChange = fcstChange
@@ -245,9 +255,15 @@ public enum FlightWeather {
         let cross = crosswind(direction: c.wdir, speed: max(wspd, wgst), runways: config.runways)
         if cross > m.maxCrosswind { out.append(String(localized: "travers \(Int(cross)) kt > \(Int(m.maxCrosswind))")) }
         if let vis = visibilityKm(c), vis < m.minVisibilityKm {
-            out.append(String(localized: "visibilité \(vis.formatted(.number.precision(.fractionLength(0...1)))) km < \(Int(m.minVisibilityKm))"))
+            out.append(
+                String(
+                    localized:
+                        "visibilité \(vis.formatted(.number.precision(.fractionLength(0...1)))) km < \(Int(m.minVisibilityKm))"
+                ))
         }
-        if let ceil = ceiling(c), ceil < m.minCeilingFt { out.append(String(localized: "plafond \(ceil) ft < \(m.minCeilingFt)")) }
+        if let ceil = ceiling(c), ceil < m.minCeilingFt {
+            out.append(String(localized: "plafond \(ceil) ft < \(m.minCeilingFt)"))
+        }
         let wx = c.wxString ?? ""
         let cb = (c.clouds ?? []).contains { $0.type == "CB" } || (raw ?? "").contains("CB")
         for p in m.forbidden where wx.contains(p) || (p == "CB" && cb) {
@@ -275,7 +291,9 @@ public enum FlightWeather {
     /// TEMPO et PROB ne sont que des variations possibles. Renvoie la raison si non.
     public static func coverage(_ taf: Taf?, from t1: Double, to t2: Double) -> String? {
         guard let taf else { return String(localized: "pas de TAF") }
-        guard let from = taf.validTimeFrom, let to = taf.validTimeTo else { return String(localized: "TAF sans période de validité") }
+        guard let from = taf.validTimeFrom, let to = taf.validTimeTo else {
+            return String(localized: "TAF sans période de validité")
+        }
         guard from <= t1 else { return String(localized: "le TAF ne couvre pas le début du vol") }
         guard t1 < to else { return String(localized: "prévision pas encore publiée pour ce vol") }
         guard to >= t2 else { return String(localized: "prévision pas encore publiée pour toute la durée du vol") }
@@ -283,7 +301,9 @@ public enum FlightWeather {
             .filter { ["BASE", "FM", "BECMG"].contains($0.kind) && $0.timeFrom < t2 && $0.timeTo > t1 }
             .filter { $0.kind != "BECMG" || complete($0) }
             .sorted { $0.timeFrom < $1.timeFrom }
-        if bases.contains(where: { !complete($0) }) { return String(localized: "prévision incomplète (vent ou visibilité absents)") }
+        if bases.contains(where: { !complete($0) }) {
+            return String(localized: "prévision incomplète (vent ou visibilité absents)")
+        }
         var cursor = t1
         for p in bases {
             if p.timeFrom > cursor { break }
@@ -346,10 +366,15 @@ public enum FlightWeather {
             var seen: [String] = []
             for p in sorted {
                 for i in p.issues where !seen.contains(i) {
-                    seen.append(["TEMPO", "PROB"].contains(where: p.kind.hasPrefix) ? "\(i) (\(p.kind == "TEMPO" ? String(localized: "temporaire") : String(localized: "possible")))" : i)
+                    seen.append(
+                        ["TEMPO", "PROB"].contains(where: p.kind.hasPrefix)
+                            ? "\(i) (\(p.kind == "TEMPO" ? String(localized: "temporaire") : String(localized: "possible")))"
+                            : i)
                 }
             }
-            return seen.isEmpty ? String(localized: "vent, visibilité et plafond dans tes minima") : seen.prefix(3).joined(separator: " · ")
+            return seen.isEmpty
+                ? String(localized: "vent, visibilité et plafond dans tes minima")
+                : seen.prefix(3).joined(separator: " · ")
         }
 
         private func rank(_ kind: String) -> Int { ["BASE", "FM", "BECMG"].contains(kind) ? 0 : 1 }
@@ -362,9 +387,12 @@ public enum FlightWeather {
             .filter { $0.timeFrom < t2 && $0.timeTo > t1 }
             .compactMap { p in
                 let found = issues(p.conditions, config: config)
-                return found.isEmpty ? nil : PeriodIssue(kind: p.kind, probability: p.probability,
-                                                          from: Date(timeIntervalSince1970: p.timeFrom),
-                                                          to: Date(timeIntervalSince1970: p.timeTo), issues: found)
+                return found.isEmpty
+                    ? nil
+                    : PeriodIssue(
+                        kind: p.kind, probability: p.probability,
+                        from: Date(timeIntervalSince1970: p.timeFrom),
+                        to: Date(timeIntervalSince1970: p.timeTo), issues: found)
             }
         let reason = coverage(taf, from: t1, to: t2)
         let verdict: Verdict
@@ -377,13 +405,19 @@ public enum FlightWeather {
         } else {
             verdict = .good
         }
-        let latest = Dictionary(grouping: metars, by: \.icaoId).compactMap { $0.value.max { ($0.obsTime ?? 0) < ($1.obsTime ?? 0) } }
+        let latest = Dictionary(grouping: metars, by: \.icaoId).compactMap {
+            $0.value.max { ($0.obsTime ?? 0) < ($1.obsTime ?? 0) }
+        }
         let order = config.metarStations
-        let metarLines = latest
+        let metarLines =
+            latest
             .sorted { (order.firstIndex(of: $0.icaoId) ?? 99) < (order.firstIndex(of: $1.icaoId) ?? 99) }
-            .map { (station: $0.icaoId, raw: $0.rawOb ?? "", issues: issues($0.conditions, raw: $0.rawOb, config: config)) }
-        return Briefing(verdict: verdict, reason: verdict == .unknown ? reason : nil, periods: periods,
-                        metars: metarLines, rawTAF: taf?.rawTAF)
+            .map {
+                (station: $0.icaoId, raw: $0.rawOb ?? "", issues: issues($0.conditions, raw: $0.rawOb, config: config))
+            }
+        return Briefing(
+            verdict: verdict, reason: verdict == .unknown ? reason : nil, periods: periods,
+            metars: metarLines, rawTAF: taf?.rawTAF)
     }
 
     /// Le prochain vol à montrer : en cours ou qui commence dans les 48 heures.
@@ -393,12 +427,15 @@ public enum FlightWeather {
 
     /// Avis d'un vol trop lointain pour avoir une prévision (le TAF couvre environ 30 heures) : rien n'est lu sur le réseau.
     public static var notYetForecast: Briefing {
-        Briefing(verdict: .unknown, reason: String(localized: "prévision publiée environ 30 h avant le vol"),
-                 periods: [], metars: [], rawTAF: nil)
+        Briefing(
+            verdict: .unknown, reason: String(localized: "prévision publiée environ 30 h avant le vol"),
+            periods: [], metars: [], rawTAF: nil)
     }
 
     /// « aujourd'hui 14:00 », « demain 11:00 », « jeu. 11:00 », « en cours ».
-    public static func whenLabel(start: Date, end: Date, now: Date, calendar: Calendar = .current, locale: Locale = .current) -> String {
+    public static func whenLabel(
+        start: Date, end: Date, now: Date, calendar: Calendar = .current, locale: Locale = .current
+    ) -> String {
         if start <= now, end > now { return String(localized: "en cours") }
         let f = DateFormatter()
         f.locale = locale
@@ -407,13 +444,16 @@ public enum FlightWeather {
         f.dateFormat = "HH:mm"
         let time = f.string(from: start)
         if calendar.isDate(start, inSameDayAs: now) { return String(localized: "aujourd'hui \(time)") }
-        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(start, inSameDayAs: tomorrow) {
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
+            calendar.isDate(start, inSameDayAs: tomorrow)
+        {
             return String(localized: "demain \(time)")
         }
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
         // Au-delà d'une semaine, le jour seul est ambigu : on ajoute la date (« sam. 13 déc. »).
         let farAway = start.timeIntervalSince(now) > 6 * 24 * 3600
-        let day = start.formatted(farAway ? style.weekday(.abbreviated).day().month(.abbreviated) : style.weekday(.abbreviated))
+        let day = start.formatted(
+            farAway ? style.weekday(.abbreviated).day().month(.abbreviated) : style.weekday(.abbreviated))
         return "\(day) \(time)"
     }
 }
@@ -428,7 +468,10 @@ public struct FlightBriefing: Equatable, Sendable {
     public var briefing: FlightWeather.Briefing?
     public var fetchedAt: Date?
 
-    public init(title: String, start: Date, end: Date, aerodrome: String, briefing: FlightWeather.Briefing? = nil, fetchedAt: Date? = nil) {
+    public init(
+        title: String, start: Date, end: Date, aerodrome: String, briefing: FlightWeather.Briefing? = nil,
+        fetchedAt: Date? = nil
+    ) {
         self.title = title
         self.start = start
         self.end = end

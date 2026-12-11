@@ -4,7 +4,10 @@ import SwiftUI
 
 extension IslandModel {
     var nowPlaying: NowPlaying? {
-        get { if let layoutDemo { return layoutDemo.nowPlaying }; return realNowPlaying }
+        get {
+            if let layoutDemo { return layoutDemo.nowPlaying }
+            return realNowPlaying
+        }
         set { realNowPlaying = newValue }
     }
 

@@ -71,15 +71,18 @@ enum Artwork {
     /// Couleur moyenne de la pochette, éclaircie si elle est trop sombre pour ressortir sur le noir.
     static func accent(of image: NSImage) -> Color {
         guard let tiff = image.tiffRepresentation, let ci = CIImage(data: tiff) else { return .white }
-        let filter = CIFilter(name: "CIAreaAverage",
-                              parameters: [kCIInputImageKey: ci, kCIInputExtentKey: CIVector(cgRect: ci.extent)])
+        let filter = CIFilter(
+            name: "CIAreaAverage",
+            parameters: [kCIInputImageKey: ci, kCIInputExtentKey: CIVector(cgRect: ci.extent)])
         guard let output = filter?.outputImage else { return .white }
         var px = [UInt8](repeating: 0, count: 4)
         CIContext(options: [.workingColorSpace: NSNull()])
-            .render(output, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
-                    format: .RGBA8, colorSpace: nil)
-        var color = NSColor(red: CGFloat(px[0]) / 255, green: CGFloat(px[1]) / 255,
-                            blue: CGFloat(px[2]) / 255, alpha: 1)
+            .render(
+                output, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+                format: .RGBA8, colorSpace: nil)
+        var color = NSColor(
+            red: CGFloat(px[0]) / 255, green: CGFloat(px[1]) / 255,
+            blue: CGFloat(px[2]) / 255, alpha: 1)
         if let hsb = color.usingColorSpace(.deviceRGB) {
             let b = max(hsb.brightnessComponent, 0.75)
             let s = min(hsb.saturationComponent * 1.2, 1)

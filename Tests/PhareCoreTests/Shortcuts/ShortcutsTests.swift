@@ -1,4 +1,5 @@
 import Testing
+
 @testable import PhareCore
 
 @Suite("Raccourcis Apple")

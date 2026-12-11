@@ -18,8 +18,10 @@ public enum KeepAwake {
     /// Durées proposées pour l'éveil à la main (nil : jusqu'à ce qu'on l'arrête).
     public static let durations: [TimeInterval?] = [nil, 3600, 2 * 3600, 4 * 3600]
 
-    public static func level(manualOn: Bool, manualUntil: Date?, autoForAgents: Bool,
-                             sessions: [AgentSession], now: Date) -> Level {
+    public static func level(
+        manualOn: Bool, manualUntil: Date?, autoForAgents: Bool,
+        sessions: [AgentSession], now: Date
+    ) -> Level {
         if manualOn, manualUntil.map({ $0 > now }) ?? true { return .display }
         if autoForAgents, agentWorking(sessions, now: now) { return .system }
         return .off
@@ -27,7 +29,9 @@ public enum KeepAwake {
 
     /// Une session Claude Code travaille (ou vient de travailler) : dernier signal « au travail » récent.
     public static func agentWorking(_ sessions: [AgentSession], now: Date) -> Bool {
-        sessions.contains { $0.activity.phase == .working && now.timeIntervalSince($0.activity.receivedAt) < agentGrace }
+        sessions.contains {
+            $0.activity.phase == .working && now.timeIntervalSince($0.activity.receivedAt) < agentGrace
+        }
     }
 
     /// « 1 h 20 », « 12 min », pour le temps restant d'un éveil à la main.

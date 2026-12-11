@@ -18,7 +18,8 @@ final class GlobalHotKey {
         Self.installHandler()
         Self.handlers[id] = action
         let hotKeyID = EventHotKeyID(signature: OSType(0x49534C44) /* ISLD */, id: id)
-        let status = RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), hotKeyID, GetApplicationEventTarget(), 0, &ref)
+        let status = RegisterEventHotKey(
+            UInt32(keyCode), UInt32(modifiers), hotKeyID, GetApplicationEventTarget(), 0, &ref)
         guard status == noErr else {
             DebugLog.write("raccourci clavier \(id) : déjà pris (\(status))")
             Self.handlers[id] = nil
@@ -36,13 +37,16 @@ final class GlobalHotKey {
         guard !installed else { return }
         installed = true
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
-            var hotKeyID = EventHotKeyID()
-            GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
-                              MemoryLayout<EventHotKeyID>.size, nil, &hotKeyID)
-            let id = hotKeyID.id
-            DispatchQueue.main.async { MainActor.assumeIsolated { GlobalHotKey.handlers[id]?() } }
-            return noErr
-        }, 1, &spec, nil, nil)
+        InstallEventHandler(
+            GetApplicationEventTarget(),
+            { _, event, _ in
+                var hotKeyID = EventHotKeyID()
+                GetEventParameter(
+                    event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+                    MemoryLayout<EventHotKeyID>.size, nil, &hotKeyID)
+                let id = hotKeyID.id
+                DispatchQueue.main.async { MainActor.assumeIsolated { GlobalHotKey.handlers[id]?() } }
+                return noErr
+            }, 1, &spec, nil, nil)
     }
 }

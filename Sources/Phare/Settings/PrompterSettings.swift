@@ -26,8 +26,12 @@ struct PrompterSettings: View {
                     Spacer()
                     let words = PrompterScript.wordCount(text)
                     if words > 0 {
-                        Text(String(localized: "\(words) mots, environ \(PrompterScript.readingMinutes(text)) min à voix haute"))
-                            .font(.caption).foregroundStyle(.secondary)
+                        Text(
+                            String(
+                                localized:
+                                    "\(words) mots, environ \(PrompterScript.readingMinutes(text)) min à voix haute")
+                        )
+                        .font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 if let openError {
@@ -42,12 +46,14 @@ struct PrompterSettings: View {
                 LabeledContent("Taille du texte") {
                     Slider(value: $fontSize, in: 16...34, step: 2) { EmptyView() }
                         .frame(width: 200)
-                    Text(String(localized: "\(Int(fontSize)) pt")).monospacedDigit().frame(width: 44, alignment: .trailing)
+                    Text(String(localized: "\(Int(fontSize)) pt")).monospacedDigit().frame(
+                        width: 44, alignment: .trailing)
                 }
                 LabeledContent("Vitesse de départ") {
                     Slider(value: $speed, in: PrompterClock.speedRange, step: PrompterClock.speedStep) { EmptyView() }
                         .frame(width: 200)
-                    Text("\(Int(speed / PrompterClock.speedStep))").monospacedDigit().frame(width: 44, alignment: .trailing)
+                    Text("\(Int(speed / PrompterClock.speedStep))").monospacedDigit().frame(
+                        width: 44, alignment: .trailing)
                 }
                 Toggle("Bouton prompteur dans l'île ouverte", isOn: $showButton)
                 Button(model.prompterOn ? "Fermer le prompteur" : "Démarrer le prompteur") {
@@ -56,8 +62,10 @@ struct PrompterSettings: View {
                 .disabled(PrompterScript.clean(text).isEmpty && !model.prompterOn)
             }
             Section {
-                Text("Le texte défile sous l'encoche, juste sous la caméra : tu lis en gardant le regard vers l'objectif. Il démarre après 2 secondes. Clic sur l'île : pause ou reprise. Molette ou trackpad : avancer ou reculer. Tortue et lièvre : vitesse. L'île reste ouverte jusqu'à ce que tu fermes le prompteur (croix, ou menu Phare).")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Le texte défile sous l'encoche, juste sous la caméra : tu lis en gardant le regard vers l'objectif. Il démarre après 2 secondes. Clic sur l'île : pause ou reprise. Molette ou trackpad : avancer ou reculer. Tortue et lièvre : vitesse. L'île reste ouverte jusqu'à ce que tu fermes le prompteur (croix, ou menu Phare)."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

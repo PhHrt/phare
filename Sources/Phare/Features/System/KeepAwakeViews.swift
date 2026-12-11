@@ -32,12 +32,18 @@ struct KeepAwakeButton: View {
     private var help: String {
         if model.keepAwakeManual {
             if let until = model.keepAwakeUntil {
-                return String(localized: "Mac et écran gardés éveillés encore \(KeepAwake.remainingLabel(until: until, now: Date())) · clic pour arrêter")
+                return String(
+                    localized:
+                        "Mac et écran gardés éveillés encore \(KeepAwake.remainingLabel(until: until, now: Date())) · clic pour arrêter"
+                )
             }
             return String(localized: "Mac et écran gardés éveillés · clic pour arrêter, clic droit pour une durée")
         }
         if model.keepAwakeLevel == .system {
-            return String(localized: "Une session Claude Code travaille : le Mac ne se met pas en veille · clic pour garder aussi l'écran allumé")
+            return String(
+                localized:
+                    "Une session Claude Code travaille : le Mac ne se met pas en veille · clic pour garder aussi l'écran allumé"
+            )
         }
         return String(localized: "Garder le Mac éveillé · clic droit pour une durée")
     }

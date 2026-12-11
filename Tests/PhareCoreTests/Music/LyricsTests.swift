@@ -1,17 +1,18 @@
 import Foundation
 import Testing
+
 @testable import PhareCore
 
 @Suite("Paroles LRC")
 struct LyricsTests {
     @Test func parsesBasicLines() {
         let lrc = """
-        [ar:Artiste]
-        [ti:Titre]
-        [00:12.00]Première ligne
-        [00:15.50]Deuxième ligne
-        [01:02.345]Troisième
-        """
+            [ar:Artiste]
+            [ti:Titre]
+            [00:12.00]Première ligne
+            [00:15.50]Deuxième ligne
+            [01:02.345]Troisième
+            """
         let l = LRCParser.parse(lrc)
         #expect(l.isSynced)
         #expect(l.lines.map(\.text) == ["Première ligne", "Deuxième ligne", "Troisième"])
@@ -61,10 +62,10 @@ struct LyricsTests {
 
     @Test func decodesLRCLibAndPrefersSynced() throws {
         let json = """
-        [{"id":1,"trackName":"T","artistName":"A","duration":200,"instrumental":false,"plainLyrics":"x","syncedLyrics":null},
-         {"id":2,"trackName":"T","artistName":"A","duration":201,"instrumental":false,"plainLyrics":"x","syncedLyrics":"[00:01.00]x"},
-         {"id":3,"trackName":"T","artistName":"A","duration":260,"instrumental":false,"plainLyrics":"x","syncedLyrics":"[00:01.00]x"}]
-        """
+            [{"id":1,"trackName":"T","artistName":"A","duration":200,"instrumental":false,"plainLyrics":"x","syncedLyrics":null},
+             {"id":2,"trackName":"T","artistName":"A","duration":201,"instrumental":false,"plainLyrics":"x","syncedLyrics":"[00:01.00]x"},
+             {"id":3,"trackName":"T","artistName":"A","duration":260,"instrumental":false,"plainLyrics":"x","syncedLyrics":"[00:01.00]x"}]
+            """
         let records = try JSONDecoder().decode([LRCLibRecord].self, from: Data(json.utf8))
         #expect(LRCLibRecord.bestMatch(records, duration: 200)?.id == 2)
         #expect(LRCLibRecord.bestMatch(records, duration: 500) == nil)
@@ -110,7 +111,7 @@ struct TimedWordsTests {
         let w = l.timedWords(inLine: 0, trackDuration: 60)
         #expect(w.count == 2)
         #expect(w[0].start == 10)
-        #expect(abs(w[0].end - 11) < 1e-9)   // 3 s * 2/6
+        #expect(abs(w[0].end - 11) < 1e-9)  // 3 s * 2/6
         #expect(abs(w[1].end - 13) < 1e-9)
     }
 

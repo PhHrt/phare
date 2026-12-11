@@ -43,7 +43,9 @@ final class CallDevicesProvider {
 
     private func poll() {
         guard Prefs.callControls else {
-            if model.callDevices != CallDevices() { model.callDevices = CallDevices(micMuted: model.callDevices.micMuted) }
+            if model.callDevices != CallDevices() {
+                model.callDevices = CallDevices(micMuted: model.callDevices.micMuted)
+            }
             return
         }
         var state = model.callDevices
@@ -135,7 +137,8 @@ final class CallDevicesProvider {
     /// Éléments qui portent le volume d'entrée : le canal principal, sinon les canaux 1 et 2.
     private func volumeElements(_ device: AudioDeviceID) -> [AudioObjectPropertyElement] {
         [kAudioObjectPropertyElementMain, 1, 2].filter { element in
-            var addr = Self.address(kAudioDevicePropertyVolumeScalar, scope: kAudioDevicePropertyScopeInput, element: element)
+            var addr = Self.address(
+                kAudioDevicePropertyVolumeScalar, scope: kAudioDevicePropertyScopeInput, element: element)
             var settable: DarwinBoolean = false
             return AudioObjectHasProperty(device, &addr)
                 && AudioObjectIsPropertySettable(device, &addr, &settable) == noErr && settable.boolValue
@@ -144,7 +147,8 @@ final class CallDevicesProvider {
 
     private func inputVolume(_ device: AudioDeviceID) -> Float? {
         guard let element = volumeElements(device).first else { return nil }
-        var addr = Self.address(kAudioDevicePropertyVolumeScalar, scope: kAudioDevicePropertyScopeInput, element: element)
+        var addr = Self.address(
+            kAudioDevicePropertyVolumeScalar, scope: kAudioDevicePropertyScopeInput, element: element)
         var volume: Float32 = 0
         var size = UInt32(MemoryLayout<Float32>.size)
         guard AudioObjectGetPropertyData(device, &addr, 0, nil, &size, &volume) == noErr else { return nil }
@@ -156,9 +160,12 @@ final class CallDevicesProvider {
         guard !elements.isEmpty else { return false }
         var ok = true
         for element in elements {
-            var addr = Self.address(kAudioDevicePropertyVolumeScalar, scope: kAudioDevicePropertyScopeInput, element: element)
+            var addr = Self.address(
+                kAudioDevicePropertyVolumeScalar, scope: kAudioDevicePropertyScopeInput, element: element)
             var value = Float32(volume)
-            ok = AudioObjectSetPropertyData(device, &addr, 0, nil, UInt32(MemoryLayout<Float32>.size), &value) == noErr && ok
+            ok =
+                AudioObjectSetPropertyData(device, &addr, 0, nil, UInt32(MemoryLayout<Float32>.size), &value) == noErr
+                && ok
         }
         return ok
     }
@@ -181,9 +188,11 @@ final class CallDevicesProvider {
         return ids.first { Self.uid(of: $0) == uid }
     }
 
-    private static func address(_ selector: AudioObjectPropertySelector,
-                                scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal,
-                                element: AudioObjectPropertyElement = kAudioObjectPropertyElementMain) -> AudioObjectPropertyAddress {
+    private static func address(
+        _ selector: AudioObjectPropertySelector,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal,
+        element: AudioObjectPropertyElement = kAudioObjectPropertyElementMain
+    ) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: element)
     }
 
@@ -191,9 +200,10 @@ final class CallDevicesProvider {
 
     /// Vrai si au moins une caméra tourne (CoreMediaIO), quelle que soit l'app.
     private static func anyCameraRunning() -> Bool {
-        var addr = CMIOObjectPropertyAddress(mSelector: CMIOObjectPropertySelector(kCMIOHardwarePropertyDevices),
-                                             mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeGlobal),
-                                             mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementMain))
+        var addr = CMIOObjectPropertyAddress(
+            mSelector: CMIOObjectPropertySelector(kCMIOHardwarePropertyDevices),
+            mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeGlobal),
+            mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementMain))
         let system = CMIOObjectID(kCMIOObjectSystemObject)
         var size: UInt32 = 0
         guard CMIOObjectGetPropertyDataSize(system, &addr, 0, nil, &size) == noErr, size > 0 else { return false }
@@ -201,13 +211,18 @@ final class CallDevicesProvider {
         var used: UInt32 = 0
         guard CMIOObjectGetPropertyData(system, &addr, 0, nil, size, &used, &ids) == noErr else { return false }
         for id in ids {
-            var running = CMIOObjectPropertyAddress(mSelector: CMIOObjectPropertySelector(kCMIODevicePropertyDeviceIsRunningSomewhere),
-                                                    mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeGlobal),
-                                                    mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementMain))
+            var running = CMIOObjectPropertyAddress(
+                mSelector: CMIOObjectPropertySelector(kCMIODevicePropertyDeviceIsRunningSomewhere),
+                mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeGlobal),
+                mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementMain))
             var value: UInt32 = 0
             var got: UInt32 = 0
-            if CMIOObjectGetPropertyData(id, &running, 0, nil, UInt32(MemoryLayout<UInt32>.size), &got, &value) == noErr,
-               value != 0 { return true }
+            if CMIOObjectGetPropertyData(id, &running, 0, nil, UInt32(MemoryLayout<UInt32>.size), &got, &value)
+                == noErr,
+                value != 0
+            {
+                return true
+            }
         }
         return false
     }

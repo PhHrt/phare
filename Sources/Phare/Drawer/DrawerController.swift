@@ -45,7 +45,8 @@ final class DrawerController {
         islandModel.openLibraryDrawer = { [weak self] in self?.showLibrary() }
         followSearch()
         // La fenêtre perd le clavier d'elle-même (autre app au premier plan) : la recherche est finie.
-        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main)
+        { [weak self] _ in
             MainActor.assumeIsolated { self?.model.searching = false }
         }
     }
@@ -54,7 +55,9 @@ final class DrawerController {
 
     /// Suit `model.searching` : la fenêtre prend le clavier tant que la recherche sert, le rend ensuite.
     private func followSearch() {
-        let searching = withObservationTracking { model.searching } onChange: { [weak self] in
+        let searching = withObservationTracking {
+            model.searching
+        } onChange: { [weak self] in
             DispatchQueue.main.async { self?.followSearch() }
         }
         if searching {
@@ -228,9 +231,10 @@ final class DrawerController {
 
     /// Hauteur du verre pour la page affichée, avec les données d'aujourd'hui (même calcul que la vue).
     private func currentGlassHeight() -> CGFloat {
-        let pages = DrawerCards.pages(island: islandModel, now: Date(),
-                                      availableHeight: max(0, model.fullFrame.height - DrawerView.chrome),
-                                      libraryContent: model.libraryContentHeight)
+        let pages = DrawerCards.pages(
+            island: islandModel, now: Date(),
+            availableHeight: max(0, model.fullFrame.height - DrawerView.chrome),
+            libraryContent: model.libraryContentHeight)
         let current = DrawerPageView.currentIndex(in: pages, section: model.page, subpage: model.subpage)
         return DrawerCards.glassHeight(pages: pages, current: current)
     }
@@ -263,12 +267,14 @@ final class DrawerController {
     /// L'app au premier plan montre-t-elle une fenêtre qui couvre tout cet écran ? Lu une fois, au moment d'ouvrir.
     static func fullScreenAppActive(on screen: NSScreen) -> Bool {
         guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
-              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-                as? [[String: Any]] else { return false }
+            let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]]
+        else { return false }
         let size = screen.frame.size
         return windows.contains { w in
             guard (w[kCGWindowOwnerPID as String] as? pid_t) == pid, (w[kCGWindowLayer as String] as? Int) == 0,
-                  let b = w[kCGWindowBounds as String] as? [String: CGFloat] else { return false }
+                let b = w[kCGWindowBounds as String] as? [String: CGFloat]
+            else { return false }
             return abs((b["Width"] ?? 0) - size.width) < 1 && abs((b["Height"] ?? 0) - size.height) < 1
         }
     }

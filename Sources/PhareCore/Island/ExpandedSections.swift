@@ -7,7 +7,9 @@ public enum ExpandedSection: String, CaseIterable, Sendable, Identifiable {
     public var id: String { rawValue }
 
     /// Ordre par défaut, celui d'avant le réglage.
-    public static let defaultOrder: [ExpandedSection] = [.music, .agenda, .flight, .reminders, .shelf, .portal, .agents, .claudeUsage, .shortcuts, .systemStats]
+    public static let defaultOrder: [ExpandedSection] = [
+        .music, .agenda, .flight, .reminders, .shelf, .portal, .agents, .claudeUsage, .shortcuts, .systemStats,
+    ]
 
     /// Lit l'ordre enregistré (« agenda,music,… »). Ignore les noms inconnus et les doublons,
     /// et ajoute à la fin les blocs absents (par exemple un bloc ajouté dans une version plus récente).
@@ -27,7 +29,9 @@ public enum ExpandedSection: String, CaseIterable, Sendable, Identifiable {
     }
 
     /// Déplace un bloc d'un cran vers le haut (-1) ou vers le bas (+1) ; sans effet aux extrémités.
-    public static func moving(_ section: ExpandedSection, by offset: Int, in order: [ExpandedSection]) -> [ExpandedSection] {
+    public static func moving(_ section: ExpandedSection, by offset: Int, in order: [ExpandedSection])
+        -> [ExpandedSection]
+    {
         guard let i = order.firstIndex(of: section) else { return order }
         let j = i + offset
         guard order.indices.contains(j) else { return order }

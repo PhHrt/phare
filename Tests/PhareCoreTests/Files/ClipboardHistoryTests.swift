@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import PhareCore
 
 @Suite("Historique du presse-papiers")
@@ -27,7 +28,9 @@ struct ClipboardHistoryTests {
         #expect(h.items.first?.searchText == "élément 29")
         h.add(text(String(repeating: "a", count: ClipboardHistory.maxTextLength + 50)))
         #expect(h.items.first?.searchText.count == ClipboardHistory.maxTextLength)
-        h.add(ClipboardHistory.Item(content: .image(Data(count: ClipboardHistory.maxImageBytes + 1), width: 1, height: 1), copiedAt: now))
+        h.add(
+            ClipboardHistory.Item(
+                content: .image(Data(count: ClipboardHistory.maxImageBytes + 1), width: 1, height: 1), copiedAt: now))
         #expect(h.items.first?.searchText.hasPrefix("a") == true)
     }
 
@@ -41,8 +44,11 @@ struct ClipboardHistoryTests {
     }
 
     @Test func passwordsAreNeverKept() {
-        #expect(ClipboardHistory.shouldIgnore(types: ["public.utf8-plain-text", "org.nspasteboard.ConcealedType"], sourceBundleID: nil))
-        #expect(ClipboardHistory.shouldIgnore(types: ["public.utf8-plain-text"], sourceBundleID: "com.1password.1password"))
+        #expect(
+            ClipboardHistory.shouldIgnore(
+                types: ["public.utf8-plain-text", "org.nspasteboard.ConcealedType"], sourceBundleID: nil))
+        #expect(
+            ClipboardHistory.shouldIgnore(types: ["public.utf8-plain-text"], sourceBundleID: "com.1password.1password"))
         #expect(!ClipboardHistory.shouldIgnore(types: ["public.utf8-plain-text"], sourceBundleID: "com.apple.Safari"))
     }
 

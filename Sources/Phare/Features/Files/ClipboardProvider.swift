@@ -44,10 +44,14 @@ final class ClipboardProvider {
     }
 
     private static func read(_ pb: NSPasteboard) -> ClipboardHistory.Item.Content? {
-        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
+        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+            !urls.isEmpty
+        {
             return .files(urls.map(\.path))
         }
-        if let png = pb.data(forType: .png) ?? pb.data(forType: .tiff).flatMap(pngData), let rep = NSBitmapImageRep(data: png) {
+        if let png = pb.data(forType: .png) ?? pb.data(forType: .tiff).flatMap(pngData),
+            let rep = NSBitmapImageRep(data: png)
+        {
             return .image(png, width: rep.pixelsWide, height: rep.pixelsHigh)
         }
         if let text = pb.string(forType: .string) { return .text(text) }
@@ -73,10 +77,13 @@ final class ClipboardProvider {
 
     private static func thumbnail(_ data: Data) -> NSImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                  kCGImageSourceCreateThumbnailFromImageAlways: true,
-                  kCGImageSourceThumbnailMaxPixelSize: 64,
-              ] as CFDictionary) else { return nil }
+            let cg = CGImageSourceCreateThumbnailAtIndex(
+                source, 0,
+                [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceThumbnailMaxPixelSize: 64,
+                ] as CFDictionary)
+        else { return nil }
         return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
     }
 
@@ -113,7 +120,8 @@ final class ClipboardProvider {
         case .files(let paths):
             PortalService.shared.sendToPhone(paths.map { URL(fileURLWithPath: $0) })
         case .image(let data, _, _):
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent(String(localized: "Image copiée \(Int(Date().timeIntervalSince1970)).png"))
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+                String(localized: "Image copiée \(Int(Date().timeIntervalSince1970)).png"))
             if (try? data.write(to: url)) != nil { PortalService.shared.sendToPhone([url]) }
             try? FileManager.default.removeItem(at: url)
         }

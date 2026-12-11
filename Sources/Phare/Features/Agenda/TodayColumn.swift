@@ -26,9 +26,15 @@ struct TodayColumn: View {
                 if column.shows(.flight), Prefs.flightWeather, let flight = model.flight {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 5) {
-                            Image(systemName: "airplane").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                            Text(String(localized: "Vol \(FlightWeather.whenLabel(start: flight.start, end: flight.end, now: ctx.date))"))
-                                .font(.system(size: 12.5, weight: .medium)).lineLimit(1)
+                            Image(systemName: "airplane").font(.system(size: 11, weight: .semibold)).foregroundStyle(
+                                .secondary)
+                            Text(
+                                String(
+                                    localized:
+                                        "Vol \(FlightWeather.whenLabel(start: flight.start, end: flight.end, now: ctx.date))"
+                                )
+                            )
+                            .font(.system(size: 12.5, weight: .medium)).lineLimit(1)
                         }
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
                             Circle().fill(FlightWeatherRow.tint(flight.briefing?.verdict)).frame(width: 6, height: 6)

@@ -23,8 +23,11 @@ final class AppUpdater: NSObject, SPUStandardUserDriverDelegate, SPUUpdaterDeleg
             DebugLog.write("mises à jour : pas de clé publique, Sparkle reste éteint")
             return
         }
-        controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: self)
-        DebugLog.write("mises à jour : Sparkle démarré (\(Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String ?? "?"))")
+        controller = SPUStandardUpdaterController(
+            startingUpdater: true, updaterDelegate: self, userDriverDelegate: self)
+        DebugLog.write(
+            "mises à jour : Sparkle démarré (\(Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String ?? "?"))"
+        )
     }
 
     /// « Rechercher les mises à jour… » : fenêtre de Sparkle, au premier plan.
@@ -75,13 +78,17 @@ final class AppUpdater: NSObject, SPUStandardUserDriverDelegate, SPUUpdaterDeleg
 
     nonisolated var supportsGentleScheduledUpdateReminders: Bool { true }
 
-    nonisolated func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem,
-                                                                         andInImmediateFocus immediateFocus: Bool) -> Bool {
+    nonisolated func standardUserDriverShouldHandleShowingScheduledUpdate(
+        _ update: SUAppcastItem,
+        andInImmediateFocus immediateFocus: Bool
+    ) -> Bool {
         immediateFocus
     }
 
-    nonisolated func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem,
-                                                               state: SPUUserUpdateState) {
+    nonisolated func standardUserDriverWillHandleShowingUpdate(
+        _ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem,
+        state: SPUUserUpdateState
+    ) {
         guard !handleShowingUpdate else { return }
         let version = update.displayVersionString
         DispatchQueue.main.async {

@@ -19,7 +19,9 @@ struct PortalReceivedTile: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.name).font(.system(size: 12, weight: .semibold)).lineLimit(2)
                 if let url = item.url {
-                    Button { NSWorkspace.shared.activateFileViewerSelecting([url]) } label: {
+                    Button {
+                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                    } label: {
                         Text("Finder").foregroundStyle(.primary)
                     }
                     .buttonStyle(.glass)

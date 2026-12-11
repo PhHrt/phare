@@ -1,16 +1,20 @@
 import Foundation
 import Testing
+
 @testable import PhareCore
 
 @Suite("Permissions des agents IA")
 struct AgentPermissionTests {
     private func request(_ id: String, at: Double) -> PermissionRequest {
-        PermissionRequest(id: id, tool: "Bash", target: "rm -rf build", project: "island",
-                          createdAt: Date(timeIntervalSince1970: at))
+        PermissionRequest(
+            id: id, tool: "Bash", target: "rm -rf build", project: "island",
+            createdAt: Date(timeIntervalSince1970: at))
     }
 
     @Test func parsesRequestFromScriptJSON() throws {
-        let data = Data(#"{"id":"42-1-7","tool":"Write","target":"/Users/x/dev/island/a.md","cwd":"/Users/x/dev/island","at":1700000000}"#.utf8)
+        let data = Data(
+            #"{"id":"42-1-7","tool":"Write","target":"/Users/x/dev/island/a.md","cwd":"/Users/x/dev/island","at":1700000000}"#
+                .utf8)
         let r = try #require(PermissionRequest.parse(data))
         #expect(r.id == "42-1-7")
         #expect(r.summary == "Écrit a.md")
@@ -19,24 +23,29 @@ struct AgentPermissionTests {
     }
 
     @Test func geminiNoticeAndCodexRequest() throws {
-        let notice = try #require(PermissionRequest.parse(try JSONSerialization.data(withJSONObject: [
-            "id": "n1", "agent": "gemini", "session": "g1", "notice": true, "tool": "run_shell_command",
-            "target": "rm -rf build", "cwd": "/Users/p/site", "at": 1_800_000_000, "timeout": 120,
-        ])))
+        let notice = try #require(
+            PermissionRequest.parse(
+                try JSONSerialization.data(withJSONObject: [
+                    "id": "n1", "agent": "gemini", "session": "g1", "notice": true, "tool": "run_shell_command",
+                    "target": "rm -rf build", "cwd": "/Users/p/site", "at": 1_800_000_000, "timeout": 120,
+                ])))
         #expect(notice.isNotice)
         #expect(notice.agent == .gemini)
         #expect(notice.session == "g1")
         #expect(notice.summary == "Lance rm -rf build")
         #expect(notice.timeout == 120)
         // Alerte sans outil reconnu : le message de Gemini.
-        let plain = PermissionRequest(id: "n2", agent: .gemini, isNotice: true, tool: "", target: "Autoriser l'outil ?",
-                                      project: nil, createdAt: Date())
+        let plain = PermissionRequest(
+            id: "n2", agent: .gemini, isNotice: true, tool: "", target: "Autoriser l'outil ?",
+            project: nil, createdAt: Date())
         #expect(plain.summary == "Autoriser l'outil ?")
         #expect(plain.timeout == PermissionRequest.noticeTimeout)
 
-        let codex = try #require(PermissionRequest.parse(try JSONSerialization.data(withJSONObject: [
-            "id": "c1", "agent": "codex", "tool": "Bash", "target": "git push", "at": 1_800_000_000,
-        ])))
+        let codex = try #require(
+            PermissionRequest.parse(
+                try JSONSerialization.data(withJSONObject: [
+                    "id": "c1", "agent": "codex", "tool": "Bash", "target": "git push", "at": 1_800_000_000,
+                ])))
         #expect(codex.agent == .codex)
         #expect(!codex.isNotice)
         #expect(codex.timeout == PermissionRequest.timeout)
@@ -70,11 +79,12 @@ struct AgentPermissionTests {
     }
 
     @Test func parsesQuestionsWithTheirOwnTimeout() throws {
-        let data = Data(#"""
-        {"id":"q1","tool":"AskUserQuestion","cwd":"/Users/x/dev/island","at":1000,"timeout":60,
-         "questions":[{"question":"Quel format ?","header":"Format","multiSelect":false,
-                       "options":[{"label":"Résumé","description":"Court"},{"label":"Détaillé"},{"description":"sans libellé"}]}]}
-        """#.utf8)
+        let data = Data(
+            #"""
+            {"id":"q1","tool":"AskUserQuestion","cwd":"/Users/x/dev/island","at":1000,"timeout":60,
+             "questions":[{"question":"Quel format ?","header":"Format","multiSelect":false,
+                           "options":[{"label":"Résumé","description":"Court"},{"label":"Détaillé"},{"description":"sans libellé"}]}]}
+            """#.utf8)
         let r = try #require(PermissionRequest.parse(data))
         #expect(r.isQuestion)
         #expect(r.timeout == 60)
@@ -92,9 +102,12 @@ struct AgentPermissionTests {
         #expect(!r.isQuestion)
         #expect(r.plan == "# Plan\n1. Faire")
         #expect(r.timeout == PermissionRequest.planTimeout)
-        let approve = try #require(try JSONSerialization.jsonObject(with: PermissionRequest.planApprovalData(id: "p1")) as? [String: String])
+        let approve = try #require(
+            try JSONSerialization.jsonObject(with: PermissionRequest.planApprovalData(id: "p1")) as? [String: String])
         #expect(approve == ["id": "p1", "decision": "approve"])
-        let revise = try #require(try JSONSerialization.jsonObject(with: PermissionRequest.planRevisionData(id: "p1", feedback: "Ajoute des tests")) as? [String: String])
+        let revise = try #require(
+            try JSONSerialization.jsonObject(
+                with: PermissionRequest.planRevisionData(id: "p1", feedback: "Ajoute des tests")) as? [String: String])
         #expect(revise["decision"] == "revise")
         #expect(revise["feedback"] == "Ajoute des tests")
     }
@@ -106,8 +119,10 @@ struct AgentPermissionTests {
     }
 
     @Test func multiSelectJoinsLabelsInOptionOrder() {
-        let q = AgentQuestion(question: "Quelles parties ?", options: [.init(label: "Intro"), .init(label: "Plan"), .init(label: "Conclusion")],
-                              multiSelect: true)
+        let q = AgentQuestion(
+            question: "Quelles parties ?",
+            options: [.init(label: "Intro"), .init(label: "Plan"), .init(label: "Conclusion")],
+            multiSelect: true)
         #expect(q.answer(selecting: ["Conclusion", "Intro"]) == "Intro, Conclusion")
         #expect(q.answer(selecting: ["Plan"]) == "Plan")
     }
@@ -117,7 +132,8 @@ struct AgentPermissionTests {
         let json = try #require(try JSONSerialization.jsonObject(with: answers) as? [String: Any])
         #expect(json["decision"] as? String == "answer")
         #expect(json["answers"] as? [String: String] == ["Quel format ?": "Résumé"])
-        let terminal = try #require(try JSONSerialization.jsonObject(with: PermissionRequest.terminalData(id: "q1")) as? [String: String])
+        let terminal = try #require(
+            try JSONSerialization.jsonObject(with: PermissionRequest.terminalData(id: "q1")) as? [String: String])
         #expect(terminal == ["id": "q1", "decision": "terminal"])
     }
 }

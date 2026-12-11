@@ -19,17 +19,22 @@ enum DrawerCards {
 
     /// Toutes les pages réelles. Sections, dans l'ordre : l'aperçu, les agents (liste complète et quota : si
     /// l'aperçu montre déjà toutes les sessions, seul le quota reste), la bibliothèque.
-    static func pages(island: IslandModel, now: Date, availableHeight: CGFloat, libraryContent: CGFloat) -> [DrawerPageContent] {
+    static func pages(island: IslandModel, now: Date, availableHeight: CGFloat, libraryContent: CGFloat)
+        -> [DrawerPageContent]
+    {
         let (overviewCards, allShown) = overview(island, now: now, availableHeight: availableHeight)
         let sections = [
             Section(page: .overview, cards: overviewCards),
-            Section(page: .agents, cards: agents(island, now: now, availableHeight: availableHeight, listShownInOverview: allShown)),
+            Section(
+                page: .agents,
+                cards: agents(island, now: now, availableHeight: availableHeight, listShownInOverview: allShown)),
             Section(page: .library, cards: library()),
         ].filter { !$0.cards.isEmpty }
         let groups = DrawerPages.merge(
             sections: sections.map {
-                DrawerSection(page: $0.page, height: $0.height,
-                              minHeight: $0.page == .library ? DrawerPages.libraryMinimum : $0.height)
+                DrawerSection(
+                    page: $0.page, height: $0.height,
+                    minHeight: $0.page == .library ? DrawerPages.libraryMinimum : $0.height)
             },
             available: availableHeight)
         var result: [DrawerPageContent] = []
@@ -42,7 +47,9 @@ enum DrawerCards {
             var cards: [DrawerCard] = []
             for (m, section) in members.enumerated() {
                 for card in section.cards {
-                    let height = section.page == .library ? DrawerPages.libraryHeight(content: libraryContent, room: room) : card.spec.height
+                    let height =
+                        section.page == .library
+                        ? DrawerPages.libraryHeight(content: libraryContent, room: room) : card.spec.height
                     cards.append(card.with(id: m * 100 + card.id, height: height))
                 }
             }
@@ -67,18 +74,21 @@ enum DrawerCards {
         }
 
         add(.small, small) {
-            StatCard(label: "Processeur", value: percent(stats?.cpu), detail: nil,
-                     ring: stats.map { ($0.cpu, SystemStatsRow.tint($0.cpu)) })
+            StatCard(
+                label: "Processeur", value: percent(stats?.cpu), detail: nil,
+                ring: stats.map { ($0.cpu, SystemStatsRow.tint($0.cpu)) })
         }
         add(.small, small) {
-            StatCard(label: "Mémoire", value: percent(stats?.memory), detail: stats.map { pressureLabel($0.pressure) },
-                     ring: stats.map { ($0.memory, SystemStatsRow.tint($0.pressure)) })
+            StatCard(
+                label: "Mémoire", value: percent(stats?.memory), detail: stats.map { pressureLabel($0.pressure) },
+                ring: stats.map { ($0.memory, SystemStatsRow.tint($0.pressure)) })
         }
         add(.small, small) { batteryCard(island.battery) }
         add(.small, small) { networkCard(stats?.network) }
 
-        let items = DrawerTimeline.items(events: island.todayEvents, flight: island.flight,
-                                         tasks: island.agendaTasks, now: now)
+        let items = DrawerTimeline.items(
+            events: island.todayEvents, flight: island.flight,
+            tasks: island.agendaTasks, now: now)
         add(.wide, DrawerSizing.timelineCard(rows: items.count)) { TodayCard(items: items, now: now) }
 
         let (shown, hidden, height) = fitAgents(island.allAgentSessions, maxHeight: availableHeight)
@@ -102,20 +112,24 @@ enum DrawerCards {
         guard let b = battery else {
             return StatCard(label: "Batterie", value: "–", detail: String(localized: "Pas de batterie"))
         }
-        let detail = b.isCharging ? String(localized: "en charge")
+        let detail =
+            b.isCharging
+            ? String(localized: "en charge")
             : b.pluggedIn ? String(localized: "sur secteur") : String(localized: "sur batterie")
         let tint: Color? = b.pluggedIn ? nil : b.percent <= 10 ? .red : b.percent <= 20 ? .orange : nil
-        return StatCard(label: "Batterie", value: String(localized: "\(b.percent) %"), detail: detail,
-                        valueTint: tint, detailTint: b.isCharging ? .green : nil)
+        return StatCard(
+            label: "Batterie", value: String(localized: "\(b.percent) %"), detail: detail,
+            valueTint: tint, detailTint: b.isCharging ? .green : nil)
     }
 
     private static func networkCard(_ quality: NetworkQuality?) -> some View {
         guard let q = quality else { return StatCard(label: "Réseau", value: "–", detail: nil) }
         // Le mot dit déjà « Filaire » ou « Hors ligne » : le Wi-Fi n'est nommé que pour un signal sans fil.
         let wireless = q != .wired && q != .offline
-        return StatCard(label: "Réseau", value: q.label, detail: wireless ? String(localized: "Wi-Fi") : nil,
-                        valueTint: q == .offline ? .red : q == .poor ? .orange : nil,
-                        symbol: networkSymbol(q))
+        return StatCard(
+            label: "Réseau", value: q.label, detail: wireless ? String(localized: "Wi-Fi") : nil,
+            valueTint: q == .offline ? .red : q == .poor ? .orange : nil,
+            symbol: networkSymbol(q))
     }
 
     private static func networkSymbol(_ q: NetworkQuality) -> (name: String, variable: Double?) {
@@ -133,24 +147,35 @@ enum DrawerCards {
         let counts = sessions.map(\.subagents.count)
         let n = DrawerSizing.sessionsFitting(subagentCounts: counts, maxHeight: maxHeight)
         let hidden = sessions.count - n
-        return (Array(sessions.prefix(n)), hidden, DrawerSizing.agentsCard(subagentCounts: Array(counts.prefix(n)), hidden: hidden))
+        return (
+            Array(sessions.prefix(n)), hidden,
+            DrawerSizing.agentsCard(subagentCounts: Array(counts.prefix(n)), hidden: hidden)
+        )
     }
 
     /// La liste des sessions, sauf si l'aperçu la montre déjà en entier (la même carte deux fois n'apporte rien) ;
     /// puis le quota.
-    private static func agents(_ island: IslandModel, now: Date, availableHeight: CGFloat,
-                               listShownInOverview: Bool) -> [DrawerCard] {
+    private static func agents(
+        _ island: IslandModel, now: Date, availableHeight: CGFloat,
+        listShownInOverview: Bool
+    ) -> [DrawerCard] {
         var list: [DrawerCard] = []
         if !listShownInOverview {
             let (shown, hidden, height) = fitAgents(island.allAgentSessions, maxHeight: availableHeight)
-            list.append(DrawerCard(spec: .init(id: 0, size: .wide, height: height)) { AgentsCard(sessions: shown, hidden: hidden) })
+            list.append(
+                DrawerCard(spec: .init(id: 0, size: .wide, height: height)) {
+                    AgentsCard(sessions: shown, hidden: hidden)
+                })
         }
         if let usage = island.claudeUsage {
-            let windows = [("5 h", usage.fiveHour), ("7 j", usage.sevenDay)].compactMap { name, w in w.map { (name, $0) } }
+            let windows = [("5 h", usage.fiveHour), ("7 j", usage.sevenDay)].compactMap { name, w in
+                w.map { (name, $0) }
+            }
             if !windows.isEmpty {
-                list.append(DrawerCard(spec: .init(id: 1, size: .wide, height: DrawerSizing.quotaCard(bars: windows.count))) {
-                    QuotaCard(windows: windows, now: now)
-                })
+                list.append(
+                    DrawerCard(spec: .init(id: 1, size: .wide, height: DrawerSizing.quotaCard(bars: windows.count))) {
+                        QuotaCard(windows: windows, now: now)
+                    })
             }
         }
         return list
@@ -195,8 +220,9 @@ private struct StatCard: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if let ring { RingGauge(value: ring.value, tint: ring.tint).frame(width: 20, height: 20).padding(11) }
-            else if let symbol {
+            if let ring {
+                RingGauge(value: ring.value, tint: ring.tint).frame(width: 20, height: 20).padding(11)
+            } else if let symbol {
                 Image(systemName: symbol.name, variableValue: symbol.variable)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.secondary)
@@ -269,9 +295,13 @@ private struct AgentsCard: View {
             } else {
                 VStack(alignment: .leading, spacing: DrawerSizing.sessionSpacing) {
                     ForEach(sessions) { session in
-                        Button { island.jumpToSession(session) } label: { block(session) }
-                            .buttonStyle(.plain)
-                            .help(AgentActivityRow.help(for: session))
+                        Button {
+                            island.jumpToSession(session)
+                        } label: {
+                            block(session)
+                        }
+                        .buttonStyle(.plain)
+                        .help(AgentActivityRow.help(for: session))
                     }
                     if hidden > 0 {
                         Text(String(localized: "+ \(hidden) autres"))

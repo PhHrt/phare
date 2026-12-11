@@ -29,8 +29,9 @@ public enum DrawerGeometry {
     /// (`visibleFrame` exclut déjà les deux).
     public static func frame(visibleFrame: CGRect, side: DrawerSide) -> CGRect {
         let x = side == .right ? visibleFrame.maxX - inset - width : visibleFrame.minX + inset
-        return CGRect(x: x, y: visibleFrame.minY + inset, width: width,
-                      height: max(0, visibleFrame.height - 2 * inset))
+        return CGRect(
+            x: x, y: visibleFrame.minY + inset, width: width,
+            height: max(0, visibleFrame.height - 2 * inset))
     }
 
     /// Cadre d'un tiroir de `height` pt de haut, centré à la hauteur `centerY` et gardé dans le cadre maximal
@@ -78,10 +79,11 @@ public struct EdgeDwell: Equatable, Sendable {
 
     public static func inZone(pointer: CGPoint, screen: CGRect, side: DrawerSide) -> Bool {
         guard !screen.isEmpty else { return false }
-        let nearEdge: Bool = switch side {
-        case .right: pointer.x >= screen.maxX - edgeDistance && pointer.x <= screen.maxX + 1
-        case .left: pointer.x <= screen.minX + edgeDistance && pointer.x >= screen.minX - 1
-        }
+        let nearEdge: Bool =
+            switch side {
+            case .right: pointer.x >= screen.maxX - edgeDistance && pointer.x <= screen.maxX + 1
+            case .left: pointer.x <= screen.minX + edgeDistance && pointer.x >= screen.minX - 1
+            }
         guard nearEdge else { return false }
         return abs(pointer.y - screen.midY) <= bandHeight / 2 && pointer.y <= screen.maxY - topExclusion
     }
@@ -131,10 +133,18 @@ public enum DrawerLayout {
         for card in cards {
             switch card.size {
             case .wide:
-                if let p = pending { rows.append(DrawerRow(cards: [p])); pending = nil }
+                if let p = pending {
+                    rows.append(DrawerRow(cards: [p]))
+                    pending = nil
+                }
                 rows.append(DrawerRow(cards: [card]))
             case .small:
-                if let p = pending { rows.append(DrawerRow(cards: [p, card])); pending = nil } else { pending = card }
+                if let p = pending {
+                    rows.append(DrawerRow(cards: [p, card]))
+                    pending = nil
+                } else {
+                    pending = card
+                }
             }
         }
         if let p = pending { rows.append(DrawerRow(cards: [p])) }

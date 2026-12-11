@@ -11,20 +11,28 @@ struct CallButtons: View {
 
     var body: some View {
         let state = model.callDevices
-        Button { model.toggleMicMute() } label: {
+        Button {
+            model.toggleMicMute()
+        } label: {
             Image(systemName: state.micMuted ? "mic.slash.fill" : "mic.fill")
                 .foregroundStyle(state.micMuted ? .red : (state.micInUse ? .orange : .secondary))
                 .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(.plain)
-        .help(state.micMuted ? "Micro coupé : clic pour le rallumer"
-              : (state.micInUse ? "Micro utilisé par une app : clic pour le couper" : "Couper le micro"))
-        Button { model.cameraPreviewOn.toggle() } label: {
+        .help(
+            state.micMuted
+                ? "Micro coupé : clic pour le rallumer"
+                : (state.micInUse ? "Micro utilisé par une app : clic pour le couper" : "Couper le micro"))
+        Button {
+            model.cameraPreviewOn.toggle()
+        } label: {
             Image(systemName: model.cameraPreviewOn ? "video.fill" : "video")
                 .foregroundStyle(state.cameraInUseByOthers ? .green : (model.cameraPreviewOn ? .primary : .secondary))
         }
         .buttonStyle(.plain)
-        .help(state.cameraInUseByOthers ? "Caméra utilisée par une app" : (model.cameraPreviewOn ? "Fermer l'aperçu" : "Aperçu de la caméra"))
+        .help(
+            state.cameraInUseByOthers
+                ? "Caméra utilisée par une app" : (model.cameraPreviewOn ? "Fermer l'aperçu" : "Aperçu de la caméra"))
     }
 }
 
@@ -95,7 +103,8 @@ struct CameraPreviewView: NSViewRepresentable {
             layer?.backgroundColor = NSColor.black.cgColor
             session.sessionPreset = .medium
             if let device = AVCaptureDevice.default(for: .video),
-               let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input) {
+                let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input)
+            {
                 session.addInput(input)
             }
             let preview = AVCaptureVideoPreviewLayer(session: session)

@@ -20,8 +20,9 @@ struct StatusDateWeather: View {
                         .symbolRenderingMode(colorScheme == .dark ? .multicolor : .hierarchical)
                     Text(String(localized: "\(Int(w.temperature.rounded()))°")).monospacedDigit()
                 }
-                .help("\(w.place) · \(w.label)" + (w.high.map { String(localized: " · max \(Int($0.rounded()))°") } ?? "")
-                      + (w.low.map { String(localized: " · min \(Int($0.rounded()))°") } ?? ""))
+                .help(
+                    "\(w.place) · \(w.label)" + (w.high.map { String(localized: " · max \(Int($0.rounded()))°") } ?? "")
+                        + (w.low.map { String(localized: " · min \(Int($0.rounded()))°") } ?? ""))
             }
         }
         .font(.system(size: 11, weight: .medium))
@@ -141,12 +142,16 @@ struct MoreMenu: View {
         if !isEmpty {
             Menu {
                 if Prefs.quickAdd {
-                    Button("Ajouter une tâche dans l'Inbox", systemImage: "plus.circle") { model.beginTextEntry(.inbox) }
-                        .keyboardShortcut("i", modifiers: [.command, .option])
+                    Button("Ajouter une tâche dans l'Inbox", systemImage: "plus.circle") {
+                        model.beginTextEntry(.inbox)
+                    }
+                    .keyboardShortcut("i", modifiers: [.command, .option])
                 }
                 if Prefs.clipboardHistory {
-                    Button("Historique du presse-papiers", systemImage: "doc.on.clipboard") { model.beginTextEntry(.clipboard) }
-                        .keyboardShortcut("v", modifiers: [.command, .option])
+                    Button("Historique du presse-papiers", systemImage: "doc.on.clipboard") {
+                        model.beginTextEntry(.clipboard)
+                    }
+                    .keyboardShortcut("v", modifiers: [.command, .option])
                 }
                 if Prefs.prompter {
                     Button("Prompteur", systemImage: "text.aligncenter") { model.startPrompter() }
@@ -170,4 +175,3 @@ struct MoreMenu: View {
         }
     }
 }
-

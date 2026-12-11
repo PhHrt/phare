@@ -1,24 +1,25 @@
 import Testing
+
 @testable import PhareCore
 
 @Suite("Plan de Claude Code")
 struct PlanMarkdownTests {
     let plan = """
-    # Ajouter la météo de vol
+        # Ajouter la météo de vol
 
-    Objectif : montrer le METAR le matin d'un vol.
+        Objectif : montrer le METAR le matin d'un vol.
 
-    ## Étapes
-    1. Lire les vols dans **Famille**
-    2. Appeler `aviationweather.gov`
-       - METAR et TAF
-    - Comparer aux minima
+        ## Étapes
+        1. Lire les vols dans **Famille**
+        2. Appeler `aviationweather.gov`
+           - METAR et TAF
+        - Comparer aux minima
 
-    ```swift
-    let x = 1
-    ```
-    ---
-    """
+        ```swift
+        let x = 1
+        ```
+        ---
+        """
 
     @Test func splitsIntoBlocks() {
         let b = PlanMarkdown.blocks(plan)

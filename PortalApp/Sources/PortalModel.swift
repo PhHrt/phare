@@ -50,7 +50,8 @@ final class PortalModel {
     private var debugEndpoint: NWEndpoint? {
         let d = UserDefaults.standard
         guard let host = d.string(forKey: "portalHost"), d.integer(forKey: "portalPort") > 0,
-              let port = NWEndpoint.Port(rawValue: UInt16(d.integer(forKey: "portalPort"))) else { return nil }
+            let port = NWEndpoint.Port(rawValue: UInt16(d.integer(forKey: "portalPort")))
+        else { return nil }
         return .hostPort(host: NWEndpoint.Host(host), port: port)
     }
 
@@ -98,13 +99,18 @@ final class PortalModel {
                     copied = true
                     receivedFromMac.insert(ReceivedItem(name: String(text.prefix(80)), file: nil, text: text), at: 0)
                 case .image(let data, _):
-                    if let image = UIImage(data: data) { UIPasteboard.general.image = image; copied = true }
+                    if let image = UIImage(data: data) {
+                        UIPasteboard.general.image = image
+                        copied = true
+                    }
                 }
             }
             receivedFromMac = Array(receivedFromMac.prefix(20))
             let files = items.filter { if case .file = $0 { true } else { false } }.count
-            fetchMessage = [files > 0 ? "\(files) fichier\(files > 1 ? "s" : "") reçu\(files > 1 ? "s" : "") du Mac" : nil,
-                            copied ? "texte copié" : nil].compactMap { $0 }.joined(separator: ", ")
+            fetchMessage = [
+                files > 0 ? "\(files) fichier\(files > 1 ? "s" : "") reçu\(files > 1 ? "s" : "") du Mac" : nil,
+                copied ? "texte copié" : nil,
+            ].compactMap { $0 }.joined(separator: ", ")
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } catch {
             client.close()
@@ -170,16 +176,19 @@ struct ReceivedItem: Identifiable, Equatable {
 
 /// Appairage stocké dans le trousseau de l'iPhone.
 enum PhoneKeychain {
-    private static let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
-                                              kSecAttrService as String: "dev.island.portal",
-                                              kSecAttrAccount as String: "pairing"]
+    private static let base: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: "dev.island.portal",
+        kSecAttrAccount as String: "pairing",
+    ]
 
     static func load() -> PortalPairing? {
         var q = base
         q[kSecReturnData as String] = true
         var out: CFTypeRef?
         guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data,
-              let s = String(data: data, encoding: .utf8), let url = URL(string: s) else { return nil }
+            let s = String(data: data, encoding: .utf8), let url = URL(string: s)
+        else { return nil }
         return PortalPairing(url: url)
     }
 

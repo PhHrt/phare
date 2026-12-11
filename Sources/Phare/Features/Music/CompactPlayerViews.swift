@@ -33,8 +33,11 @@ struct CompactLyricsLine: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .id(idx ?? -1)
-                .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
-                                        removal: .move(edge: .top).combined(with: .opacity)))
+                .transition(
+                    .asymmetric(
+                        insertion: .move(edge: .bottom).combined(with: .opacity),
+                        removal: .move(edge: .top).combined(with: .opacity))
+                )
                 .animation(.easeOut(duration: 0.25), value: idx)
                 .frame(maxWidth: .infinity)
         }

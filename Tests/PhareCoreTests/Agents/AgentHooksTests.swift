@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import PhareCore
 
 @Suite("Connecter les agents")
@@ -8,9 +9,13 @@ struct AgentHooksTests {
 
     /// Réglages d'un utilisateur : un hook à lui, un thème, des plugins.
     var userSettings: [String: Any] {
-        ["theme": "dark",
-         "enabledPlugins": ["a@b": true],
-         "hooks": ["PreToolUse": [["matcher": "Bash", "hooks": [["type": "command", "command": "~/mon-hook.sh"]]]]]]
+        [
+            "theme": "dark",
+            "enabledPlugins": ["a@b": true],
+            "hooks": [
+                "PreToolUse": [["matcher": "Bash", "hooks": [["type": "command", "command": "~/mon-hook.sh"]]]]
+            ],
+        ]
     }
 
     func commands(_ s: [String: Any], _ event: String) -> [String] {
@@ -45,9 +50,21 @@ struct AgentHooksTests {
     }
 
     @Test func oldIslandHooksAreReplaced() {
-        let old: [String: Any] = ["hooks": ["Stop": [["hooks": [["type": "command",
-            "command": "/Users/x/Developer/island/scripts/agent-hook.sh done"]]]]],
-            "statusLine": ["type": "command", "command": "/Users/x/Developer/island/scripts/agent-hook.sh statusline"]]
+        let old: [String: Any] = [
+            "hooks": [
+                "Stop": [
+                    [
+                        "hooks": [
+                            [
+                                "type": "command",
+                                "command": "/Users/x/Developer/island/scripts/agent-hook.sh done",
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            "statusLine": ["type": "command", "command": "/Users/x/Developer/island/scripts/agent-hook.sh statusline"],
+        ]
         let out = AgentHooks.connect(old, script: script)
         #expect(commands(out, "Stop") == ["\"\(script)\" done", "\"\(script)\" activity"])
         #expect((out["statusLine"] as? [String: Any])?["command"] as? String == "\"\(script)\" statusline")
@@ -73,15 +90,20 @@ struct AgentHooksTests {
     }
 
     @Test func geminiUsesItsEventNamesAndMilliseconds() throws {
-        let mine: [String: Any] = ["general": ["vimMode": true],
-                                   "hooks": ["BeforeTool": [["matcher": "write_file", "hooks": [["type": "command", "command": "~/garde.sh"]]]],
-                                             "disabled": ["autre"]]]
+        let mine: [String: Any] = [
+            "general": ["vimMode": true],
+            "hooks": [
+                "BeforeTool": [["matcher": "write_file", "hooks": [["type": "command", "command": "~/garde.sh"]]]],
+                "disabled": ["autre"],
+            ],
+        ]
         let out = AgentHooks.connect(mine, script: script, agent: .gemini)
         #expect(commands(out, "BeforeTool") == ["~/garde.sh", "\"\(script)\" activity gemini"])
         #expect(commands(out, "AfterAgent") == ["\"\(script)\" done gemini", "\"\(script)\" activity gemini"])
         #expect(commands(out, "Notification") == ["\"\(script)\" notice gemini", "\"\(script)\" activity gemini"])
         #expect(commands(out, "PreToolUse").isEmpty)
-        let hook = try #require(((out["hooks"] as? [String: Any])?["AfterTool"] as? [[String: Any]])?.first?["hooks"] as? [[String: Any]])
+        let hook = try #require(
+            ((out["hooks"] as? [String: Any])?["AfterTool"] as? [[String: Any]])?.first?["hooks"] as? [[String: Any]])
         #expect(hook.first?["timeout"] as? Int == 5000)
         #expect(hook.first?["name"] as? String == "phare-activity")
         #expect(((out["hooks"] as? [String: Any])?["disabled"] as? [String]) == ["autre"])

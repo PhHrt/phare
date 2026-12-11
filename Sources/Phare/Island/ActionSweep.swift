@@ -12,7 +12,10 @@ struct SweepOutline: Shape {
 
     var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, CGFloat> {
         get { AnimatablePair(shape.animatableData, head) }
-        set { shape.animatableData = newValue.first; head = newValue.second }
+        set {
+            shape.animatableData = newValue.first
+            head = newValue.second
+        }
     }
 
     func path(in rect: CGRect) -> Path {

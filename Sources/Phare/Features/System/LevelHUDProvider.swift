@@ -18,8 +18,11 @@ final class LevelHUDProvider {
     /// Fonction privée de macOS pour lire la luminosité (utilisée par les apps de ce genre) ; absente : pas d'affichage.
     private typealias GetBrightness = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
     private let getBrightness: GetBrightness? = {
-        guard let handle = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY),
-              let symbol = dlsym(handle, "DisplayServicesGetBrightness") else { return nil }
+        guard
+            let handle = dlopen(
+                "/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY),
+            let symbol = dlsym(handle, "DisplayServicesGetBrightness")
+        else { return nil }
         return unsafeBitCast(symbol, to: GetBrightness.self)
     }()
 
@@ -53,7 +56,9 @@ final class LevelHUDProvider {
         var addr = Self.address(kAudioHardwarePropertyDefaultOutputDevice)
         var id = AudioDeviceID(0)
         var size = UInt32(MemoryLayout<AudioDeviceID>.size)
-        guard AudioObjectGetPropertyData(system, &addr, 0, nil, &size, &id) == noErr, id != 0, id != outputDevice else { return }
+        guard AudioObjectGetPropertyData(system, &addr, 0, nil, &size, &id) == noErr, id != 0, id != outputDevice else {
+            return
+        }
         removeVolumeListeners()
         outputDevice = id
         volumeWatcher.reset()
@@ -84,16 +89,19 @@ final class LevelHUDProvider {
 
     private func readVolume() -> (level: Double, muted: Bool)? {
         guard outputDevice != 0 else { return nil }
-        var addr = Self.address(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioDevicePropertyScopeOutput)
+        var addr = Self.address(
+            kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioDevicePropertyScopeOutput)
         var volume: Float32 = 0
         var size = UInt32(MemoryLayout<Float32>.size)
         // Sortie sans volume réglable (HDMI, certains DAC) : rien à afficher.
         guard AudioObjectHasProperty(outputDevice, &addr),
-              AudioObjectGetPropertyData(outputDevice, &addr, 0, nil, &size, &volume) == noErr else { return nil }
+            AudioObjectGetPropertyData(outputDevice, &addr, 0, nil, &size, &volume) == noErr
+        else { return nil }
         var muteAddr = Self.address(kAudioDevicePropertyMute, scope: kAudioDevicePropertyScopeOutput)
         var mute: UInt32 = 0
         var muteSize = UInt32(MemoryLayout<UInt32>.size)
-        let muted = AudioObjectHasProperty(outputDevice, &muteAddr)
+        let muted =
+            AudioObjectHasProperty(outputDevice, &muteAddr)
             && AudioObjectGetPropertyData(outputDevice, &muteAddr, 0, nil, &muteSize, &mute) == noErr && mute != 0
         return (Double(volume), muted)
     }
@@ -104,7 +112,8 @@ final class LevelHUDProvider {
         // Barre désactivée : rien à lire.
         guard Prefs.levelHUD else { return }
         guard let level = readBrightness(), brightnessWatcher.update(level: level),
-              Date() >= model?.brightnessDrivenUntil ?? .distantPast else { return }
+            Date() >= model?.brightnessDrivenUntil ?? .distantPast
+        else { return }
         model?.showLevel(LevelHUD(kind: .brightness, level: level))
     }
 
@@ -123,8 +132,10 @@ final class LevelHUDProvider {
         return ids.prefix(Int(count)).first { CGDisplayIsBuiltin($0) != 0 }
     }
 
-    private static func address(_ selector: AudioObjectPropertySelector,
-                                scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
+    private static func address(
+        _ selector: AudioObjectPropertySelector,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+    ) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     }
 }

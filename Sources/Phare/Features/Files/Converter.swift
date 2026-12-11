@@ -1,7 +1,7 @@
-import AppKit
 import AVFoundation
-import PhareCore
+import AppKit
 import PDFKit
+import PhareCore
 import UniformTypeIdentifiers
 
 /// Conversions faites sur le Mac, avec ses propres outils. Chaque résultat est d'abord écrit dans un dossier
@@ -70,11 +70,13 @@ enum Converter {
             throw Failure(message: "Image illisible")
         }
         let out = dir.appendingPathComponent("out").appendingPathExtension(target.fileExtension)
-        guard let dest = CGImageDestinationCreateWithURL(out as CFURL, uti(target).identifier as CFString, 1, nil) else {
+        guard let dest = CGImageDestinationCreateWithURL(out as CFURL, uti(target).identifier as CFString, 1, nil)
+        else {
             throw Failure(message: "Format de sortie indisponible")
         }
         // Image et métadonnées (orientation, date, lieu) d'origine ; qualité élevée pour JPEG et HEIC.
-        CGImageDestinationAddImageFromSource(dest, src, 0, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+        CGImageDestinationAddImageFromSource(
+            dest, src, 0, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
         guard CGImageDestinationFinalize(dest) else { throw Failure(message: "Échec de l'écriture de l'image") }
         return out
     }
@@ -93,7 +95,8 @@ enum Converter {
     // MARK: PDF
 
     /// Une image par page, à 2× (144 points par pouce) ; « (page 2) » dans le nom s'il y a plusieurs pages.
-    private static func pdfToImages(_ source: URL, to target: Conversion.Target, in dir: URL) throws -> [(URL, String?)] {
+    private static func pdfToImages(_ source: URL, to target: Conversion.Target, in dir: URL) throws -> [(URL, String?)]
+    {
         guard let doc = PDFDocument(url: source), doc.pageCount > 0 else { throw Failure(message: "PDF illisible") }
         guard doc.pageCount <= 200 else { throw Failure(message: "PDF trop long (200 pages au plus)") }
         var outputs: [(URL, String?)] = []
@@ -104,7 +107,8 @@ enum Converter {
             let image = page.thumbnail(of: size, for: .mediaBox)
             guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { continue }
             let out = dir.appendingPathComponent("page-\(i + 1)").appendingPathExtension(target.fileExtension)
-            guard let dest = CGImageDestinationCreateWithURL(out as CFURL, uti(target).identifier as CFString, 1, nil) else { continue }
+            guard let dest = CGImageDestinationCreateWithURL(out as CFURL, uti(target).identifier as CFString, 1, nil)
+            else { continue }
             CGImageDestinationAddImage(dest, cg, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
             if CGImageDestinationFinalize(dest) { outputs.append((out, doc.pageCount > 1 ? "page \(i + 1)" : nil)) }
         }
@@ -157,7 +161,10 @@ enum Converter {
         let out = dir.appendingPathComponent("out.pdf")
         let info = NSPrintInfo()
         info.paperSize = NSSize(width: 595, height: 842)
-        info.topMargin = 56; info.bottomMargin = 56; info.leftMargin = 56; info.rightMargin = 56
+        info.topMargin = 56
+        info.bottomMargin = 56
+        info.leftMargin = 56
+        info.rightMargin = 56
         info.horizontalPagination = .fit
         info.verticalPagination = .automatic
         info.jobDisposition = .save
@@ -186,9 +193,15 @@ enum Converter {
         let type: AVFileType
         var presets: [String]
         switch target {
-        case .mp4: type = .mp4; presets = [AVAssetExportPresetPassthrough, AVAssetExportPresetHighestQuality]
-        case .mov: type = .mov; presets = [AVAssetExportPresetPassthrough, AVAssetExportPresetHighestQuality]
-        case .m4a: type = .m4a; presets = [AVAssetExportPresetAppleM4A]
+        case .mp4:
+            type = .mp4
+            presets = [AVAssetExportPresetPassthrough, AVAssetExportPresetHighestQuality]
+        case .mov:
+            type = .mov
+            presets = [AVAssetExportPresetPassthrough, AVAssetExportPresetHighestQuality]
+        case .m4a:
+            type = .m4a
+            presets = [AVAssetExportPresetAppleM4A]
         default: throw Failure(message: "Format non pris en charge")
         }
         // Le simple changement de conteneur (sans réencoder) est quasi instantané ; sinon on réencode.

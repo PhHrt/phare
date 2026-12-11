@@ -1,6 +1,6 @@
 import AppKit
-import PhareCore
 import Observation
+import PhareCore
 import SwiftUI
 
 /// Ce que l'île affiche : un seul état partagé, observé par les vues SwiftUI.
@@ -64,18 +64,27 @@ final class IslandModel {
 
     // Agenda et Rappels (EventKit) : réunion en cours ou suivante, rappels du jour.
     var agendaEvent: AgendaEvent? {
-        get { if let layoutDemo { return layoutDemo.agendaEvent }; return realAgendaEvent }
+        get {
+            if let layoutDemo { return layoutDemo.agendaEvent }
+            return realAgendaEvent
+        }
         set { realAgendaEvent = newValue }
     }
     var realAgendaEvent: AgendaEvent?
     /// Réunions à heure fixe du reste de la journée (celle en cours comprise), pour le tiroir.
     var todayEvents: [AgendaEvent] {
-        get { if let layoutDemo { return layoutDemo.todayEvents }; return realTodayEvents }
+        get {
+            if let layoutDemo { return layoutDemo.todayEvents }
+            return realTodayEvents
+        }
         set { realTodayEvents = newValue }
     }
     var realTodayEvents: [AgendaEvent] = []
     var agendaTasks: [AgendaTask] {
-        get { if let layoutDemo { return layoutDemo.agendaTasks }; return realAgendaTasks }
+        get {
+            if let layoutDemo { return layoutDemo.agendaTasks }
+            return realAgendaTasks
+        }
         set { realAgendaTasks = newValue }
     }
     var realAgendaTasks: [AgendaTask] = []
@@ -102,7 +111,10 @@ final class IslandModel {
 
     // Quota de l'abonnement Claude (5 heures, 7 jours), relayé par la ligne d'état de Claude Code.
     var claudeUsage: ClaudeUsage? {
-        get { if let layoutDemo { return layoutDemo.claudeUsage }; return realClaudeUsage }
+        get {
+            if let layoutDemo { return layoutDemo.claudeUsage }
+            return realClaudeUsage
+        }
         set { realClaudeUsage = newValue }
     }
     var realClaudeUsage: ClaudeUsage?
@@ -142,7 +154,10 @@ final class IslandModel {
 
     // Prochain vol de l'agenda et son avis météo (METAR/TAF contre les minima élève).
     var flight: FlightBriefing? {
-        get { if let layoutDemo { return layoutDemo.flight }; return realFlight }
+        get {
+            if let layoutDemo { return layoutDemo.flight }
+            return realFlight
+        }
         set { realFlight = newValue }
     }
     var realFlight: FlightBriefing?
@@ -296,7 +311,10 @@ final class IslandModel {
     }
 
     private func showNextToast() {
-        guard !toastQueue.isEmpty else { toast = nil; return }
+        guard !toastQueue.isEmpty else {
+            toast = nil
+            return
+        }
         toast = toastQueue.removeFirst()
         if case .agent(.attention)? = toast?.kind { actionSweep &+= 1 }
         if Prefs.haptics { Haptics.tap() }
@@ -369,7 +387,9 @@ struct NotchMetrics: Equatable {
     static func of(_ screen: NSScreen) -> NotchMetrics {
         let top = screen.safeAreaInsets.top
         // `defaults write io.github.phhrt.phare simulateNoNotch -bool YES` : teste le mode sans encoche sur un MacBook.
-        if top > 0, !UserDefaults.standard.bool(forKey: "simulateNoNotch"), let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea {
+        if top > 0, !UserDefaults.standard.bool(forKey: "simulateNoNotch"), let left = screen.auxiliaryTopLeftArea,
+            let right = screen.auxiliaryTopRightArea
+        {
             let width = screen.frame.width - left.width - right.width
             return NotchMetrics(width: width, height: top, hasNotch: true)
         }

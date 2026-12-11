@@ -21,14 +21,16 @@ final class AgentSignalCenter {
         let center = CFNotificationCenterGetDarwinNotifyCenter()
         let observer = Unmanaged.passUnretained(self).toOpaque()
         for name in AgentSignal.allNotificationNames {
-            CFNotificationCenterAddObserver(center, observer, agentSignalCallback,
-                                            name as CFString, nil, .deliverImmediately)
+            CFNotificationCenterAddObserver(
+                center, observer, agentSignalCallback,
+                name as CFString, nil, .deliverImmediately)
         }
     }
 
     func stop() {
-        CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(),
-                                                Unmanaged.passUnretained(self).toOpaque())
+        CFNotificationCenterRemoveEveryObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            Unmanaged.passUnretained(self).toOpaque())
         Self.current = nil
         isRunning = false
     }

@@ -1,6 +1,7 @@
+import AppKit
 import Foundation
-import PhareCore
 import Observation
+import PhareCore
 
 /// Profils d'égaliseur par app (clé = identifiant d'app normalisé), persistés dans UserDefaults.
 /// Partagé entre l'écran de réglages et le moteur audio.
@@ -20,7 +21,8 @@ final class EQStore {
 
     private init() {
         if let data = UserDefaults.standard.data(forKey: Self.key),
-           let decoded = try? JSONDecoder().decode([String: EQProfile].self, from: data) {
+            let decoded = try? JSONDecoder().decode([String: EQProfile].self, from: data)
+        {
             profiles = decoded
         }
     }
@@ -62,8 +64,6 @@ enum EQEngineStatus: Equatable {
         }
     }
 }
-
-import AppKit
 
 /// Petit pont vers NSWorkspace (évite d'importer AppKit partout dans le modèle).
 enum NSWorkspaceProxy {

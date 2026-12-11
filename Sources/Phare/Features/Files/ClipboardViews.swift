@@ -22,8 +22,14 @@ struct ClipboardPanel: View {
                     .focused($focused)
                     .onSubmit { pick(selection) }
                     .onExitCommand { model.endTextEntry() }
-                    .onKeyPress(.downArrow) { move(1); return .handled }
-                    .onKeyPress(.upArrow) { move(-1); return .handled }
+                    .onKeyPress(.downArrow) {
+                        move(1)
+                        return .handled
+                    }
+                    .onKeyPress(.upArrow) {
+                        move(-1)
+                        return .handled
+                    }
                     .onChange(of: query) { _, _ in selection = 0 }
                 if !model.clipboardItems.isEmpty {
                     Button("Tout effacer") { model.clearClipboardHistory() }
@@ -52,7 +58,9 @@ struct ClipboardPanel: View {
                         }
                     }
                     .onChange(of: selection) { _, i in
-                        if results.indices.contains(i) { withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo(results[i].id) } }
+                        if results.indices.contains(i) {
+                            withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo(results[i].id) }
+                        }
                     }
                 }
             }
@@ -88,17 +96,28 @@ struct ClipboardRow: View {
             icon.frame(width: 22, height: 22)
             VStack(alignment: .leading, spacing: 0) {
                 Text(item.preview).font(.system(size: 12.5, weight: .medium)).lineLimit(1).truncationMode(.tail)
-                Text([ClipboardHistory.ageLabel(item.copiedAt, now: Date()), item.source].compactMap { $0 }.joined(separator: " · "))
-                    .font(.system(size: 10.5)).foregroundStyle(.tertiary).lineLimit(1)
+                Text(
+                    [ClipboardHistory.ageLabel(item.copiedAt, now: Date()), item.source].compactMap { $0 }.joined(
+                        separator: " · ")
+                )
+                .font(.system(size: 10.5)).foregroundStyle(.tertiary).lineLimit(1)
             }
             Spacer(minLength: 6)
             if hovering || selected {
                 if Prefs.portal {
-                    Button { model.sendClipboardItemToPhone(item) } label: { Image(systemName: "iphone.and.arrow.forward") }
-                        .help("Envoyer à l'iPhone (Portal)")
+                    Button {
+                        model.sendClipboardItemToPhone(item)
+                    } label: {
+                        Image(systemName: "iphone.and.arrow.forward")
+                    }
+                    .help("Envoyer à l'iPhone (Portal)")
                 }
-                Button { model.removeClipboardItem(item) } label: { Image(systemName: "xmark") }
-                    .help("Retirer de l'historique")
+                Button {
+                    model.removeClipboardItem(item)
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .help("Retirer de l'historique")
             }
         }
         .buttonStyle(.plain)
@@ -106,7 +125,10 @@ struct ClipboardRow: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, 8)
         .frame(height: Layout.clipboardRow)
-        .background(.white.opacity(selected ? 0.14 : (hovering ? 0.08 : 0)), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(
+            .white.opacity(selected ? 0.14 : (hovering ? 0.08 : 0)),
+            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+        )
         .contentShape(Rectangle())
         .onTapGesture(perform: pick)
         .onHover { hovering = $0 }

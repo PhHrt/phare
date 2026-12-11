@@ -35,7 +35,8 @@ final class ClaudeUsageProvider {
         let read = (try? Data(contentsOf: ClaudeUsage.fileURL)).flatMap(ClaudeUsage.parse)
         let current = read?.current(at: Date())
         if alert, Prefs.claudeUsageAlerts,
-           let threshold = ClaudeUsage.crossedThreshold(from: last?.fiveHour, to: current?.fiveHour) {
+            let threshold = ClaudeUsage.crossedThreshold(from: last?.fiveHour, to: current?.fiveHour)
+        {
             DebugLog.write("quota Claude: seuil \(Int(threshold)) % franchi")
             model.post(Toast(kind: .claudeUsage(percent: Int(current?.fiveHour?.percent ?? threshold))))
         }

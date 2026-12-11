@@ -171,7 +171,9 @@ enum Prefs {
     static var lyricsInCompact: Bool { d.bool(forKey: Key.lyricsInCompact) }
     static var weather: Bool { d.bool(forKey: Key.weather) }
     static var weatherPlace: String { d.string(forKey: Key.weatherPlace) ?? "" }
-    static var weatherCoordinates: (Double, Double) { (d.double(forKey: Key.weatherLatitude), d.double(forKey: Key.weatherLongitude)) }
+    static var weatherCoordinates: (Double, Double) {
+        (d.double(forKey: Key.weatherLatitude), d.double(forKey: Key.weatherLongitude))
+    }
     static var audioDeviceToasts: Bool { d.bool(forKey: Key.audioDeviceToasts) }
     static var agentAlerts: Bool { d.bool(forKey: Key.agentAlerts) }
     static var agentSounds: Bool { d.bool(forKey: Key.agentSounds) }

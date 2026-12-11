@@ -111,8 +111,10 @@ public struct GeneralLayout: Codable, Equatable, Sendable {
     /// Pages dans l'ordre (les pages vides sont sautées), chacune avec ses colonnes dans l'ordre choisi.
     /// Avec `available` : quand des colonnes de la première page n'ont rien à montrer, celles de la page suivante
     /// remontent dans la place libre, dans leur ordre, tant qu'elles tiennent.
-    public func pages(where include: (Column) -> Bool = { _ in true }, available: Double? = nil,
-                      spacing: Double = IslandPages.columnSpacing) -> [[Column]] {
+    public func pages(
+        where include: (Column) -> Bool = { _ in true }, available: Double? = nil,
+        spacing: Double = IslandPages.columnSpacing
+    ) -> [[Column]] {
         let pageNumbers = Set(columns.map(\.page)).sorted()
         var pages = pageNumbers.map { n in columns.filter { $0.page == n && include($0) } }.filter { !$0.isEmpty }
         guard let available, pages.count >= 2 else { return pages }
@@ -159,8 +161,10 @@ public struct GeneralLayout: Codable, Equatable, Sendable {
     ///    (empilées ou à côté, selon ce que le rangement trouve de plus étroit).
     /// - Parameters:
     ///   - height: hauteur de chaque colonne (titre compris), en points.
-    public func slots(where include: (Column) -> Bool = { _ in true }, available: Double,
-                      spacing: Double = IslandPages.columnSpacing, height: (Column) -> Double) -> [[Slot]] {
+    public func slots(
+        where include: (Column) -> Bool = { _ in true }, available: Double,
+        spacing: Double = IslandPages.columnSpacing, height: (Column) -> Double
+    ) -> [[Slot]] {
         let pageNumbers = Set(columns.map(\.page)).sorted()
         var pages = pageNumbers.map { n in columns.filter { $0.page == n && include($0) } }.filter { !$0.isEmpty }
         guard !pages.isEmpty else { return [] }
@@ -193,7 +197,9 @@ public struct GeneralLayout: Codable, Equatable, Sendable {
 
     /// Range des colonnes en places : côte à côte, puis empile les deux plus légères tant que la pile reste
     /// assez basse. Jamais la musique dans une pile, jamais plus de deux colonnes par pile.
-    static func pack(_ cols: [Column], spacing: Double = IslandPages.columnSpacing, height: (Column) -> Double) -> [Slot] {
+    static func pack(_ cols: [Column], spacing: Double = IslandPages.columnSpacing, height: (Column) -> Double)
+        -> [Slot]
+    {
         var slots = cols.map { Slot([$0]) }
         func slotHeight(_ s: Slot) -> Double {
             s.columns.reduce(0) { $0 + height($1) } + stackGap * Double(max(s.columns.count - 1, 0))
@@ -257,9 +263,8 @@ public struct GeneralLayout: Codable, Equatable, Sendable {
 
     public init?(serialized: String) {
         guard let data = serialized.data(using: .utf8),
-              let decoded = try? JSONDecoder().decode(GeneralLayout.self, from: data) else { return nil }
+            let decoded = try? JSONDecoder().decode(GeneralLayout.self, from: data)
+        else { return nil }
         self = decoded
     }
 }
-
-

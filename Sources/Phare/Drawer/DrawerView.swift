@@ -1,5 +1,5 @@
-import PhareCore
 import Observation
+import PhareCore
 import SwiftUI
 
 /// État du tiroir, à part de l'île : l'ouvrir ou le fermer ne touche jamais à `IslandModel`.
@@ -120,8 +120,9 @@ struct DrawerPageView: View {
     let availableHeight: CGFloat
 
     var body: some View {
-        let pages = DrawerCards.pages(island: island, now: now, availableHeight: availableHeight,
-                                      libraryContent: model.libraryContentHeight)
+        let pages = DrawerCards.pages(
+            island: island, now: now, availableHeight: availableHeight,
+            libraryContent: model.libraryContentHeight)
         let current = Self.currentIndex(in: pages, section: model.page, subpage: model.subpage)
         let height = DrawerCards.glassHeight(pages: pages, current: current)
         VStack(spacing: 0) {
@@ -170,7 +171,7 @@ struct DrawerPageView: View {
                             Circle()
                                 .fill(.white.opacity(i == current ? 0.9 : 0.28))
                                 .frame(width: 6, height: 6)
-                                .padding(4) // zone de clic plus large que le point
+                                .padding(4)  // zone de clic plus large que le point
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -244,8 +245,10 @@ private struct DrawerStagger: ViewModifier {
         content
             .opacity(shown ? 1 : 0)
             .offset(y: shown || reduceMotion ? 0 : 10)
-            .animation(shown ? .easeOut(duration: reduceMotion ? 0.2 : 0.28).delay(reduceMotion ? 0 : 0.03 * Double(index))
-                             : .easeOut(duration: 0.15), value: shown)
+            .animation(
+                shown
+                    ? .easeOut(duration: reduceMotion ? 0.2 : 0.28).delay(reduceMotion ? 0 : 0.03 * Double(index))
+                    : .easeOut(duration: 0.15), value: shown)
     }
 }
 

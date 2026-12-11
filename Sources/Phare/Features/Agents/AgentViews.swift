@@ -48,11 +48,13 @@ struct PermissionCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
                     AgentDot(kind: request.agent, size: 6)
-                    Text(request.isNotice ? String(localized: "\(request.agent.name) attend ton accord")
-                                          : String(localized: "\(request.agent.productName) demande l'autorisation"))
+                    Text(
+                        request.isNotice
+                            ? String(localized: "\(request.agent.name) attend ton accord")
+                            : String(localized: "\(request.agent.productName) demande l'autorisation"))
                 }
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(.secondary)
                 Text(request.summary)
                     .font(.system(size: 13, weight: .medium))
                     .lineLimit(1)
@@ -132,7 +134,8 @@ struct AgentActivityRow: View {
     /// Infobulle d'une session dans la colonne étroite : agent, projet, et où elle ramène.
     static func help(for session: AgentSession) -> String {
         let who = [session.agent.productName, session.activity.project].compactMap { $0 }.joined(separator: " · ")
-        return session.jump.placeLabel.isEmpty ? who
+        return session.jump.placeLabel.isEmpty
+            ? who
             : String(localized: "\(who) · revenir à la session (\(session.jump.placeLabel))")
     }
 
@@ -197,9 +200,11 @@ struct QuestionCard: View {
                 }
                 Spacer()
                 if question.multiSelect {
-                    Button(step + 1 < request.questions.count ? "Suivant" : "Valider") { record(question.answer(selecting: selected)) }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(selected.isEmpty)
+                    Button(step + 1 < request.questions.count ? "Suivant" : "Valider") {
+                        record(question.answer(selecting: selected))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(selected.isEmpty)
                 }
             }
         }
@@ -290,7 +295,9 @@ struct PlanBlockView: View {
     }
 
     private func inline(_ text: String) -> Text {
-        if let attributed = try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
+        if let attributed = try? AttributedString(
+            markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
+        {
             return Text(attributed)
         }
         return Text(text)

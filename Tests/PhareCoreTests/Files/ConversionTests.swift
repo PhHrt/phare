@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import PhareCore
 
 @Suite("Roue de conversion")
@@ -25,7 +26,8 @@ struct ConversionTests {
         let taken: Set<String> = ["/Users/x/Desktop/IMG_2041.jpg", "/Users/x/Desktop/IMG_2041 2.jpg"]
         let out = Conversion.outputURL(for: src, target: .jpeg) { taken.contains($0.path) }
         #expect(out.path == "/Users/x/Desktop/IMG_2041 3.jpg")
-        let page = Conversion.outputURL(for: URL(fileURLWithPath: "/d/Cours.pdf"), target: .pdfToPNG, suffix: "page 1") { _ in false }
+        let page = Conversion.outputURL(for: URL(fileURLWithPath: "/d/Cours.pdf"), target: .pdfToPNG, suffix: "page 1")
+        { _ in false }
         #expect(page.lastPathComponent == "Cours (page 1).png")
     }
 

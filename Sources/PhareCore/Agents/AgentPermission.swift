@@ -37,15 +37,17 @@ public struct AgentQuestion: Equatable, Sendable {
 
     static func parse(_ any: Any) -> AgentQuestion? {
         guard let json = any as? [String: Any],
-              let question = json["question"] as? String, !question.isEmpty,
-              let rawOptions = json["options"] as? [[String: Any]] else { return nil }
+            let question = json["question"] as? String, !question.isEmpty,
+            let rawOptions = json["options"] as? [[String: Any]]
+        else { return nil }
         let options = rawOptions.compactMap { o -> Option? in
             guard let label = o["label"] as? String, !label.isEmpty else { return nil }
             return Option(label: label, description: o["description"] as? String ?? "")
         }
         guard !options.isEmpty else { return nil }
-        return AgentQuestion(question: question, header: json["header"] as? String ?? "",
-                             options: options, multiSelect: json["multiSelect"] as? Bool ?? false)
+        return AgentQuestion(
+            question: question, header: json["header"] as? String ?? "",
+            options: options, multiSelect: json["multiSelect"] as? Bool ?? false)
     }
 }
 
@@ -77,9 +79,11 @@ public struct PermissionRequest: Equatable, Identifiable, Sendable {
     /// Une alerte reste au plus deux minutes (elle disparaît dès que l'agent reprend).
     public static let noticeTimeout: TimeInterval = 120
 
-    public init(id: String, agent: AgentKind = .claude, session: String = "", isNotice: Bool = false,
-                tool: String, target: String, project: String?, createdAt: Date,
-                questions: [AgentQuestion] = [], plan: String? = nil, timeout: TimeInterval? = nil) {
+    public init(
+        id: String, agent: AgentKind = .claude, session: String = "", isNotice: Bool = false,
+        tool: String, target: String, project: String?, createdAt: Date,
+        questions: [AgentQuestion] = [], plan: String? = nil, timeout: TimeInterval? = nil
+    ) {
         self.id = id
         self.agent = agent
         self.session = session
@@ -90,8 +94,13 @@ public struct PermissionRequest: Equatable, Identifiable, Sendable {
         self.createdAt = createdAt
         self.questions = questions
         self.plan = plan
-        self.timeout = timeout ?? (isNotice ? Self.noticeTimeout : plan != nil ? Self.planTimeout
-                                   : questions.isEmpty ? Self.timeout : Self.questionTimeout)
+        self.timeout =
+            timeout
+            ?? (isNotice
+                ? Self.noticeTimeout
+                : plan != nil
+                    ? Self.planTimeout
+                    : questions.isEmpty ? Self.timeout : Self.questionTimeout)
     }
 
     public var isQuestion: Bool { !questions.isEmpty }
@@ -119,7 +128,8 @@ public struct PermissionRequest: Equatable, Identifiable, Sendable {
 
     public static func parse(_ data: Data) -> PermissionRequest? {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let id = json["id"] as? String, !id.isEmpty else { return nil }
+            let id = json["id"] as? String, !id.isEmpty
+        else { return nil }
         let cwd = json["cwd"] as? String ?? ""
         let at = (json["at"] as? Double) ?? (json["at"] as? Int).map { Double($0) } ?? Date().timeIntervalSince1970
         let questions = (json["questions"] as? [Any] ?? []).compactMap(AgentQuestion.parse)
@@ -139,7 +149,9 @@ public struct PermissionRequest: Equatable, Identifiable, Sendable {
     }
 
     /// La plus ancienne demande encore en attente et sans réponse.
-    public static func pendingRequest(among requests: [PermissionRequest], answered: Set<String>, now: Date) -> PermissionRequest? {
+    public static func pendingRequest(among requests: [PermissionRequest], answered: Set<String>, now: Date)
+        -> PermissionRequest?
+    {
         requests
             .filter { $0.isPending(at: now) && !answered.contains($0.id) }
             .min { $0.createdAt < $1.createdAt }

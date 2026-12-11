@@ -17,7 +17,8 @@ public enum AgentHooks {
     }
 
     /// Hooks de Phare, événement par événement : (filtre d'outils, actions et délai éventuel, en secondes).
-    static func entries(script: String, agent: AgentKind) -> [(event: String, matcher: String?, hooks: [[String: Any]])] {
+    static func entries(script: String, agent: AgentKind) -> [(event: String, matcher: String?, hooks: [[String: Any]])]
+    {
         func hook(_ action: String, timeout: Int? = nil) -> [String: Any] {
             var h: [String: Any] = ["type": "command", "command": command(script, action, agent: agent)]
             switch agent {

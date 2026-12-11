@@ -29,11 +29,11 @@ public enum MediaKey: Equatable, Sendable {
         guard state == 0xA || state == 0xB else { return nil }
         let key: MediaKey
         switch code {
-        case 0: key = .volumeUp          // NX_KEYTYPE_SOUND_UP
-        case 1: key = .volumeDown        // NX_KEYTYPE_SOUND_DOWN
-        case 2: key = .brightnessUp      // NX_KEYTYPE_BRIGHTNESS_UP
-        case 3: key = .brightnessDown    // NX_KEYTYPE_BRIGHTNESS_DOWN
-        case 7: key = .mute              // NX_KEYTYPE_MUTE
+        case 0: key = .volumeUp  // NX_KEYTYPE_SOUND_UP
+        case 1: key = .volumeDown  // NX_KEYTYPE_SOUND_DOWN
+        case 2: key = .brightnessUp  // NX_KEYTYPE_BRIGHTNESS_UP
+        case 3: key = .brightnessDown  // NX_KEYTYPE_BRIGHTNESS_DOWN
+        case 7: key = .mute  // NX_KEYTYPE_MUTE
         default: return nil
         }
         return Press(key: key, isDown: state == 0xA, isRepeat: flags & 0x1 != 0)

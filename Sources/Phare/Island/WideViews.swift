@@ -20,9 +20,13 @@ struct WideExpandedView: View {
                     StatusDateWeather()
                     // Crayon : modifier la page Général directement dans l'île.
                     if case .general = page, !model.editingGeneral, model.onboarding == nil {
-                        Button { model.editingGeneral = true } label: {
-                            Image(systemName: "pencil").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                                .frame(width: 20, height: 20).contentShape(Rectangle())
+                        Button {
+                            model.editingGeneral = true
+                        } label: {
+                            Image(systemName: "pencil").font(.system(size: 11, weight: .semibold)).foregroundStyle(
+                                .secondary
+                            )
+                            .frame(width: 20, height: 20).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .help(String(localized: "Modifier le Général"))
@@ -35,12 +39,20 @@ struct WideExpandedView: View {
                     }
                 }
                 .fixedSize()
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { model.statusLeftWidth = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    model.statusLeftWidth = $0
+                }
                 .frame(width: wing, alignment: .leading)
                 Spacer(minLength: 0)
                 StatusControls()
                     .fixedSize()
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { model.statusRightWidth = $0 }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.width
+                    } action: {
+                        model.statusRightWidth = $0
+                    }
                     .frame(width: wing, alignment: .trailing)
             }
             .padding(.horizontal, Layout.wingInset - Layout.wideInset)
@@ -51,34 +63,39 @@ struct WideExpandedView: View {
             if model.editingGeneral {
                 GeneralEditor()
                     .padding(.top, Layout.wideTop)
-                    .frame(width: width - 2 * Layout.wideInset, height: Layout.wideTop + Layout.generalEditor, alignment: .top)
+                    .frame(
+                        width: width - 2 * Layout.wideInset, height: Layout.wideTop + Layout.generalEditor,
+                        alignment: .top)
             } else if model.onboarding != nil {
                 OnboardingView()
                     .padding(.top, Layout.wideTop)
-                    .frame(width: width - 2 * Layout.wideInset, height: Layout.wideTop + model.onboardingHeight + Layout.pageDots,
-                           alignment: .top)
+                    .frame(
+                        width: width - 2 * Layout.wideInset,
+                        height: Layout.wideTop + model.onboardingHeight + Layout.pageDots,
+                        alignment: .top)
             } else {
-            VStack(spacing: 10) {
-                if model.shelfTargeted { ShelfDropZone() }
-                if model.textEntry == .inbox { QuickAddRow() }
-                if model.cameraPreviewOn { CameraPreviewBlock() }
-                ZStack(alignment: .topLeading) {
-                    pageView(page)
-                        .id(page)
-                        .transition(pageTransition)
+                VStack(spacing: 10) {
+                    if model.shelfTargeted { ShelfDropZone() }
+                    if model.textEntry == .inbox { QuickAddRow() }
+                    if model.cameraPreviewOn { CameraPreviewBlock() }
+                    ZStack(alignment: .topLeading) {
+                        pageView(page)
+                            .id(page)
+                            .transition(pageTransition)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    // La page suit les doigts pendant le glisser, et pâlit un peu en s'éloignant.
+                    .offset(x: model.pageDrag)
+                    .opacity(1 - min(0.45, abs(model.pageDrag) / 420))
                 }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                // La page suit les doigts pendant le glisser, et pâlit un peu en s'éloignant.
-                .offset(x: model.pageDrag)
-                .opacity(1 - min(0.45, abs(model.pageDrag) / 420))
-            }
-            .padding(.top, Layout.wideTop)
-            .frame(width: width - 2 * Layout.wideInset, height: Layout.wideTop + model.widePageHeight, alignment: .top)
+                .padding(.top, Layout.wideTop)
+                .frame(
+                    width: width - 2 * Layout.wideInset, height: Layout.wideTop + model.widePageHeight, alignment: .top)
 
-            if model.pages.count > 1, model.textEntry != .clipboard {
-                PageDots(pages: model.pages, current: page)
-                    .frame(height: Layout.pageDots)
-            }
+                if model.pages.count > 1, model.textEntry != .clipboard {
+                    PageDots(pages: model.pages, current: page)
+                        .frame(height: Layout.pageDots)
+                }
             }
         }
         .padding(.horizontal, Layout.wideInset)
@@ -87,8 +104,9 @@ struct WideExpandedView: View {
 
     private var pageTransition: AnyTransition {
         let d: CGFloat = model.pageStep >= 0 ? 1 : -1
-        return .asymmetric(insertion: .offset(x: 48 * d).combined(with: .opacity),
-                           removal: .offset(x: -48 * d).combined(with: .opacity))
+        return .asymmetric(
+            insertion: .offset(x: 48 * d).combined(with: .opacity),
+            removal: .offset(x: -48 * d).combined(with: .opacity))
     }
 
     @ViewBuilder
@@ -117,14 +135,18 @@ struct WideExpandedView: View {
             case .agents:
                 VStack(spacing: 0) {
                     ForEach(model.agentSessions) { session in
-                        Button { model.jumpToSession(session) } label: {
+                        Button {
+                            model.jumpToSession(session)
+                        } label: {
                             AgentActivityRow(activity: session.activity, agent: session.agent)
                                 .frame(height: Layout.agentLine)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .help(session.jump.placeLabel.isEmpty ? String(localized: "Session \(session.agent.productName)")
-                              : String(localized: "Revenir à la session (\(session.jump.placeLabel))"))
+                        .help(
+                            session.jump.placeLabel.isEmpty
+                                ? String(localized: "Session \(session.agent.productName)")
+                                : String(localized: "Revenir à la session (\(session.jump.placeLabel))"))
                     }
                 }
             }
@@ -141,7 +163,9 @@ struct PageDots: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(pages, id: \.self) { page in
-                Button { model.showPage(page) } label: {
+                Button {
+                    model.showPage(page)
+                } label: {
                     Capsule()
                         .fill(color(page))
                         .frame(width: page == current ? 16 : 6, height: 6)
@@ -189,7 +213,9 @@ struct GeneralPageView: View {
                                     .padding(.vertical, (GeneralLayout.stackGap - 0.5) / 2)
                             }
                             GeneralColumnView(column: column)
-                                .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                                .onGeometryChange(for: CGSize.self) {
+                                    $0.size
+                                } action: { size in
                                     if model.layoutDemo != nil { model.measuredColumns[column.kind] = size }
                                 }
                                 .matchedGeometryEffect(id: column.id, in: space)
@@ -226,14 +252,20 @@ struct GeneralColumnView: View {
             if let np = model.nowPlaying {
                 MusicColumn(nowPlaying: np)
                     // Cadre publié pour le geste : glisser ici change de morceau, ailleurs de page.
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.musicFrame = $0 }
+                    .onGeometryChange(for: CGRect.self) {
+                        $0.frame(in: .global)
+                    } action: {
+                        model.musicFrame = $0
+                    }
                     .onDisappear { model.musicFrame = .zero }
             }
         case .sessions:
             titled {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(model.agentSessions.prefix(IslandPages.sessionsInColumn)) { session in
-                        Button { model.jumpToSession(session) } label: {
+                        Button {
+                            model.jumpToSession(session)
+                        } label: {
                             AgentActivityRow(activity: session.activity, agent: session.agent, compact: true)
                                 .frame(height: 26)
                                 .contentShape(Rectangle())
@@ -250,9 +282,12 @@ struct GeneralColumnView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(model.agendaTasks.prefix(3)) { AgendaTaskRow(task: $0) }
                     if model.agendaTasks.count > 3 {
-                        Text(model.agendaTasks.count == 4 ? String(localized: "et 1 autre")
-                             : String(localized: "et \(model.agendaTasks.count - 3) autres"))
-                            .font(.system(size: 11)).foregroundStyle(.tertiary).padding(.leading, 26)
+                        Text(
+                            model.agendaTasks.count == 4
+                                ? String(localized: "et 1 autre")
+                                : String(localized: "et \(model.agendaTasks.count - 3) autres")
+                        )
+                        .font(.system(size: 11)).foregroundStyle(.tertiary).padding(.leading, 26)
                     }
                 }
             }
@@ -292,7 +327,9 @@ struct TintedGlassButtonStyle: ButtonStyle {
             .foregroundStyle(.white)
             .padding(.horizontal, 14)
             .frame(minHeight: 28)
-            .glassEffect(.regular.tint(tint.opacity(configuration.isPressed ? 0.55 : 0.75)).interactive(), in: Capsule())
+            .glassEffect(
+                .regular.tint(tint.opacity(configuration.isPressed ? 0.55 : 0.75)).interactive(), in: Capsule()
+            )
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.2, bounce: 0.3), value: configuration.isPressed)
             .contentShape(Capsule())

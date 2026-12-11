@@ -9,14 +9,20 @@ public enum NetworkQuality: String, Equatable, Sendable {
     ///   - wired: elle passe par un câble (Ethernet, Thunderbolt).
     ///   - rssi: force du signal Wi-Fi en dBm (0 si inconnue).
     public init(connected: Bool, wired: Bool, rssi: Int) {
-        if !connected { self = .offline; return }
-        if wired { self = .wired; return }
+        if !connected {
+            self = .offline
+            return
+        }
+        if wired {
+            self = .wired
+            return
+        }
         switch rssi {
         case -60...(-1): self = .excellent
         case -67 ..< -60: self = .good
         case -75 ..< -67: self = .fair
         case ..<(-75): self = .poor
-        default: self = .good   // signal inconnu mais connecté
+        default: self = .good  // signal inconnu mais connecté
         }
     }
 

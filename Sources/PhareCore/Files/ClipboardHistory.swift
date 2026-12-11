@@ -60,7 +60,9 @@ public struct ClipboardHistory: Equatable, Sendable {
             let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { return }
             if s.count > Self.maxTextLength {
-                item = Item(id: item.id, content: .text(String(s.prefix(Self.maxTextLength))), copiedAt: item.copiedAt, source: item.source)
+                item = Item(
+                    id: item.id, content: .text(String(s.prefix(Self.maxTextLength))), copiedAt: item.copiedAt,
+                    source: item.source)
             }
         }
         if case .image(let data, _, _) = item.content, data.count > Self.maxImageBytes { return }

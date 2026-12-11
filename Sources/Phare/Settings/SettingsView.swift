@@ -1,6 +1,6 @@
+import ApplicationServices
 import EventKit
 import PhareCore
-import ApplicationServices
 import SwiftUI
 
 struct GeneralSettings: View {
@@ -82,26 +82,39 @@ struct GeneralSettings: View {
                             .font(.caption).foregroundStyle(.orange)
                         Spacer()
                         Button("Ouvrir les réglages") {
-                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                            NSWorkspace.shared.open(
+                                URL(
+                                    string:
+                                        "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
+                            )
                         }
                         .controlSize(.small)
                     }
                 }
-                Text("Phare applique le changement lui-même et seule sa barre s'affiche. Une sortie sans volume réglable, un écran externe ou ⌥ seul restent gérés par macOS ; Phare quitté, les touches redeviennent normales.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Phare applique le changement lui-même et seule sa barre s'affiche. Une sortie sans volume réglable, un écran externe ou ⌥ seul restent gérés par macOS ; Phare quitté, les touches redeviennent normales."
+                )
+                .font(.caption).foregroundStyle(.secondary)
                 Toggle("Bouton « Mac éveillé » dans l'île ouverte", isOn: $keepAwakeButton)
                 Toggle("Garder le Mac éveillé pendant qu'une session Claude Code travaille", isOn: $keepAwakeForAgents)
-                Text("Tasse orange : Mac et écran gardés éveillés à la main (clic droit pour une durée). Tasse bleue : une session Claude Code travaille, le Mac ne se met pas en veille mais l'écran peut s'éteindre ; 15 minutes après son dernier signal, la veille reprend.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Tasse orange : Mac et écran gardés éveillés à la main (clic droit pour une durée). Tasse bleue : une session Claude Code travaille, le Mac ne se met pas en veille mais l'écran peut s'éteindre ; 15 minutes après son dernier signal, la veille reprend."
+                )
+                .font(.caption).foregroundStyle(.secondary)
                 Toggle("Gestes à deux doigts sur l'île", isOn: $gestures)
                 if gestures {
-                    Text("Sur le trackpad, la souris sur l'île : glisser vers la gauche pour le morceau suivant, vers la droite pour le précédent, vers le bas pour ouvrir l'île, vers le haut pour la fermer.")
-                        .font(.caption).foregroundStyle(.secondary)
+                    Text(
+                        "Sur le trackpad, la souris sur l'île : glisser vers la gauche pour le morceau suivant, vers la droite pour le précédent, vers le bas pour ouvrir l'île, vers le haut pour la fermer."
+                    )
+                    .font(.caption).foregroundStyle(.secondary)
                 }
                 Toggle("Retour haptique", isOn: $haptics)
                 if AppUpdater.shared.isAvailable {
-                    Toggle("Rechercher automatiquement les mises à jour", isOn: Binding(
-                        get: { AppUpdater.shared.automaticallyChecks }, set: { AppUpdater.shared.automaticallyChecks = $0 }))
+                    Toggle(
+                        "Rechercher automatiquement les mises à jour",
+                        isOn: Binding(
+                            get: { AppUpdater.shared.automaticallyChecks },
+                            set: { AppUpdater.shared.automaticallyChecks = $0 }))
                     Button("Rechercher maintenant") { AppUpdater.shared.checkForUpdates() }
                 }
             }
@@ -114,7 +127,15 @@ struct GeneralSettings: View {
                 .disabled(!drawerEnabled)
             }
             Section("Apparence") {
-                Picker("Langue", selection: Binding(get: { AppLanguage.current }, set: { AppLanguage.current = $0; languageChanged = true })) {
+                Picker(
+                    "Langue",
+                    selection: Binding(
+                        get: { AppLanguage.current },
+                        set: {
+                            AppLanguage.current = $0
+                            languageChanged = true
+                        })
+                ) {
                     Text("Automatique (langue du Mac)").tag("")
                     Text(verbatim: "Français").tag("fr")
                     Text(verbatim: "English").tag("en")
@@ -134,34 +155,46 @@ struct GeneralSettings: View {
                 }
                 Toggle("Lueur de la pochette autour de l'île", isOn: $albumGlow)
                 Toggle("Sans encoche : garder une petite île visible au repos", isOn: $notchlessPill)
-                Text("Sur un écran externe ou MacBook fermé, l'île apparaît quand il se passe quelque chose ou quand la souris touche le haut de l'écran, au centre.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Sur un écran externe ou MacBook fermé, l'île apparaît quand il se passe quelque chose ou quand la souris touche le haut de l'écran, au centre."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
             Section("Page Général") {
                 // Même éditeur que dans l'île : colonnes, largeur, contenu, page.
                 GeneralEditor(inSettings: true)
                     .padding(14)
-                    .background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 22, bottomTrailingRadius: 22, style: .continuous))
+                    .background(
+                        .black,
+                        in: UnevenRoundedRectangle(
+                            bottomLeadingRadius: 22, bottomTrailingRadius: 22, style: .continuous)
+                    )
                     .environment(\.colorScheme, .dark)
                 HStack {
-                    Text("Glisse les colonnes pour les réordonner, ✕ pour en masquer une, clic pour sa largeur, son contenu et sa page. Une colonne n'apparaît que lorsqu'elle a quelque chose à montrer.")
-                        .font(.caption).foregroundStyle(.secondary)
+                    Text(
+                        "Glisse les colonnes pour les réordonner, ✕ pour en masquer une, clic pour sa largeur, son contenu et sa page. Une colonne n'apparaît que lorsqu'elle a quelque chose à montrer."
+                    )
+                    .font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button("Modifier dans l'île") { islandModel.editingGeneral = true }
                 }
             }
             Section("Micro et caméra") {
                 Toggle("Boutons micro et caméra dans l'île ouverte", isOn: $callControls)
-                Text("Micro orange : une app l'écoute. Un clic le coupe pour tout le Mac (barré rouge, et « Muet » sous l'encoche tant qu'une app écoute) ; un autre clic le rallume. Phare le rallume toujours en quittant. Caméra verte : une app l'utilise ; un clic ouvre un aperçu en miroir, qui s'éteint quand l'île se referme.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Micro orange : une app l'écoute. Un clic le coupe pour tout le Mac (barré rouge, et « Muet » sous l'encoche tant qu'une app écoute) ; un autre clic le rallume. Phare le rallume toujours en quittant. Caméra verte : une app l'utilise ; un clic ouvre un aperçu en miroir, qui s'éteint quand l'île se referme."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
             Section("Musique") {
                 Toggle("Afficher la lecture en cours", isOn: $showMusic)
                 Toggle("Paroles synchronisées (LRCLib)", isOn: $lyrics)
                 Toggle("Ligne de paroles sous l'encoche", isOn: $lyricsInCompact)
                     .disabled(!lyrics)
-                Text("Seuls le titre, l'artiste, l'album et la durée sont envoyés à LRCLib. Désactivé : aucun appel réseau.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Seuls le titre, l'artiste, l'album et la durée sont envoyés à LRCLib. Désactivé : aucun appel réseau."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
             Section("Audio") {
                 Toggle("Annoncer les écouteurs Bluetooth connectés", isOn: $audioDeviceToasts)
@@ -178,8 +211,10 @@ struct GeneralSettings: View {
                 Toggle("Prévenir à 80 % et 95 % du quota de 5 heures", isOn: $claudeUsageAlerts)
                     .disabled(!claudeUsage)
                 ForEach(AgentKind.allCases) { AgentConnectionRow(kind: $0) }
-                Text("Les sessions de chaque agent connecté arrivent dans l'île, avec sa pastille. Claude Code et Codex se règlent depuis l'île (autorisations ; questions et plans pour Claude) ; Gemini CLI prévient seulement et ramène au terminal. Voir docs/AGENT-HOOKS.md.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Les sessions de chaque agent connecté arrivent dans l'île, avec sa pastille. Claude Code et Codex se règlent depuis l'île (autorisations ; questions et plans pour Claude) ; Gemini CLI prévient seulement et ramène au terminal. Voir docs/AGENT-HOOKS.md."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
             Section("Agenda et Rappels") {
                 Toggle("Prochaine réunion dans l'île ouverte", isOn: $agenda)
@@ -200,31 +235,50 @@ struct GeneralSettings: View {
                     ForEach(islandModel.reminderListNames(), id: \.self) { Text($0).tag($0) }
                 }
                 .disabled(!quickAdd)
-                Text("Tape une tâche ; une date en français ou en anglais (« demain à 14h », « friday at 2pm ») devient son échéance, avec une alerte si l'heure est donnée. Le raccourci ⌥⌘I s'applique au prochain lancement de Phare.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Text("Lus sur le Mac avec EventKit, rien n'est envoyé. Les événements « toute la journée » et les invitations refusées sont ignorés. « Rejoindre » apparaît quand l'événement contient un lien Meet, Teams, Zoom, Webex, Whereby ou FaceTime.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Tape une tâche ; une date en français ou en anglais (« demain à 14h », « friday at 2pm ») devient son échéance, avec une alerte si l'heure est donnée. Le raccourci ⌥⌘I s'applique au prochain lancement de Phare."
+                )
+                .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Lus sur le Mac avec EventKit, rien n'est envoyé. Les événements « toute la journée » et les invitations refusées sont ignorés. « Rejoindre » apparaît quand l'événement contient un lien Meet, Teams, Zoom, Webex, Whereby ou FaceTime."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
             Section("Météo de vol") {
                 Toggle("Avis météo pour le prochain vol de l'agenda", isOn: $flightWeather)
                 Text(FlightWeatherProvider.configSummary)
                     .font(.caption).foregroundStyle(.secondary)
-                Text("METAR et TAF d'aviationweather.gov (seuls les codes des terrains partent sur le réseau), comparés aux minima élève (ni orage, cumulonimbus, brouillard, neige, grêle ni givre), relus toutes les 30 minutes quand un vol est prévu dans les 48 heures. Avis indicatif : la décision revient à l'instructeur.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "METAR et TAF d'aviationweather.gov (seuls les codes des terrains partent sur le réseau), comparés aux minima élève (ni orage, cumulonimbus, brouillard, neige, grêle ni givre), relus toutes les 30 minutes quand un vol est prévu dans les 48 heures. Avis indicatif : la décision revient à l'instructeur."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
             Section("Raccourcis") {
                 let chosen = IslandShortcuts.parse(shortcutsStored)
                 ForEach(Array(chosen.enumerated()), id: \.element) { index, name in
                     HStack(spacing: 10) {
-                        Image(systemName: IslandShortcuts.symbol(for: name)).frame(width: 18).foregroundStyle(.secondary)
+                        Image(systemName: IslandShortcuts.symbol(for: name)).frame(width: 18).foregroundStyle(
+                            .secondary)
                         Text(name)
                         Spacer()
-                        Button { setShortcuts(IslandShortcuts.moving(name, by: -1, in: chosen)) } label: { Image(systemName: "chevron.up") }
-                            .disabled(index == 0).help("Monter")
-                        Button { setShortcuts(IslandShortcuts.moving(name, by: 1, in: chosen)) } label: { Image(systemName: "chevron.down") }
-                            .disabled(index == chosen.count - 1).help("Descendre")
-                        Button { setShortcuts(IslandShortcuts.toggling(name, in: chosen)) } label: { Image(systemName: "minus.circle") }
-                            .help("Retirer de l'île")
+                        Button {
+                            setShortcuts(IslandShortcuts.moving(name, by: -1, in: chosen))
+                        } label: {
+                            Image(systemName: "chevron.up")
+                        }
+                        .disabled(index == 0).help("Monter")
+                        Button {
+                            setShortcuts(IslandShortcuts.moving(name, by: 1, in: chosen))
+                        } label: {
+                            Image(systemName: "chevron.down")
+                        }
+                        .disabled(index == chosen.count - 1).help("Descendre")
+                        Button {
+                            setShortcuts(IslandShortcuts.toggling(name, in: chosen))
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .help("Retirer de l'île")
                     }
                 }
                 if let availableShortcuts {
@@ -238,24 +292,35 @@ struct GeneralSettings: View {
                 } else {
                     ProgressView().controlSize(.small)
                 }
-                Text(String(localized: "Jusqu'à \(IslandShortcuts.maxCount) raccourcis de l'app Raccourcis, en boutons dans l'île ouverte. Un clic lance le raccourci ; ✓ quand il a fini, ! en cas d'erreur (détail au survol)."))
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    String(
+                        localized:
+                            "Jusqu'à \(IslandShortcuts.maxCount) raccourcis de l'app Raccourcis, en boutons dans l'île ouverte. Un clic lance le raccourci ; ✓ quand il a fini, ! en cas d'erreur (détail au survol)."
+                    )
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
             .task { availableShortcuts = await ShortcutsProvider.available() }
             Section("Presse-papiers") {
                 Toggle("Historique du presse-papiers (bouton et ⌥⌘V)", isOn: $clipboardHistory)
-                Text("Les 20 derniers éléments copiés (texte, images, fichiers), en mémoire seulement : rien n'est écrit sur le disque, tout disparaît en quittant Phare. Les mots de passe ne sont jamais gardés (copies marquées confidentielles, gestionnaires de mots de passe). Recherche, ↑ ↓ et Entrée pour recopier.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Les 20 derniers éléments copiés (texte, images, fichiers), en mémoire seulement : rien n'est écrit sur le disque, tout disparaît en quittant Phare. Les mots de passe ne sont jamais gardés (copies marquées confidentielles, gestionnaires de mots de passe). Recherche, ↑ ↓ et Entrée pour recopier."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
             Section("Roue de conversion") {
                 Toggle("Convertir en faisant glisser un fichier puis ⇧", isOn: $convertWheel)
-                Text("Commence à faire glisser un ou plusieurs fichiers (Finder, bureau), appuie sur ⇧ : une roue de formats s'ouvre sous le pointeur. Lâche sur un format pour convertir, au centre pour annuler. Le résultat est enregistré à côté de l'original, qui n'est jamais modifié, et rejoint l'étagère. Images (JPEG, PNG, HEIC, TIFF, PDF), PDF (images, texte), documents (Word, RTF, texte, HTML, PDF), vidéos (MP4, MOV, son). Tout se fait sur ce Mac.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Commence à faire glisser un ou plusieurs fichiers (Finder, bureau), appuie sur ⇧ : une roue de formats s'ouvre sous le pointeur. Lâche sur un format pour convertir, au centre pour annuler. Le résultat est enregistré à côté de l'original, qui n'est jamais modifié, et rejoint l'étagère. Images (JPEG, PNG, HEIC, TIFF, PDF), PDF (images, texte), documents (Word, RTF, texte, HTML, PDF), vidéos (MP4, MOV, son). Tout se fait sur ce Mac."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
             Section("Étagère") {
                 Toggle("Déposer des fichiers sur l'île", isOn: $shelf)
-                Text("Glisse des fichiers sur l'encoche pour les garder à portée, puis reprends-les en les glissant ailleurs (copie) ou envoie-les en AirDrop. L'étagère garde le chemin des fichiers, pas une copie : un fichier supprimé ou déplacé en disparaît. 20 fichiers au plus.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Glisse des fichiers sur l'encoche pour les garder à portée, puis reprends-les en les glissant ailleurs (copie) ou envoie-les en AirDrop. L'étagère garde le chemin des fichiers, pas une copie : un fichier supprimé ou déplacé en disparaît. 20 fichiers au plus."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
             Section("Météo") {
                 Toggle("Afficher la météo (Open-Meteo)", isOn: $weather)
@@ -315,15 +380,20 @@ struct SettingsView: View {
     }
 }
 
-
 /// Langue de Phare, indépendante de celle du Mac (comme le réglage « Langue » par app de macOS) :
 /// vide = langue du Mac. Prise en compte au lancement suivant.
 enum AppLanguage {
     static var current: String {
-        get { (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"] as? [String])?.first ?? "" }
+        get {
+            (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"]
+                as? [String])?.first ?? ""
+        }
         set {
-            if newValue.isEmpty { UserDefaults.standard.removeObject(forKey: "AppleLanguages") }
-            else { UserDefaults.standard.set([newValue], forKey: "AppleLanguages") }
+            if newValue.isEmpty {
+                UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+            } else {
+                UserDefaults.standard.set([newValue], forKey: "AppleLanguages")
+            }
         }
     }
 
@@ -366,13 +436,18 @@ private struct AgentConnectionRow: View {
                 Text(error).font(.caption).foregroundStyle(.orange)
             }
             if connected, connector.statusLineTakenByOther {
-                Text("Ta ligne d'état de Claude Code n'est pas celle de Phare : le quota Claude ne peut pas s'afficher.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Ta ligne d'état de Claude Code n'est pas celle de Phare : le quota Claude ne peut pas s'afficher."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
         }
         .onAppear(perform: reload)
-        .confirmationDialog(connected ? String(localized: "Déconnecter \(kind.productName) ?")
-                                      : String(localized: "Connecter \(kind.productName) ?"), isPresented: $confirm) {
+        .confirmationDialog(
+            connected
+                ? String(localized: "Déconnecter \(kind.productName) ?")
+                : String(localized: "Connecter \(kind.productName) ?"), isPresented: $confirm
+        ) {
             Button(connected ? "Déconnecter" : "Connecter") {
                 do {
                     try connected ? connector.disconnect() : connector.connect()
@@ -383,14 +458,23 @@ private struct AgentConnectionRow: View {
                 reload()
             }
         } message: {
-            Text(connected
-                 ? String(localized: "Phare retire seulement ses propres hooks de \(connector.displayPath) ; tes autres réglages ne bougent pas. Une copie de sauvegarde est gardée à côté.")
-                 : String(localized: "Phare ajoute ses hooks à \(connector.displayPath) ; tes autres réglages ne bougent pas. Une copie de sauvegarde est gardée à côté. Les sessions déjà ouvertes les prennent en compte au prochain démarrage."))
+            Text(
+                connected
+                    ? String(
+                        localized:
+                            "Phare retire seulement ses propres hooks de \(connector.displayPath) ; tes autres réglages ne bougent pas. Une copie de sauvegarde est gardée à côté."
+                    )
+                    : String(
+                        localized:
+                            "Phare ajoute ses hooks à \(connector.displayPath) ; tes autres réglages ne bougent pas. Une copie de sauvegarde est gardée à côté. Les sessions déjà ouvertes les prennent en compte au prochain démarrage."
+                    ))
         }
     }
 
     private var status: String {
-        connected ? String(localized: "Connecté") : installed ? String(localized: "Détecté") : String(localized: "Non installé")
+        connected
+            ? String(localized: "Connecté")
+            : installed ? String(localized: "Détecté") : String(localized: "Non installé")
     }
 
     private func reload() {

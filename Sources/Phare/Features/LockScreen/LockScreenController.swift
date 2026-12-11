@@ -48,11 +48,13 @@ final class LockScreenController {
         let size = NSSize(width: 520, height: 330)
         // « En haut » = sous l'horloge de l'écran verrouillé (qui occupe environ le premier tiers),
         // « En bas » = au-dessus de la zone du mot de passe.
-        let y = Prefs.lockScreenBottom
+        let y =
+            Prefs.lockScreenBottom
             ? screen.frame.minY + screen.frame.height * 0.2
             : screen.frame.maxY - screen.frame.height * 0.34 - size.height
-        panel.setFrame(NSRect(x: screen.frame.midX - size.width / 2, y: y, width: size.width, height: size.height),
-                       display: true)
+        panel.setFrame(
+            NSRect(x: screen.frame.midX - size.width / 2, y: y, width: size.width, height: size.height),
+            display: true)
         panel.orderFrontRegardless()
         if onLockScreen, !spaceReady {
             spaceReady = SkyLight.moveToLockScreenSpace(panel)
@@ -63,7 +65,8 @@ final class LockScreenController {
     func hidePreview() { panel?.orderOut(nil) }
 
     private func makePanel() -> NSPanel {
-        let p = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let p = NSPanel(
+            contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.level = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()) + 1)
         p.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         p.backgroundColor = .clear
@@ -90,9 +93,10 @@ enum SkyLight {
 
     @MainActor static func moveToLockScreenSpace(_ window: NSWindow) -> Bool {
         guard let h = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW),
-              let a = dlsym(h, "SLSMainConnectionID"), let b = dlsym(h, "SLSSpaceCreate"),
-              let c = dlsym(h, "SLSSpaceSetAbsoluteLevel"), let d = dlsym(h, "SLSShowSpaces"),
-              let e = dlsym(h, "SLSSpaceAddWindowsAndRemoveFromSpaces") else { return false }
+            let a = dlsym(h, "SLSMainConnectionID"), let b = dlsym(h, "SLSSpaceCreate"),
+            let c = dlsym(h, "SLSSpaceSetAbsoluteLevel"), let d = dlsym(h, "SLSShowSpaces"),
+            let e = dlsym(h, "SLSSpaceAddWindowsAndRemoveFromSpaces")
+        else { return false }
         let cid = unsafeBitCast(a, to: MainConn.self)()
         let space = unsafeBitCast(b, to: SpaceCreate.self)(cid, 1, 0)
         guard space != 0 else { return false }

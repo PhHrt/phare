@@ -44,7 +44,10 @@ struct LockScreenView: View {
                 }
             }
             if showFocus, model.isFocusActive {
-                pill { Image(systemName: "moon.fill"); Text("Concentration") }
+                pill {
+                    Image(systemName: "moon.fill")
+                    Text("Concentration")
+                }
             }
         }
         .font(.system(size: 12.5, weight: .semibold, design: .rounded))

@@ -2,8 +2,8 @@ import CoreWLAN
 import Darwin
 import Foundation
 import Network
-import PhareCore
 import Observation
+import PhareCore
 
 /// Processeur, mémoire et réseau. Mesurés une fois par seconde, et seulement pendant que l'île est ouverte
 /// avec ce bloc affiché, ou que le tiroir est ouvert : rien ne tourne le reste du temps.
@@ -91,8 +91,9 @@ final class SystemStatsProvider {
         guard result == KERN_SUCCESS else { return nil }
         let t = info.cpu_ticks
         let (rx, tx) = networkBytes()
-        return SystemStats.Sample(user: UInt64(t.0), system: UInt64(t.1), nice: UInt64(t.3), idle: UInt64(t.2),
-                                  received: rx, sent: tx, at: Date())
+        return SystemStats.Sample(
+            user: UInt64(t.0), system: UInt64(t.1), nice: UInt64(t.3), idle: UInt64(t.2),
+            received: rx, sent: tx, at: Date())
     }
 
     /// Octets cumulés de toutes les interfaces actives, sauf la boucle locale.
@@ -105,7 +106,8 @@ final class SystemStatsProvider {
         while let ifa = cursor {
             let flags = Int32(ifa.pointee.ifa_flags)
             if let addr = ifa.pointee.ifa_addr, addr.pointee.sa_family == UInt8(AF_LINK),
-               flags & IFF_UP != 0, flags & IFF_LOOPBACK == 0, let data = ifa.pointee.ifa_data {
+                flags & IFF_UP != 0, flags & IFF_LOOPBACK == 0, let data = ifa.pointee.ifa_data
+            {
                 let d = data.assumingMemoryBound(to: if_data.self).pointee
                 rx += UInt64(d.ifi_ibytes)
                 tx += UInt64(d.ifi_obytes)
@@ -135,8 +137,9 @@ final class SystemStatsProvider {
         var pageSize: vm_size_t = 0
         host_page_size(mach_host_self(), &pageSize)
         let app = UInt64(vm.internal_page_count) - min(UInt64(vm.internal_page_count), UInt64(vm.purgeable_count))
-        return SystemStats.memory(appPages: app, wiredPages: UInt64(vm.wire_count),
-                                  compressedPages: UInt64(vm.compressor_page_count),
-                                  pageSize: UInt64(pageSize), physical: ProcessInfo.processInfo.physicalMemory)
+        return SystemStats.memory(
+            appPages: app, wiredPages: UInt64(vm.wire_count),
+            compressedPages: UInt64(vm.compressor_page_count),
+            pageSize: UInt64(pageSize), physical: ProcessInfo.processInfo.physicalMemory)
     }
 }

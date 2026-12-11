@@ -67,7 +67,9 @@ struct ShelfTile: View {
         .frame(width: size + 26)
         .overlay(alignment: .topTrailing) {
             if showsRemove, hovering {
-                Button { model.removeFromShelf(item) } label: {
+                Button {
+                    model.removeFromShelf(item)
+                } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 14))
                         .symbolRenderingMode(.palette)
@@ -96,9 +98,10 @@ struct ShelfTile: View {
 
     /// Aperçu Quick Look (image, PDF…) ; à défaut, l'icône du Finder reste affichée.
     static func thumbnail(for url: URL) async -> NSImage? {
-        let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 112, height: 112),
-                                                   scale: NSScreen.main?.backingScaleFactor ?? 2,
-                                                   representationTypes: .thumbnail)
+        let request = QLThumbnailGenerator.Request(
+            fileAt: url, size: CGSize(width: 112, height: 112),
+            scale: NSScreen.main?.backingScaleFactor ?? 2,
+            representationTypes: .thumbnail)
         return try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).nsImage
     }
 }

@@ -114,8 +114,10 @@ final class AudioOutputProvider {
 
     // MARK: Core Audio
 
-    nonisolated static func address(_ selector: AudioObjectPropertySelector,
-                        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
+    nonisolated static func address(
+        _ selector: AudioObjectPropertySelector,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+    ) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     }
 
@@ -138,12 +140,15 @@ final class AudioOutputProvider {
         return ids.compactMap { id -> AudioDevice? in
             var streamsAddr = address(kAudioDevicePropertyStreams, scope: kAudioObjectPropertyScopeOutput)
             var streamsSize: UInt32 = 0
-            guard AudioObjectGetPropertyDataSize(id, &streamsAddr, 0, nil, &streamsSize) == noErr, streamsSize > 0 else { return nil }
+            guard AudioObjectGetPropertyDataSize(id, &streamsAddr, 0, nil, &streamsSize) == noErr, streamsSize > 0
+            else { return nil }
             let transport: UInt32 = uint32(id, kAudioDevicePropertyTransportType)
             guard transport != kAudioDeviceTransportTypeAggregate, transport != kAudioDeviceTransportTypeVirtual,
-                  uint32(id, kAudioDevicePropertyIsHidden) == 0 else { return nil }
-            return AudioDevice(id: id, uid: string(id, kAudioDevicePropertyDeviceUID),
-                               name: string(id, kAudioObjectPropertyName), transport: transport)
+                uint32(id, kAudioDevicePropertyIsHidden) == 0
+            else { return nil }
+            return AudioDevice(
+                id: id, uid: string(id, kAudioDevicePropertyDeviceUID),
+                name: string(id, kAudioObjectPropertyName), transport: transport)
         }
     }
 
@@ -167,17 +172,22 @@ final class AudioOutputProvider {
 
     nonisolated static func battery(forDeviceNamed name: String) -> HeadphoneBattery? {
         guard let paired = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] else { return nil }
-        guard let device = paired.first(where: { $0.isConnected() && $0.name == name })
-            ?? paired.first(where: { $0.isConnected() && (name.contains($0.name ?? "\u{0}") || ($0.name ?? "").contains(name)) })
+        guard
+            let device = paired.first(where: { $0.isConnected() && $0.name == name })
+                ?? paired.first(where: {
+                    $0.isConnected() && (name.contains($0.name ?? "\u{0}") || ($0.name ?? "").contains(name))
+                })
         else { return nil }
 
         func level(_ key: String) -> Int? {
             guard device.responds(to: NSSelectorFromString(key)),
-                  let n = device.value(forKey: key) as? NSNumber, n.intValue > 0, n.intValue <= 100 else { return nil }
+                let n = device.value(forKey: key) as? NSNumber, n.intValue > 0, n.intValue <= 100
+            else { return nil }
             return n.intValue
         }
-        let b = HeadphoneBattery(left: level("batteryPercentLeft"), right: level("batteryPercentRight"),
-                                 caseLevel: level("batteryPercentCase"), single: level("batteryPercentSingle"))
+        let b = HeadphoneBattery(
+            left: level("batteryPercentLeft"), right: level("batteryPercentRight"),
+            caseLevel: level("batteryPercentCase"), single: level("batteryPercentSingle"))
         return b.isEmpty ? nil : b
     }
 }

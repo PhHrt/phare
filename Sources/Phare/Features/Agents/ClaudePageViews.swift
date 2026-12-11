@@ -17,8 +17,9 @@ struct ClaudePageView: View {
             }
         }
         .id(request.id)
-        .frame(height: request.isPlan ? Layout.widePlan : max(model.permissionCardHeight - 8, Layout.permissionCard),
-               alignment: .top)
+        .frame(
+            height: request.isPlan ? Layout.widePlan : max(model.permissionCardHeight - 8, Layout.permissionCard),
+            alignment: .top)
     }
 }
 
@@ -34,24 +35,33 @@ struct InlineClaudeCard: View {
                     HStack(spacing: 10) {
                         AgentCharacterView(mood: .curious)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(caption(question)).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+                            Text(caption(question)).font(.system(size: 11, weight: .semibold)).foregroundStyle(
+                                .secondary
+                            ).lineLimit(1)
                             Text(question.question).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                         }
                         Spacer(minLength: 8)
                         countdown
-                        Button { model.answerInTerminal(request) } label: { Text("Terminal").foregroundStyle(.secondary) }
-                            .buttonStyle(.glass)
-                            .help("Répondre dans le terminal de Claude Code")
+                        Button {
+                            model.answerInTerminal(request)
+                        } label: {
+                            Text("Terminal").foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.glass)
+                        .help("Répondre dans le terminal de Claude Code")
                     }
                     HStack(spacing: 8) {
                         ForEach(question.options, id: \.label) { option in
-                            Button { model.answerQuestions(request, [question.question: option.label]) } label: {
+                            Button {
+                                model.answerQuestions(request, [question.question: option.label])
+                            } label: {
                                 VStack(spacing: 0) {
                                     // L'île ne prend jamais le focus : sans couleur explicite, macOS grise le texte.
                                     Text(option.label).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
                                         .foregroundStyle(.primary)
                                     if !option.description.isEmpty {
-                                        Text(option.description).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
+                                        Text(option.description).font(.system(size: 10.5)).foregroundStyle(.secondary)
+                                            .lineLimit(1)
                                     }
                                 }
                                 .frame(maxWidth: .infinity)
@@ -69,23 +79,34 @@ struct InlineClaudeCard: View {
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 5) {
                             AgentDot(kind: request.agent, size: 6)
-                            Text((request.isNotice ? String(localized: "\(request.agent.name) attend ton accord")
-                                                   : String(localized: "\(request.agent.productName) demande l'autorisation"))
-                                 + (request.project.map { " · \($0)" } ?? ""))
+                            Text(
+                                (request.isNotice
+                                    ? String(localized: "\(request.agent.name) attend ton accord")
+                                    : String(localized: "\(request.agent.productName) demande l'autorisation"))
+                                    + (request.project.map { " · \($0)" } ?? ""))
                         }
-                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
-                        Text(request.summary).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+                        Text(request.summary).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(
+                            .middle)
                     }
                     Spacer(minLength: 8)
                     if request.isNotice {
                         // Gemini ne laisse pas répondre d'ici : on y retourne.
-                        Button { model.dismissNotice(request) } label: { Text("Ignorer").foregroundStyle(.primary) }
-                            .buttonStyle(.glass)
+                        Button {
+                            model.dismissNotice(request)
+                        } label: {
+                            Text("Ignorer").foregroundStyle(.primary)
+                        }
+                        .buttonStyle(.glass)
                         Button("Ouvrir le terminal") { model.openNotice(request) }
                             .buttonStyle(TintedGlassButtonStyle(tint: request.agent.tint))
                     } else {
-                        Button { model.respondToPermission(request, .deny) } label: { Text("Refuser").foregroundStyle(.primary) }
-                            .buttonStyle(.glass)
+                        Button {
+                            model.respondToPermission(request, .deny)
+                        } label: {
+                            Text("Refuser").foregroundStyle(.primary)
+                        }
+                        .buttonStyle(.glass)
                         Button("Autoriser") { model.respondToPermission(request, .allow) }
                             .buttonStyle(TintedGlassButtonStyle(tint: .green))
                     }
@@ -128,8 +149,11 @@ struct WidePlanView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     AgentCharacterView(mood: .curious)
-                    Text([String(localized: "Plan de Claude Code"), request.project].compactMap { $0 }.joined(separator: " · "))
-                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).lineLimit(2)
+                    Text(
+                        [String(localized: "Plan de Claude Code"), request.project].compactMap { $0 }.joined(
+                            separator: " · ")
+                    )
+                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).lineLimit(2)
                 }
                 Text(PlanMarkdown.title(plan))
                     .font(.system(size: 15, weight: .semibold))
@@ -143,12 +167,17 @@ struct WidePlanView: View {
                         .lineLimit(2...3)
                         .focused($feedbackFocused)
                         .onSubmit(sendRevision)
-                        .onExitCommand { revising = false; model.endTextEntry() }
+                        .onExitCommand {
+                            revising = false
+                            model.endTextEntry()
+                        }
                         .padding(8)
                         .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     button(String(localized: "Envoyer la remarque"), prominent: true, tint: .orange, run: sendRevision)
                 } else {
-                    button(String(localized: "Accepter le plan"), prominent: true, tint: .green) { model.approvePlan(request) }
+                    button(String(localized: "Accepter le plan"), prominent: true, tint: .green) {
+                        model.approvePlan(request)
+                    }
                     button("Continuer à planifier", prominent: false) {
                         revising = true
                         model.beginTextEntry(.planFeedback)
@@ -156,10 +185,14 @@ struct WidePlanView: View {
                     }
                 }
                 HStack(spacing: 8) {
-                    Button { model.answerInTerminal(request) } label: { Text("Terminal").foregroundStyle(.secondary) }
-                        .buttonStyle(.glass)
-                        .controlSize(.small)
-                        .help("Répondre dans Claude Code")
+                    Button {
+                        model.answerInTerminal(request)
+                    } label: {
+                        Text("Terminal").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.glass)
+                    .controlSize(.small)
+                    .help("Répondre dans Claude Code")
                     TimelineView(.periodic(from: .now, by: 1)) { ctx in
                         Text("\(request.remaining(at: ctx.date)) s")
                             .font(.system(size: 11, design: .rounded)).monospacedDigit().foregroundStyle(.tertiary)

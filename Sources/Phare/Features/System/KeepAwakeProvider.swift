@@ -1,7 +1,7 @@
 import Foundation
 import IOKit.pwr_mgt
-import PhareCore
 import Observation
+import PhareCore
 
 /// Empêche la veille du Mac (assertion IOKit, comme `caffeinate`) : à la main depuis l'île, ou tout seul pendant
 /// qu'une session Claude Code travaille. Rien n'est gardé au redémarrage de Phare.
@@ -48,7 +48,9 @@ final class KeepAwakeProvider {
     /// Les sessions Claude Code changent (nouveau signal) : on réévalue tout de suite.
     private func observeSessions() {
         guard let model else { return }
-        withObservationTracking { _ = model.agentSessions } onChange: { [weak self] in
+        withObservationTracking {
+            _ = model.agentSessions
+        } onChange: { [weak self] in
             DispatchQueue.main.async {
                 self?.evaluate()
                 self?.observeSessions()
@@ -63,8 +65,9 @@ final class KeepAwakeProvider {
             model.keepAwakeManual = false
             model.keepAwakeUntil = nil
         }
-        let level = KeepAwake.level(manualOn: model.keepAwakeManual, manualUntil: model.keepAwakeUntil,
-                                    autoForAgents: Prefs.keepAwakeForAgents, sessions: model.agentSessions, now: now)
+        let level = KeepAwake.level(
+            manualOn: model.keepAwakeManual, manualUntil: model.keepAwakeUntil,
+            autoForAgents: Prefs.keepAwakeForAgents, sessions: model.agentSessions, now: now)
         apply(level)
     }
 
@@ -85,8 +88,11 @@ final class KeepAwakeProvider {
         case .display: type = kIOPMAssertPreventUserIdleDisplaySleep as String
         }
         let reason = level == .system ? "Phare : une session Claude Code travaille" : "Phare : Mac gardé éveillé"
-        let result = IOPMAssertionCreateWithName(type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                                 reason as CFString, &assertion)
-        DebugLog.write("éveil: \(level == .system ? "Mac (agent)" : "Mac et écran") \(result == kIOReturnSuccess ? "ok" : "échec \(result)")")
+        let result = IOPMAssertionCreateWithName(
+            type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
+            reason as CFString, &assertion)
+        DebugLog.write(
+            "éveil: \(level == .system ? "Mac (agent)" : "Mac et écran") \(result == kIOReturnSuccess ? "ok" : "échec \(result)")"
+        )
     }
 }

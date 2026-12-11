@@ -1,27 +1,29 @@
 import Foundation
 import Testing
+
 @testable import PhareCore
 
 @Suite("Météo de vol")
 struct FlightWeatherTests {
     typealias FW = FlightWeather
 
-    static let config = FW.Config(aerodrome: "LFPN", metarStations: ["LFPN", "LFPO"], tafStation: "LFPO",
-                                  runways: [70, 250], calendars: ["Famille"],
-                                  patterns: FW.generalPatterns + ["aerogest", #"\bLFPN\b"#, "toussus"])
+    static let config = FW.Config(
+        aerodrome: "LFPN", metarStations: ["LFPN", "LFPO"], tafStation: "LFPO",
+        runways: [70, 250], calendars: ["Famille"],
+        patterns: FW.generalPatterns + ["aerogest", #"\bLFPN\b"#, "toussus"])
 
     // Réponses réelles de l'API (1er décembre 2026, 22 h 30 Z).
     static let metarJSON = """
-    [{"icaoId":"LFPN","obsTime":1796164200,"rawOb":"METAR LFPN 012230Z AUTO 18007KT 8000 OVC005 06/06 Q1027","wdir":180,"wspd":7,"wgst":null,"visib":4.97,"clouds":[{"cover":"OVC","base":500}],"wxString":null},
-     {"icaoId":"LFPO","obsTime":1796164200,"rawOb":"METAR LFPO 012230Z 17005KT 9999 FEW010 BKN066 06/06 Q1027 NOSIG","wdir":170,"wspd":5,"wgst":null,"visib":"6+","clouds":[{"cover":"FEW","base":1000},{"cover":"BKN","base":6600}],"wxString":null}]
-    """
+        [{"icaoId":"LFPN","obsTime":1796164200,"rawOb":"METAR LFPN 012230Z AUTO 18007KT 8000 OVC005 06/06 Q1027","wdir":180,"wspd":7,"wgst":null,"visib":4.97,"clouds":[{"cover":"OVC","base":500}],"wxString":null},
+         {"icaoId":"LFPO","obsTime":1796164200,"rawOb":"METAR LFPO 012230Z 17005KT 9999 FEW010 BKN066 06/06 Q1027 NOSIG","wdir":170,"wspd":5,"wgst":null,"visib":"6+","clouds":[{"cover":"FEW","base":1000},{"cover":"BKN","base":6600}],"wxString":null}]
+        """
     static let tafJSON = """
-    [{"rawTAF":"TAF LFPO 011700Z 0118/0224 18006KT 9999 OVC008 PROB40 TEMPO 0118/0122 BKN012 BECMG 0122/0124 SCT030 PROB40 TEMPO 0210/0216 BKN012","validTimeFrom":1796148000,"validTimeTo":1796256000,"fcsts":[
-     {"timeFrom":1796148000,"timeTo":1796162400,"fcstChange":null,"probability":null,"wdir":180,"wspd":6,"wgst":null,"visib":"6+","clouds":[{"cover":"OVC","base":800,"type":null}],"wxString":null},
-     {"timeFrom":1796148000,"timeTo":1796162400,"fcstChange":"TEMPO","probability":40,"wdir":null,"wspd":null,"wgst":null,"visib":"","clouds":[{"cover":"BKN","base":1200,"type":null}],"wxString":null},
-     {"timeFrom":1796162400,"timeTo":1796256000,"fcstChange":"BECMG","probability":null,"wdir":180,"wspd":6,"wgst":null,"visib":"6+","clouds":[{"cover":"SCT","base":3000,"type":null}],"wxString":null},
-     {"timeFrom":1796205600,"timeTo":1796227200,"fcstChange":"TEMPO","probability":40,"wdir":null,"wspd":null,"wgst":null,"visib":"","clouds":[{"cover":"BKN","base":1200,"type":null}],"wxString":null}]}]
-    """
+        [{"rawTAF":"TAF LFPO 011700Z 0118/0224 18006KT 9999 OVC008 PROB40 TEMPO 0118/0122 BKN012 BECMG 0122/0124 SCT030 PROB40 TEMPO 0210/0216 BKN012","validTimeFrom":1796148000,"validTimeTo":1796256000,"fcsts":[
+         {"timeFrom":1796148000,"timeTo":1796162400,"fcstChange":null,"probability":null,"wdir":180,"wspd":6,"wgst":null,"visib":"6+","clouds":[{"cover":"OVC","base":800,"type":null}],"wxString":null},
+         {"timeFrom":1796148000,"timeTo":1796162400,"fcstChange":"TEMPO","probability":40,"wdir":null,"wspd":null,"wgst":null,"visib":"","clouds":[{"cover":"BKN","base":1200,"type":null}],"wxString":null},
+         {"timeFrom":1796162400,"timeTo":1796256000,"fcstChange":"BECMG","probability":null,"wdir":180,"wspd":6,"wgst":null,"visib":"6+","clouds":[{"cover":"SCT","base":3000,"type":null}],"wxString":null},
+         {"timeFrom":1796205600,"timeTo":1796227200,"fcstChange":"TEMPO","probability":40,"wdir":null,"wspd":null,"wgst":null,"visib":"","clouds":[{"cover":"BKN","base":1200,"type":null}],"wxString":null}]}]
+        """
 
     static func decoded() throws -> ([FW.Metar], FW.Taf) {
         let metars = try JSONDecoder().decode([FW.Metar].self, from: Data(metarJSON.utf8))
@@ -50,7 +52,8 @@ struct FlightWeatherTests {
         let (metars, taf) = try Self.decoded()
         // 2 décembre, 11 h → 12 h 30 Z : BECMG dans les minima, PROB40 TEMPO BKN012 dehors.
         let start = Date(timeIntervalSince1970: 1796205600 + 3600)
-        let b = FW.evaluate(metars: metars, taf: taf, start: start, end: start.addingTimeInterval(5400), config: Self.config)
+        let b = FW.evaluate(
+            metars: metars, taf: taf, start: start, end: start.addingTimeInterval(5400), config: Self.config)
         #expect(b.verdict == .marginal)
         #expect(b.summary == "plafond \(1200.formatted()) ft < \(2000.formatted()) (temporaire)")
         #expect(b.metars.map(\.station) == ["LFPN", "LFPO"])
@@ -59,7 +62,8 @@ struct FlightWeatherTests {
     @Test func flightTonightIsOutsideTheMinima() throws {
         let (metars, taf) = try Self.decoded()
         let start = Date(timeIntervalSince1970: 1796150000)
-        let b = FW.evaluate(metars: metars, taf: taf, start: start, end: start.addingTimeInterval(3600), config: Self.config)
+        let b = FW.evaluate(
+            metars: metars, taf: taf, start: start, end: start.addingTimeInterval(3600), config: Self.config)
         #expect(b.verdict == .bad)
         #expect(b.summary.hasPrefix("plafond 800 ft < \(2000.formatted())"))
     }
@@ -67,22 +71,30 @@ struct FlightWeatherTests {
     @Test func flightAfterTheTafIsUnknownNeverGreen() throws {
         let (metars, taf) = try Self.decoded()
         let start = Date(timeIntervalSince1970: 1796256000 + 7200)
-        let b = FW.evaluate(metars: metars, taf: taf, start: start, end: start.addingTimeInterval(3600), config: Self.config)
+        let b = FW.evaluate(
+            metars: metars, taf: taf, start: start, end: start.addingTimeInterval(3600), config: Self.config)
         #expect(b.verdict == .unknown)
         #expect(b.summary == "prévision pas encore publiée pour ce vol")
         #expect(FW.evaluate(metars: [], taf: nil, start: start, end: start, config: Self.config).verdict == .unknown)
     }
 
     @Test func goodWhenEverythingFits() {
-        let ok = FW.Conditions(wdir: .number(250), wspd: 8, visib: .text("6+"), clouds: [.init(cover: "SCT", base: 3500)])
-        let taf = FW.Taf(rawTAF: nil, validTimeFrom: 0, validTimeTo: 10_000,
-                         fcsts: [.init(timeFrom: 0, timeTo: 10_000, conditions: ok)])
-        let b = FW.evaluate(metars: [], taf: taf, start: Date(timeIntervalSince1970: 1000),
-                            end: Date(timeIntervalSince1970: 5000), config: Self.config)
+        let ok = FW.Conditions(
+            wdir: .number(250), wspd: 8, visib: .text("6+"), clouds: [.init(cover: "SCT", base: 3500)])
+        let taf = FW.Taf(
+            rawTAF: nil, validTimeFrom: 0, validTimeTo: 10_000,
+            fcsts: [.init(timeFrom: 0, timeTo: 10_000, conditions: ok)])
+        let b = FW.evaluate(
+            metars: [], taf: taf, start: Date(timeIntervalSince1970: 1000),
+            end: Date(timeIntervalSince1970: 5000), config: Self.config)
         #expect(b.verdict == .good)
         // Un trou dans les périodes de base : inconnu.
-        let gap = FW.Taf(rawTAF: nil, validTimeFrom: 0, validTimeTo: 10_000,
-                         fcsts: [.init(timeFrom: 0, timeTo: 2000, conditions: ok), .init(timeFrom: 3000, timeTo: 10_000, fcstChange: "FM", conditions: ok)])
+        let gap = FW.Taf(
+            rawTAF: nil, validTimeFrom: 0, validTimeTo: 10_000,
+            fcsts: [
+                .init(timeFrom: 0, timeTo: 2000, conditions: ok),
+                .init(timeFrom: 3000, timeTo: 10_000, fcstChange: "FM", conditions: ok),
+            ])
         #expect(FW.coverage(gap, from: 1000, to: 5000) != nil)
     }
 
@@ -99,7 +111,8 @@ struct FlightWeatherTests {
     @Test func forbiddenPhenomena() {
         let storm = FW.Conditions(wdir: .number(250), wspd: 5, visib: .number(6), wxString: "TSRA")
         #expect(FW.issues(storm, config: Self.config) == ["orage"])
-        let cb = FW.Conditions(wdir: .number(250), wspd: 5, visib: .number(6), clouds: [.init(cover: "SCT", base: 3000, type: "CB")])
+        let cb = FW.Conditions(
+            wdir: .number(250), wspd: 5, visib: .number(6), clouds: [.init(cover: "SCT", base: 3000, type: "CB")])
         #expect(FW.issues(cb, config: Self.config) == ["cumulonimbus"])
         let light = FW.Conditions(wdir: .number(250), wspd: 5, visib: .number(6), wxString: "-RA")
         #expect(FW.issues(light, config: Self.config).isEmpty)
@@ -116,9 +129,9 @@ struct FlightWeatherTests {
 
     @Test func readsThePortalProfile() {
         let json = """
-        {"aviation":{"aerodrome":"LFPN","terrains_metar":["LFPN","LFPO"],"terrain_taf":"LFPO","pistes":[70,250],
-         "calendriers_vols":["Famille"],"motifs_vol":["aerogest"],"minima":{"vent_max_kt":12}}}
-        """
+            {"aviation":{"aerodrome":"LFPN","terrains_metar":["LFPN","LFPO"],"terrain_taf":"LFPO","pistes":[70,250],
+             "calendriers_vols":["Famille"],"motifs_vol":["aerogest"],"minima":{"vent_max_kt":12}}}
+            """
         let c = FW.config(fromPortalProfile: Data(json.utf8))
         #expect(c?.tafStation == "LFPO")
         #expect(c?.runways == [70, 250])
@@ -134,11 +147,22 @@ struct FlightWeatherTests {
         cal.timeZone = TimeZone(identifier: "Europe/Paris")!
         let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 20))!
         let at = { (d: Int, h: Int) in cal.date(from: DateComponents(year: 2026, month: 12, day: d, hour: h))! }
-        #expect(FW.whenLabel(start: at(1, 21), end: at(1, 22), now: now, calendar: cal, locale: Locale(identifier: "fr_FR")) == "aujourd'hui 21:00")
-        #expect(FW.whenLabel(start: at(2, 11), end: at(2, 12), now: now, calendar: cal, locale: Locale(identifier: "fr_FR")) == "demain 11:00")
-        #expect(FW.whenLabel(start: at(3, 9), end: at(3, 10), now: now, calendar: cal, locale: Locale(identifier: "fr_FR")) == "jeu. 09:00")
-        #expect(FW.whenLabel(start: at(1, 19), end: at(1, 21), now: now, calendar: cal, locale: Locale(identifier: "fr_FR")) == "en cours")
+        #expect(
+            FW.whenLabel(start: at(1, 21), end: at(1, 22), now: now, calendar: cal, locale: Locale(identifier: "fr_FR"))
+                == "aujourd'hui 21:00")
+        #expect(
+            FW.whenLabel(start: at(2, 11), end: at(2, 12), now: now, calendar: cal, locale: Locale(identifier: "fr_FR"))
+                == "demain 11:00")
+        #expect(
+            FW.whenLabel(start: at(3, 9), end: at(3, 10), now: now, calendar: cal, locale: Locale(identifier: "fr_FR"))
+                == "jeu. 09:00")
+        #expect(
+            FW.whenLabel(start: at(1, 19), end: at(1, 21), now: now, calendar: cal, locale: Locale(identifier: "fr_FR"))
+                == "en cours")
         // Dans plus d'une semaine : la date en plus du jour.
-        #expect(FW.whenLabel(start: at(12, 10), end: at(12, 11), now: now, calendar: cal, locale: Locale(identifier: "fr_FR")) == "sam. 12 déc. 10:00")
+        #expect(
+            FW.whenLabel(
+                start: at(12, 10), end: at(12, 11), now: now, calendar: cal, locale: Locale(identifier: "fr_FR"))
+                == "sam. 12 déc. 10:00")
     }
 }

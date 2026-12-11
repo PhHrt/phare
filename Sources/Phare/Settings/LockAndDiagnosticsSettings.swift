@@ -24,7 +24,9 @@ struct LockScreenSettings: View {
                 .disabled(!enabled)
                 Toggle("Paroles mot par mot", isOn: $wordByWord).disabled(!enabled)
             } footer: {
-                Text("Repose sur une API privée de macOS : une mise à jour du système peut faire disparaître la carte, sans autre effet.")
+                Text(
+                    "Repose sur une API privée de macOS : une mise à jour du système peut faire disparaître la carte, sans autre effet."
+                )
             }
             Section("Widgets") {
                 Toggle("Météo", isOn: $weather)
@@ -50,13 +52,20 @@ struct DiagnosticsView: View {
         Form {
             Section("Ressources (Phare)") {
                 LabeledContent("CPU", value: String(format: "%.1f %%", sample.cpuPercent))
-                LabeledContent("Mémoire", value: ByteCountFormatter.string(fromByteCount: Int64(sample.footprint), countStyle: .memory))
+                LabeledContent(
+                    "Mémoire",
+                    value: ByteCountFormatter.string(fromByteCount: Int64(sample.footprint), countStyle: .memory))
                 LabeledContent("Helper musique", value: sample.helperRunning ? "en marche" : "arrêté")
             }
             Section("Audio") {
                 LabeledContent("Sortie", value: model.audio.current?.name ?? "—")
-                LabeledContent("Lecture", value: model.nowPlaying.map { "\($0.title) — \($0.appName ?? "?")" } ?? "rien")
-                LabeledContent("Paroles", value: model.lyrics.map { $0.isSynced ? "synchronisées (\($0.lines.count) lignes)" : "non synchronisées" } ?? "aucune")
+                LabeledContent(
+                    "Lecture", value: model.nowPlaying.map { "\($0.title) — \($0.appName ?? "?")" } ?? "rien")
+                LabeledContent(
+                    "Paroles",
+                    value: model.lyrics.map {
+                        $0.isSynced ? "synchronisées (\($0.lines.count) lignes)" : "non synchronisées"
+                    } ?? "aucune")
                 if store.engineStatus.isEmpty {
                     LabeledContent("Égaliseur", value: "aucun actif")
                 }
@@ -65,9 +74,12 @@ struct DiagnosticsView: View {
                 }
             }
             Section("Autres") {
-                LabeledContent("Météo", value: model.weather.map { "\(Int($0.temperature.rounded()))° \($0.place)" } ?? "—")
+                LabeledContent(
+                    "Météo", value: model.weather.map { "\(Int($0.temperature.rounded()))° \($0.place)" } ?? "—")
                 LabeledContent("Concentration", value: model.isFocusActive ? "active" : "inactive")
-                LabeledContent("Batterie", value: model.battery.map { "\($0.percent) %\($0.pluggedIn ? " · secteur" : "")" } ?? "—")
+                LabeledContent(
+                    "Batterie", value: model.battery.map { "\($0.percent) %\($0.pluggedIn ? " · secteur" : "")" } ?? "—"
+                )
             }
             Section {
                 HStack {
@@ -89,8 +101,9 @@ struct DiagnosticsView: View {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         var lines = [
             "Phare \(v) · macOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
-            String(format: "CPU %.1f %% · mémoire %@", sample.cpuPercent,
-                   ByteCountFormatter.string(fromByteCount: Int64(sample.footprint), countStyle: .memory)),
+            String(
+                format: "CPU %.1f %% · mémoire %@", sample.cpuPercent,
+                ByteCountFormatter.string(fromByteCount: Int64(sample.footprint), countStyle: .memory)),
             "Helper musique : \(sample.helperRunning ? "en marche" : "arrêté")",
             "Sortie : \(model.audio.current?.name ?? "—") (transport \(model.audio.current?.transport ?? 0))",
             "Lecture : \(model.nowPlaying?.appName ?? "rien") · paroles \(model.lyrics?.lines.count ?? 0) lignes",
@@ -112,7 +125,8 @@ struct ResourceSample {
     @MainActor static func now() -> ResourceSample {
         var usage = rusage()
         getrusage(RUSAGE_SELF, &usage)
-        let cpu = Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec)
+        let cpu =
+            Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec)
             + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1_000_000
         let wall = Date()
         var percent = 0.0
@@ -129,8 +143,9 @@ struct ResourceSample {
             }
         }
         let helper = ProcessHelpers.isRunning(nameContains: "run.pl")
-        return ResourceSample(cpuPercent: max(percent, 0), footprint: kr == KERN_SUCCESS ? info.phys_footprint : 0,
-                              helperRunning: helper)
+        return ResourceSample(
+            cpuPercent: max(percent, 0), footprint: kr == KERN_SUCCESS ? info.phys_footprint : 0,
+            helperRunning: helper)
     }
 }
 

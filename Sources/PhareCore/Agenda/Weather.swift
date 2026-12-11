@@ -77,9 +77,10 @@ public struct OpenMeteoForecast: Decodable, Sendable {
     public var daily: Daily?
 
     public func report(place: String) -> WeatherReport {
-        WeatherReport(temperature: current.temperature_2m, code: current.weather_code, isDay: current.is_day == 1,
-                      high: daily?.temperature_2m_max?.first ?? nil, low: daily?.temperature_2m_min?.first ?? nil,
-                      place: place)
+        WeatherReport(
+            temperature: current.temperature_2m, code: current.weather_code, isDay: current.is_day == 1,
+            high: daily?.temperature_2m_max?.first ?? nil, low: daily?.temperature_2m_min?.first ?? nil,
+            place: place)
     }
 
     public static func url(latitude: Double, longitude: Double) -> URL {

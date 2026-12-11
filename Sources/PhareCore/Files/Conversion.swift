@@ -109,16 +109,19 @@ public enum Conversion {
     static func sameFormat(_ target: Target, _ ext: String) -> Bool {
         switch (target, ext) {
         case (.jpeg, "jpg"), (.jpeg, "jpeg"), (.png, "png"), (.heic, "heic"), (.heic, "heif"),
-             (.tiff, "tif"), (.tiff, "tiff"), (.docx, "docx"), (.rtf, "rtf"), (.text, "txt"), (.text, "text"),
-             (.html, "html"), (.html, "htm"), (.mp4, "mp4"), (.mov, "mov"): true
+            (.tiff, "tif"), (.tiff, "tiff"), (.docx, "docx"), (.rtf, "rtf"), (.text, "txt"), (.text, "text"),
+            (.html, "html"), (.html, "htm"), (.mp4, "mp4"), (.mov, "mov"):
+            true
         default: false
         }
     }
 
     /// Fichier de sortie à côté de l'original, nommé comme le Finder : « photo.jpg », sinon « photo 2.jpg »…
     /// Jamais l'original, jamais un fichier existant.
-    public static func outputURL(for source: URL, target: Target, suffix: String? = nil,
-                                 exists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }) -> URL {
+    public static func outputURL(
+        for source: URL, target: Target, suffix: String? = nil,
+        exists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }
+    ) -> URL {
         let dir = source.deletingLastPathComponent()
         let stem = source.deletingPathExtension().lastPathComponent + (suffix.map { " (\($0))" } ?? "")
         var candidate = dir.appendingPathComponent(stem).appendingPathExtension(target.fileExtension)

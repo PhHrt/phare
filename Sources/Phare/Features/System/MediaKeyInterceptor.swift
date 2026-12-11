@@ -18,13 +18,12 @@ final class MediaKeyInterceptor {
 
     private typealias SetBrightness = @convention(c) (CGDirectDisplayID, Float) -> Int32
     private typealias GetBrightness = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
-    private static let displayServices = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY)
+    private static let displayServices = dlopen(
+        "/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY)
     private let setBrightness: SetBrightness? = displayServices.flatMap { dlsym($0, "DisplayServicesSetBrightness") }
         .map { unsafeBitCast($0, to: SetBrightness.self) }
     private let getBrightness: GetBrightness? = displayServices.flatMap { dlsym($0, "DisplayServicesGetBrightness") }
         .map { unsafeBitCast($0, to: GetBrightness.self) }
-
-
 
     init(model: IslandModel) {
         self.model = model
@@ -40,7 +39,8 @@ final class MediaKeyInterceptor {
     private var brightnessTarget: Double?
 
     func start() {
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) {
+            [weak self] _ in
             MainActor.assumeIsolated { self?.update() }
         }
         update()
@@ -80,9 +80,12 @@ final class MediaKeyInterceptor {
             return
         }
         let mask = CGEventMask(1) << CGEventMask(NSEvent.EventType.systemDefined.rawValue)
-        guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
-                                          eventsOfInterest: mask, callback: mediaKeyCallback,
-                                          userInfo: Unmanaged.passUnretained(self).toOpaque()) else {
+        guard
+            let tap = CGEvent.tapCreate(
+                tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
+                eventsOfInterest: mask, callback: mediaKeyCallback,
+                userInfo: Unmanaged.passUnretained(self).toOpaque())
+        else {
             DebugLog.write("touches: interception impossible")
             return
         }
@@ -188,8 +191,10 @@ final class MediaKeyInterceptor {
         NSSound(contentsOfFile: path, byReference: true)?.play()
     }
 
-    private static func address(_ selector: AudioObjectPropertySelector,
-                                scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
+    private static func address(
+        _ selector: AudioObjectPropertySelector,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+    ) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     }
 
@@ -198,20 +203,23 @@ final class MediaKeyInterceptor {
         var id = AudioDeviceID(0)
         var size = UInt32(MemoryLayout<AudioDeviceID>.size)
         guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &id) == noErr,
-              id != 0 else { return nil }
+            id != 0
+        else { return nil }
         return id
     }
 
     /// Sortie sans volume réglable (HDMI, certains DAC) : macOS garde la main.
     private static func volumeSettable(_ device: AudioDeviceID) -> Bool {
-        var addr = address(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioDevicePropertyScopeOutput)
+        var addr = address(
+            kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioDevicePropertyScopeOutput)
         var settable: DarwinBoolean = false
         return AudioObjectHasProperty(device, &addr)
             && AudioObjectIsPropertySettable(device, &addr, &settable) == noErr && settable.boolValue
     }
 
     private static func volume(_ device: AudioDeviceID) -> Double? {
-        var addr = address(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioDevicePropertyScopeOutput)
+        var addr = address(
+            kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioDevicePropertyScopeOutput)
         var value: Float32 = 0
         var size = UInt32(MemoryLayout<Float32>.size)
         guard AudioObjectGetPropertyData(device, &addr, 0, nil, &size, &value) == noErr else { return nil }
@@ -219,7 +227,8 @@ final class MediaKeyInterceptor {
     }
 
     private static func setVolume(_ device: AudioDeviceID, _ level: Double) {
-        var addr = address(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioDevicePropertyScopeOutput)
+        var addr = address(
+            kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioDevicePropertyScopeOutput)
         var value = Float32(level)
         AudioObjectSetPropertyData(device, &addr, 0, nil, UInt32(MemoryLayout<Float32>.size), &value)
     }
@@ -260,7 +269,8 @@ private let mediaKeyCallback: CGEventTapCallBack = { _, type, event, refcon in
         return pass
     }
     guard type.rawValue == UInt32(NSEvent.EventType.systemDefined.rawValue), let ns = NSEvent(cgEvent: event),
-          let press = MediaKey.decode(subtype: Int(ns.subtype.rawValue), data1: ns.data1) else { return pass }
+        let press = MediaKey.decode(subtype: Int(ns.subtype.rawValue), data1: ns.data1)
+    else { return pass }
     let flags = ns.modifierFlags
     // ⌥ seul : macOS ouvre les réglages Son ou Moniteurs ; on le laisse faire.
     if flags.contains(.option), !flags.contains(.shift) { return pass }

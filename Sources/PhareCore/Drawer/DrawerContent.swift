@@ -39,14 +39,18 @@ public enum DrawerTimeline {
     public static let maxRows = 6
     public static let maxReminders = 2
 
-    public static func items(events: [AgendaEvent], flight: FlightBriefing?, tasks: [AgendaTask],
-                             now: Date, calendar: Calendar = .current) -> [DrawerTimelineItem] {
+    public static func items(
+        events: [AgendaEvent], flight: FlightBriefing?, tasks: [AgendaTask],
+        now: Date, calendar: Calendar = .current
+    ) -> [DrawerTimelineItem] {
         let endOfDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
-        var items: [DrawerTimelineItem] = events
+        var items: [DrawerTimelineItem] =
+            events
             .filter { !$0.isAllDay && $0.end > now && $0.start < endOfDay }
             .map { .event($0, inProgress: $0.start <= now) }
         if let flight, flight.end > now, flight.start < endOfDay { items.append(.flight(flight)) }
-        let reminders = tasks
+        let reminders =
+            tasks
             .filter { $0.hasTime && ($0.due.map { $0 >= now && $0 < endOfDay } ?? false) }
             .sorted { ($0.due ?? .distantFuture) < ($1.due ?? .distantFuture) }
             .prefix(maxReminders)

@@ -27,8 +27,10 @@ public struct SystemStats: Equatable, Sendable {
         }
     }
 
-    public init(cpu: Double = 0, memory: Double = 0, download: Double = 0, upload: Double = 0,
-                pressure: MemoryPressure = .normal) {
+    public init(
+        cpu: Double = 0, memory: Double = 0, download: Double = 0, upload: Double = 0,
+        pressure: MemoryPressure = .normal
+    ) {
         self.cpu = cpu
         self.memory = memory
         self.download = download
@@ -44,9 +46,15 @@ public struct SystemStats: Equatable, Sendable {
         public var received: UInt64, sent: UInt64
         public var at: Date
 
-        public init(user: UInt64, system: UInt64, nice: UInt64, idle: UInt64, received: UInt64, sent: UInt64, at: Date) {
-            self.user = user; self.system = system; self.nice = nice; self.idle = idle
-            self.received = received; self.sent = sent; self.at = at
+        public init(user: UInt64, system: UInt64, nice: UInt64, idle: UInt64, received: UInt64, sent: UInt64, at: Date)
+        {
+            self.user = user
+            self.system = system
+            self.nice = nice
+            self.idle = idle
+            self.received = received
+            self.sent = sent
+            self.at = at
         }
     }
 
@@ -68,8 +76,10 @@ public struct SystemStats: Equatable, Sendable {
     }
 
     /// Part de mémoire utilisée, comme « Mémoire utilisée » dans le Moniteur d'activité (app + câblée + compressée).
-    public static func memory(appPages: UInt64, wiredPages: UInt64, compressedPages: UInt64,
-                              pageSize: UInt64, physical: UInt64) -> Double {
+    public static func memory(
+        appPages: UInt64, wiredPages: UInt64, compressedPages: UInt64,
+        pageSize: UInt64, physical: UInt64
+    ) -> Double {
         guard physical > 0 else { return 0 }
         let used = Double((appPages + wiredPages + compressedPages) * pageSize)
         return min(max(used / Double(physical), 0), 1)

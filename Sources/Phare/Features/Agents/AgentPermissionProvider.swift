@@ -22,8 +22,9 @@ final class AgentPermissionProvider {
             guard let self else { return }
             self.answered.insert(request.id)
             // Personne n'attend de réponse : on retire simplement l'alerte.
-            try? FileManager.default.removeItem(at: PermissionRequest.baseURL
-                .appendingPathComponent("requests").appendingPathComponent("\(request.id).json"))
+            try? FileManager.default.removeItem(
+                at: PermissionRequest.baseURL
+                    .appendingPathComponent("requests").appendingPathComponent("\(request.id).json"))
             self.refresh()
         }
         model.approvePlan = { [weak self] request in
@@ -75,7 +76,9 @@ final class AgentPermissionProvider {
         answered.insert(request.id)
         if model?.textEntry == .planFeedback { model?.endTextEntry() }
         Self.writeResponse(data, for: request)
-        DebugLog.write("agent: réponse \(request.isPlan ? "plan" : request.isQuestion ? "question" : "autorisation") \(request.id)")
+        DebugLog.write(
+            "agent: réponse \(request.isPlan ? "plan" : request.isQuestion ? "question" : "autorisation") \(request.id)"
+        )
         refresh()
     }
 

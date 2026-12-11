@@ -4,7 +4,8 @@ import Foundation
 import PortalKit
 
 let args = CommandLine.arguments
-guard args.count >= 4, let url = URL(string: args[1]), let pairing = PortalPairing(url: url), let port = UInt16(args[2]) else {
+guard args.count >= 4, let url = URL(string: args[1]), let pairing = PortalPairing(url: url), let port = UInt16(args[2])
+else {
     print("usage: portal-send <lien d'appairage> <port> (--text \"…\" | <fichier>) [transition]")
     exit(2)
 }

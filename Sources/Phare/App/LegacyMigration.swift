@@ -10,7 +10,8 @@ enum LegacyMigration {
         let defaults = UserDefaults.standard
         // Déjà utilisateur (Island ou Phare avant l'accueil) : pas d'accueil.
         if defaults.object(forKey: Prefs.Key.onboardingDone) == nil,
-           defaults.bool(forKey: doneKey) || defaults.persistentDomain(forName: oldDomain) != nil {
+            defaults.bool(forKey: doneKey) || defaults.persistentDomain(forName: oldDomain) != nil
+        {
             defaults.set(true, forKey: Prefs.Key.onboardingDone)
         }
         guard !defaults.bool(forKey: doneKey) else { return }
@@ -31,7 +32,10 @@ enum LegacyMigration {
     static func merge(_ old: URL, into new: URL) {
         let fm = FileManager.default
         guard fm.fileExists(atPath: old.path) else { return }
-        guard fm.fileExists(atPath: new.path) else { try? fm.moveItem(at: old, to: new); return }
+        guard fm.fileExists(atPath: new.path) else {
+            try? fm.moveItem(at: old, to: new)
+            return
+        }
         for name in (try? fm.contentsOfDirectory(atPath: old.path)) ?? [] {
             let from = old.appendingPathComponent(name), to = new.appendingPathComponent(name)
             var isDir: ObjCBool = false

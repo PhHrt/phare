@@ -1,4 +1,5 @@
 import Testing
+
 @testable import PhareCore
 
 @Suite("Ordre des blocs de l'île ouverte")
@@ -8,17 +9,23 @@ struct ExpandedSectionsTests {
     }
 
     @Test func keepsStoredOrderAndAppendsMissing() {
-        #expect(ExpandedSection.order(from: "agents, agenda") ==
-                [.agents, .agenda, .music, .flight, .reminders, .shelf, .portal, .claudeUsage, .shortcuts, .systemStats])
+        #expect(
+            ExpandedSection.order(from: "agents, agenda") == [
+                .agents, .agenda, .music, .flight, .reminders, .shelf, .portal, .claudeUsage, .shortcuts, .systemStats,
+            ])
     }
 
     @Test func ignoresUnknownAndDuplicates() {
-        #expect(ExpandedSection.order(from: "shelf,inconnu,shelf,music") ==
-                [.shelf, .music, .agenda, .flight, .reminders, .portal, .agents, .claudeUsage, .shortcuts, .systemStats])
+        #expect(
+            ExpandedSection.order(from: "shelf,inconnu,shelf,music") == [
+                .shelf, .music, .agenda, .flight, .reminders, .portal, .agents, .claudeUsage, .shortcuts, .systemStats,
+            ])
     }
 
     @Test func roundTrip() {
-        let order: [ExpandedSection] = [.portal, .music, .agents, .shortcuts, .claudeUsage, .systemStats, .agenda, .flight, .reminders, .shelf]
+        let order: [ExpandedSection] = [
+            .portal, .music, .agents, .shortcuts, .claudeUsage, .systemStats, .agenda, .flight, .reminders, .shelf,
+        ]
         #expect(ExpandedSection.order(from: ExpandedSection.serialize(order)) == order)
     }
 

@@ -33,15 +33,18 @@ public struct ClaudeUsage: Equatable, Sendable {
 
     public static func parse(_ data: Data) -> ClaudeUsage? {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let limits = json["rate_limits"] as? [String: Any] else { return nil }
+            let limits = json["rate_limits"] as? [String: Any]
+        else { return nil }
         func number(_ any: Any?) -> Double? { (any as? NSNumber)?.doubleValue }
         func window(_ key: String) -> Window? {
             guard let w = limits[key] as? [String: Any], let p = number(w["used_percentage"]),
-                  let r = number(w["resets_at"]) else { return nil }
+                let r = number(w["resets_at"])
+            else { return nil }
             return Window(percent: p, resetsAt: Date(timeIntervalSince1970: r))
         }
-        let usage = ClaudeUsage(fiveHour: window("five_hour"), sevenDay: window("seven_day"),
-                                updatedAt: Date(timeIntervalSince1970: number(json["at"]) ?? 0))
+        let usage = ClaudeUsage(
+            fiveHour: window("five_hour"), sevenDay: window("seven_day"),
+            updatedAt: Date(timeIntervalSince1970: number(json["at"]) ?? 0))
         return usage.fiveHour == nil && usage.sevenDay == nil ? nil : usage
     }
 
@@ -65,13 +68,17 @@ public struct ClaudeUsage: Equatable, Sendable {
     }
 
     /// « dans 2 h 10 », « dans 25 min », ou « jeu. 09:00 » au-delà de 24 heures.
-    public static func resetLabel(_ date: Date, now: Date, calendar: Calendar = .current, locale: Locale = .current) -> String {
+    public static func resetLabel(_ date: Date, now: Date, calendar: Calendar = .current, locale: Locale = .current)
+        -> String
+    {
         let seconds = max(0, date.timeIntervalSince(now))
         if seconds < 3600 { return String(localized: "dans \(max(1, Int((seconds / 60).rounded(.up)))) min") }
         if seconds < 24 * 3600 {
             let minutes = Int((seconds / 60).rounded(.up))
             let m = minutes % 60
-            return m == 0 ? String(localized: "dans \(minutes / 60) h") : String(localized: "dans \(minutes / 60) h \(String(format: "%02d", m))")
+            return m == 0
+                ? String(localized: "dans \(minutes / 60) h")
+                : String(localized: "dans \(minutes / 60) h \(String(format: "%02d", m))")
         }
         let f = DateFormatter()
         f.locale = locale

@@ -31,7 +31,9 @@ public enum AgentSignal: Equatable, Sendable {
     public static let usageNotificationName = AgentEvent.notificationPrefix + "usage"
 
     public static var allNotificationNames: [String] {
-        AgentEvent.allCases.map(\.notificationName) + [activityNotificationName, permissionNotificationName, usageNotificationName]
+        AgentEvent.allCases.map(\.notificationName) + [
+            activityNotificationName, permissionNotificationName, usageNotificationName,
+        ]
     }
 
     public init?(notificationName: String) {

@@ -1,4 +1,5 @@
 import Testing
+
 @testable import PhareCore
 
 @Suite("Volume et luminosité")
@@ -18,13 +19,13 @@ struct LevelHUDTests {
     @Test func showsOnlyRealChanges() {
         var w = LevelWatcher()
         var shown: [Bool] = []
-        shown.append(w.update(level: 0.5))                // première lecture
-        shown.append(w.update(level: 0.5))                // rien n'a bougé
-        shown.append(w.update(level: 0.502))              // variation infime
-        shown.append(w.update(level: 0.5625))             // une touche de volume
+        shown.append(w.update(level: 0.5))  // première lecture
+        shown.append(w.update(level: 0.5))  // rien n'a bougé
+        shown.append(w.update(level: 0.502))  // variation infime
+        shown.append(w.update(level: 0.5625))  // une touche de volume
         shown.append(w.update(level: 0.5625, muted: true))
         w.reset()
-        shown.append(w.update(level: 0.1))                // nouvelle sortie : pas d'affichage
+        shown.append(w.update(level: 0.1))  // nouvelle sortie : pas d'affichage
         shown.append(w.update(level: 0.2))
         #expect(shown == [false, false, false, true, true, false, true])
     }

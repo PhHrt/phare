@@ -59,7 +59,9 @@ public enum LRCParser {
                 let tag = rest[rest.index(after: rest.startIndex)..<close]
                 if let t = parseTimestamp(tag) {
                     times.append(t)
-                } else if tag.lowercased().hasPrefix("offset:"), let ms = Double(tag.dropFirst(7).trimmingCharacters(in: .whitespaces)) {
+                } else if tag.lowercased().hasPrefix("offset:"),
+                    let ms = Double(tag.dropFirst(7).trimmingCharacters(in: .whitespaces))
+                {
                     offset = ms / 1000
                 }
                 rest = rest[rest.index(after: close)...]
@@ -73,7 +75,8 @@ public enum LRCParser {
         }
 
         // L'offset LRC positif avance les paroles (elles s'affichent plus tôt).
-        let shifted = lines
+        let shifted =
+            lines
             .map { line -> LyricLine in
                 var l = line
                 l.time = max(0, l.time - offset)
@@ -109,7 +112,8 @@ public enum LRCParser {
         var current: Double?
         while !rest.isEmpty {
             if rest.hasPrefix("<"), let close = rest.firstIndex(of: ">"),
-               let t = parseTimestamp(rest[rest.index(after: rest.startIndex)..<close]) {
+                let t = parseTimestamp(rest[rest.index(after: rest.startIndex)..<close])
+            {
                 current = t
                 rest = rest[rest.index(after: close)...]
                 continue
@@ -196,16 +200,20 @@ public struct LyricsQuery: Equatable, Sendable {
 
     public var searchURL: URL {
         var c = URLComponents(string: "https://lrclib.net/api/search")!
-        c.queryItems = [URLQueryItem(name: "track_name", value: Self.cleanTitle(title)),
-                        URLQueryItem(name: "artist_name", value: artist)]
+        c.queryItems = [
+            URLQueryItem(name: "track_name", value: Self.cleanTitle(title)),
+            URLQueryItem(name: "artist_name", value: artist),
+        ]
         return c.url!
     }
 
     /// Retire les mentions qui empêchent la correspondance : « (Remastered 2011) », « - Live », « [Official Video] »…
     public static func cleanTitle(_ title: String) -> String {
         var t = title
-        let noise = ["remaster", "live", "version", "edit", "mono", "stereo", "official", "video", "audio",
-                     "lyrics", "explicit", "feat", "ft."]
+        let noise = [
+            "remaster", "live", "version", "edit", "mono", "stereo", "official", "video", "audio",
+            "lyrics", "explicit", "feat", "ft.",
+        ]
         // Parenthèses et crochets contenant du bruit
         for (open, close) in [("(", ")"), ("[", "]")] {
             while let o = t.range(of: open), let c = t.range(of: close, range: o.upperBound..<t.endIndex) {

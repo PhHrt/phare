@@ -1,4 +1,5 @@
 import Testing
+
 @testable import PhareCore
 
 /// Passe la règle d'empilement sur des milliers de dispositions : colonnes présentes, page, largeur réglée,
@@ -9,7 +10,9 @@ struct GeneralLayoutSweepTests {
     struct Rng {
         var state: UInt64
         mutating func next(_ n: Int) -> Int {
-            state ^= state << 13; state ^= state >> 7; state ^= state << 17
+            state ^= state << 13
+            state ^= state >> 7
+            state ^= state << 17
             return Int(state % UInt64(n))
         }
     }
@@ -41,7 +44,10 @@ struct GeneralLayoutSweepTests {
         #expect(checked == 63 * 60)
     }
 
-    func check(_ layout: GeneralLayout, _ pages: [[GeneralLayout.Slot]], available: Double, height: (GeneralLayout.Column) -> Double) {
+    func check(
+        _ layout: GeneralLayout, _ pages: [[GeneralLayout.Slot]], available: Double,
+        height: (GeneralLayout.Column) -> Double
+    ) {
         let spacing = IslandPages.columnSpacing
         let placed = pages.flatMap { $0.flatMap(\.columns) }
         // Chaque colonne une et une seule fois, aucune page vide.
@@ -86,5 +92,8 @@ struct GeneralLayoutSweepTests {
 }
 
 extension GeneralLayoutSweepTests.Rng: RandomNumberGenerator {
-    mutating func next() -> UInt64 { _ = next(Int.max); return state }
+    mutating func next() -> UInt64 {
+        _ = next(Int.max)
+        return state
+    }
 }

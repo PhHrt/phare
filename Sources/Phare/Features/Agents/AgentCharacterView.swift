@@ -60,8 +60,9 @@ private struct Smile: Shape {
     func path(in rect: CGRect) -> Path {
         var p = Path()
         p.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        p.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY),
-                       control: CGPoint(x: rect.midX, y: rect.maxY + curvature))
+        p.addQuadCurve(
+            to: CGPoint(x: rect.maxX, y: rect.minY),
+            control: CGPoint(x: rect.midX, y: rect.maxY + curvature))
         return p
     }
 }
@@ -82,13 +83,17 @@ struct BlinkSchedule: TimelineSchedule {
         var pending: [Date] = [startDate]
         // Démarrage en plein clignement : les yeux se rouvrent à la fin de celui-ci, pas au cycle suivant.
         let inCycle = t0 - cycle * Self.period
-        if inCycle < Self.closed { pending.append(Date(timeIntervalSinceReferenceDate: cycle * Self.period + Self.closed)) }
+        if inCycle < Self.closed {
+            pending.append(Date(timeIntervalSinceReferenceDate: cycle * Self.period + Self.closed))
+        }
         return AnyIterator {
             if pending.isEmpty {
                 cycle += 1
                 let start = cycle * Self.period
-                pending = [Date(timeIntervalSinceReferenceDate: start),
-                           Date(timeIntervalSinceReferenceDate: start + Self.closed)]
+                pending = [
+                    Date(timeIntervalSinceReferenceDate: start),
+                    Date(timeIntervalSinceReferenceDate: start + Self.closed),
+                ]
             }
             return pending.removeFirst()
         }

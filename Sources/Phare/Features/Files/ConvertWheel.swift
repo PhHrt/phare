@@ -1,6 +1,6 @@
 import AppKit
-import PhareCore
 import Observation
+import PhareCore
 import SwiftUI
 
 /// Roue de conversion : pendant qu'on fait glisser des fichiers (Finder, bureau…), un appui sur ⇧ ouvre une roue
@@ -70,7 +70,9 @@ final class ConvertWheelController {
     }
 
     private func show() {
-        let files = (NSPasteboard(name: .drag).readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
+        let files =
+            (NSPasteboard(name: .drag).readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
+                as? [URL]) ?? []
         show(files: files)
     }
 
@@ -99,7 +101,9 @@ final class ConvertWheelController {
             var made: [URL] = []
             var failure: String?
             for file in files {
-                do { made += try await Converter.convert(file, to: target) } catch { failure = error.localizedDescription }
+                do { made += try await Converter.convert(file, to: target) } catch {
+                    failure = error.localizedDescription
+                }
             }
             DebugLog.write("roue: \(made.count) fichier(s) créé(s)\(failure.map { ", erreur : \($0)" } ?? "")")
             if made.isEmpty {
@@ -127,8 +131,9 @@ final class WheelPanel: NSPanel {
     static let size: CGFloat = 300
 
     init(state: WheelState, onDrop: @escaping ([URL], Conversion.Target) -> Void) {
-        super.init(contentRect: NSRect(x: 0, y: 0, width: Self.size, height: Self.size),
-                   styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        super.init(
+            contentRect: NSRect(x: 0, y: 0, width: Self.size, height: Self.size),
+            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         isFloatingPanel = true
         level = .popUpMenu
         backgroundColor = .clear
@@ -227,8 +232,12 @@ struct WheelView: View {
                     Image(systemName: "xmark").font(.system(size: 13, weight: .bold))
                     Text("Annuler").font(.system(size: 10, weight: .medium))
                 } else {
-                    Text(state.files.count > 1 ? String(localized: "\(state.files.count) fichiers") : state.files.first?.lastPathComponent ?? "")
-                        .font(.system(size: 10, weight: .medium)).lineLimit(2).multilineTextAlignment(.center)
+                    Text(
+                        state.files.count > 1
+                            ? String(localized: "\(state.files.count) fichiers")
+                            : state.files.first?.lastPathComponent ?? ""
+                    )
+                    .font(.system(size: 10, weight: .medium)).lineLimit(2).multilineTextAlignment(.center)
                 }
             }
             .foregroundStyle(.white.opacity(0.8))

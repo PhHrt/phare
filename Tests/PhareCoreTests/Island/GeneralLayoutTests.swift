@@ -1,4 +1,5 @@
 import Testing
+
 @testable import PhareCore
 
 @Suite("Disposition du Général")
@@ -10,7 +11,9 @@ struct GeneralLayoutTests {
     }
 
     @Test func migrationKeepsOrderAndUncheckedContents() {
-        let order: [ExpandedSection] = [.agenda, .music, .reminders, .claudeUsage, .flight, .shortcuts, .systemStats, .agents]
+        let order: [ExpandedSection] = [
+            .agenda, .music, .reminders, .claudeUsage, .flight, .shortcuts, .systemStats, .agents,
+        ]
         let layout = GeneralLayout.migrated(order: order) { $0 != .systemStats && $0 != .flight }
         #expect(layout.columns.map(\.kind) == [.today, .music, .reminders, .mac, .shortcuts, .sessions])
         #expect(layout.columns[0].contents == [.meeting])
@@ -35,7 +38,10 @@ struct GeneralLayoutTests {
     @Test func emptyPagesAreSkippedAndRoundTrip() {
         var l = GeneralLayout(columns: [.init(kind: .music, page: 1), .init(kind: .mac, page: 1)])
         #expect(l.pages().count == 1)
-        l.update(.mac) { $0.width = .wide; $0.contents = [.cpu] }
+        l.update(.mac) {
+            $0.width = .wide
+            $0.contents = [.cpu]
+        }
         let back = GeneralLayout(serialized: l.serialized)
         #expect(back == l)
         #expect(back?.columns[1].shows(.cpu) == true)
@@ -68,8 +74,10 @@ struct GeneralLayoutTests {
     }
 
     var paulLayout: GeneralLayout {
-        GeneralLayout(columns: [.init(kind: .music), .init(kind: .today), .init(kind: .sessions), .init(kind: .mac),
-                                .init(kind: .shortcuts, page: 1)])
+        GeneralLayout(columns: [
+            .init(kind: .music), .init(kind: .today), .init(kind: .sessions), .init(kind: .mac),
+            .init(kind: .shortcuts, page: 1),
+        ])
     }
 
     @Test func crowdedPageStacksTheTwoLightestColumns() {
@@ -91,7 +99,9 @@ struct GeneralLayoutTests {
     }
 
     @Test func musicNeverStacksAndTallPairsDont() {
-        let tall = GeneralLayout(columns: [.init(kind: .music), .init(kind: .shortcuts), .init(kind: .mac), .init(kind: .reminders)])
+        let tall = GeneralLayout(columns: [
+            .init(kind: .music), .init(kind: .shortcuts), .init(kind: .mac), .init(kind: .reminders),
+        ])
         // Toute paire dépasse 120 (69 + 12 + 81 = 162) : rien ne s'empile.
         let pages = tall.slots(available: 700, height: paulHeight)
         #expect(pages[0].allSatisfy { !$0.isStacked })
@@ -99,8 +109,10 @@ struct GeneralLayoutTests {
 
     @Test func pageTwoColumnCanStackOntoALightOne() {
         // Agents, en page 2, s'empile sous Aujourd'hui (55 + 12 + 47 ≤ 120) plutôt que d'élargir l'île.
-        let l = GeneralLayout(columns: [.init(kind: .music), .init(kind: .today), .init(kind: .mac),
-                                        .init(kind: .sessions, page: 1), .init(kind: .shortcuts, page: 1)])
+        let l = GeneralLayout(columns: [
+            .init(kind: .music), .init(kind: .today), .init(kind: .mac),
+            .init(kind: .sessions, page: 1), .init(kind: .shortcuts, page: 1),
+        ])
         let pages = l.slots(available: 700, height: paulHeight)
         #expect(pages[0].map { $0.columns.map(\.kind) } == [[.music], [.today, .sessions], [.mac]])
         #expect(pages[1].map { $0.columns.map(\.kind) } == [[.shortcuts]])

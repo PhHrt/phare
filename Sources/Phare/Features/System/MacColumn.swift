@@ -13,14 +13,20 @@ struct MacColumn: View {
             if Prefs.systemStats {
                 let s = model.systemStats
                 if column.shows(.cpu) {
-                    ring(String(localized: "CPU"), String(localized: "Processeur"), s?.cpu, SystemStatsRow.tint(s?.cpu ?? 0))
+                    ring(
+                        String(localized: "CPU"), String(localized: "Processeur"), s?.cpu,
+                        SystemStatsRow.tint(s?.cpu ?? 0))
                 }
                 if column.shows(.memory) {
-                    ring(String(localized: "RAM"), String(localized: "Mémoire"), s?.memory, SystemStatsRow.tint(s?.pressure ?? .normal))
+                    ring(
+                        String(localized: "RAM"), String(localized: "Mémoire"), s?.memory,
+                        SystemStatsRow.tint(s?.pressure ?? .normal))
                 }
             }
             if column.shows(.quota), let usage = model.claudeUsage, let w = usage.fiveHour {
-                ring("5 h", String(localized: "Quota Claude sur 5 heures"), w.percent / 100, ClaudeUsageRow.tint(w.percent))
+                ring(
+                    "5 h", String(localized: "Quota Claude sur 5 heures"), w.percent / 100,
+                    ClaudeUsageRow.tint(w.percent))
             }
             if Prefs.systemStats, column.shows(.network) {
                 network(model.systemStats?.network)
@@ -58,7 +64,8 @@ struct MacColumn: View {
                 Circle().fill(.primary.opacity(0.08))
                 switch q {
                 case .wired: Image(systemName: "cable.connector").font(.system(size: 10, weight: .semibold))
-                case .offline: Image(systemName: "wifi.slash").font(.system(size: 10, weight: .semibold)).foregroundStyle(.red)
+                case .offline:
+                    Image(systemName: "wifi.slash").font(.system(size: 10, weight: .semibold)).foregroundStyle(.red)
                 default:
                     Image(systemName: "wifi", variableValue: Double(q.bars) / 3)
                         .font(.system(size: 10, weight: .semibold))

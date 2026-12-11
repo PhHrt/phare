@@ -24,8 +24,10 @@ final class WeatherProvider {
         }
         timer?.tolerance = 60
         // Ville ou activation changées dans les réglages -> rafraîchit tout de suite.
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
-                                               queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil,
+            queue: .main
+        ) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 let key = "\(Prefs.weather)|\(Prefs.weatherCoordinates)"
@@ -37,7 +39,10 @@ final class WeatherProvider {
     func refresh() {
         let (lat, lon) = Prefs.weatherCoordinates
         lastKey = "\(Prefs.weather)|\(Prefs.weatherCoordinates)"
-        guard Prefs.weather else { model.weather = nil; return }
+        guard Prefs.weather else {
+            model.weather = nil
+            return
+        }
         let place = Prefs.weatherPlace.components(separatedBy: ",").first ?? ""
         Task { [weak self] in
             guard let self else { return }
@@ -54,8 +59,9 @@ final class WeatherProvider {
     /// Recherche de villes pour l'écran de réglages.
     static func searchPlaces(_ query: String) async -> [OpenMeteoGeocoding.Place] {
         guard query.trimmingCharacters(in: .whitespaces).count >= 2,
-              let (data, _) = try? await URLSession.shared.data(from: OpenMeteoGeocoding.url(query: query)),
-              let result = try? JSONDecoder().decode(OpenMeteoGeocoding.self, from: data) else { return [] }
+            let (data, _) = try? await URLSession.shared.data(from: OpenMeteoGeocoding.url(query: query)),
+            let result = try? JSONDecoder().decode(OpenMeteoGeocoding.self, from: data)
+        else { return [] }
         return result.results ?? []
     }
 }
@@ -72,7 +78,8 @@ final class FocusProvider {
     func start() {
         // Avant la fin de l'accueil, rien n'est demandé : on démarre à sa fin si l'accès a été accordé.
         guard Prefs.onboardingDone else {
-            NotificationCenter.default.addObserver(forName: .phareOnboardingFinished, object: nil, queue: .main) { [weak self] _ in
+            NotificationCenter.default.addObserver(forName: .phareOnboardingFinished, object: nil, queue: .main) {
+                [weak self] _ in
                 MainActor.assumeIsolated {
                     if INFocusStatusCenter.default.authorizationStatus == .authorized { self?.start() }
                 }

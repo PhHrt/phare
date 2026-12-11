@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import PhareCore
 
 @Suite("Ajout rapide dans l'Inbox")
@@ -72,7 +73,8 @@ struct QuickTaskTests {
         #expect(inHours.title == "Meeting")
         #expect(inHours.hasTime)
         #expect(inHours.due == now.addingTimeInterval(2 * 3600))
-        #expect(try #require(QuickTask.parse("Réunion dans 2 heures", now: now)).due == now.addingTimeInterval(2 * 3600))
+        #expect(
+            try #require(QuickTask.parse("Réunion dans 2 heures", now: now)).due == now.addingTimeInterval(2 * 3600))
 
         let week = try #require(QuickTask.parse("Read chapter 3 in a week", now: now))
         #expect(week.title == "Read chapter 3")

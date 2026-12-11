@@ -77,8 +77,9 @@ final class ShelfProvider: NSObject, NSSharingServiceDelegate {
 
     private func save() {
         guard let data = shelf.encoded() else { return }
-        try? FileManager.default.createDirectory(at: Self.storeURL.deletingLastPathComponent(),
-                                                 withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(
+            at: Self.storeURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true)
         try? data.write(to: Self.storeURL, options: .atomic)
     }
 
@@ -87,7 +88,8 @@ final class ShelfProvider: NSObject, NSSharingServiceDelegate {
     private func airDrop() {
         let urls = shelf.items.map(\.url)
         guard !urls.isEmpty, let service = NSSharingService(named: .sendViaAirDrop),
-              service.canPerform(withItems: urls) else {
+            service.canPerform(withItems: urls)
+        else {
             DebugLog.write("étagère: AirDrop indisponible")
             return
         }
@@ -103,7 +105,9 @@ final class ShelfProvider: NSObject, NSSharingServiceDelegate {
         MainActor.assumeIsolated { model.endPopup() }
     }
 
-    nonisolated func sharingService(_ sharingService: NSSharingService, didFailToShareItems items: [Any], error: any Error) {
+    nonisolated func sharingService(
+        _ sharingService: NSSharingService, didFailToShareItems items: [Any], error: any Error
+    ) {
         MainActor.assumeIsolated {
             DebugLog.write("étagère: AirDrop annulé ou en échec")
             model.endPopup()

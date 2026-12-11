@@ -23,7 +23,8 @@ struct QRScannerView: UIViewControllerRepresentable {
             super.viewDidLoad()
             view.backgroundColor = .black
             guard let device = AVCaptureDevice.default(for: .video),
-                  let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input) else {
+                let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input)
+            else {
                 let label = UILabel()
                 label.text = "Pas d'appareil photo disponible.\nColle le lien d'appairage à la place."
                 label.numberOfLines = 0
@@ -58,9 +59,13 @@ struct QRScannerView: UIViewControllerRepresentable {
             session.stopRunning()
         }
 
-        func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput objects: [AVMetadataObject],
-                            from connection: AVCaptureConnection) {
-            guard !delivered, let code = (objects.first as? AVMetadataMachineReadableCodeObject)?.stringValue else { return }
+        func metadataOutput(
+            _ output: AVCaptureMetadataOutput, didOutput objects: [AVMetadataObject],
+            from connection: AVCaptureConnection
+        ) {
+            guard !delivered, let code = (objects.first as? AVMetadataMachineReadableCodeObject)?.stringValue else {
+                return
+            }
             delivered = true
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             onCode?(code)

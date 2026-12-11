@@ -14,21 +14,26 @@ extension IslandModel {
                 return CGSize(width: n.width + 2 * Layout.compactWing, height: n.height + Layout.levelBar)
             }
             let lyricsWidth = showsCompactLyrics ? Layout.compactLyricsWidth : 0
-            return CGSize(width: max(n.width + 2 * Layout.compactWing, lyricsWidth),
-                          height: n.height + (showsCompactLyrics ? Layout.lyricLine : 0))
+            return CGSize(
+                width: max(n.width + 2 * Layout.compactWing, lyricsWidth),
+                height: n.height + (showsCompactLyrics ? Layout.lyricLine : 0))
         case .expanded where editingGeneral:
-            return CGSize(width: max(n.width + 2 * Layout.compactWing, wideWidth),
-                          height: n.height + Layout.wideTop + Layout.generalEditor + Layout.wideBottom)
+            return CGSize(
+                width: max(n.width + 2 * Layout.compactWing, wideWidth),
+                height: n.height + Layout.wideTop + Layout.generalEditor + Layout.wideBottom)
         case .expanded where onboarding != nil:
-            return CGSize(width: max(n.width + 2 * Layout.compactWing, wideWidth),
-                          height: n.height + Layout.wideTop + onboardingHeight + Layout.pageDots + Layout.wideBottom)
+            return CGSize(
+                width: max(n.width + 2 * Layout.compactWing, wideWidth),
+                height: n.height + Layout.wideTop + onboardingHeight + Layout.pageDots + Layout.wideBottom)
         case .expanded:
             let dots: CGFloat = pages.count > 1 && textEntry != .clipboard ? Layout.pageDots : 0
-            return CGSize(width: max(n.width + 2 * Layout.compactWing, expandedWidth),
-                          height: n.height + Layout.wideTop + widePageHeight + dots + Layout.wideBottom)
+            return CGSize(
+                width: max(n.width + 2 * Layout.compactWing, expandedWidth),
+                height: n.height + Layout.wideTop + widePageHeight + dots + Layout.wideBottom)
         case .prompter:
-            return CGSize(width: max(n.width + 2 * Layout.compactWing, Layout.prompterWidth),
-                          height: n.height + Layout.prompterHeight)
+            return CGSize(
+                width: max(n.width + 2 * Layout.compactWing, Layout.prompterWidth),
+                height: n.height + Layout.prompterHeight)
         }
     }
 
@@ -46,10 +51,12 @@ extension IslandModel {
     /// minimum et le maximum. Les autres pages, la saisie et les cartes gardent la largeur maximale.
     var expandedWidth: CGFloat {
         guard case .general(let i) = currentPage, textEntry == nil, !cameraPreviewOn,
-              !(i == 0 && claudeInline && pendingPermission != nil) else { return wideWidth }
+            !(i == 0 && claudeInline && pendingPermission != nil)
+        else { return wideWidth }
         let slots = generalColumnPages
         guard slots.indices.contains(i) else { return max(minimumWideWidth, min(wideWidth, minimumWideWidth)) }
-        let content = slots[i].reduce(0) { $0 + CGFloat($1.points) }
+        let content =
+            slots[i].reduce(0) { $0 + CGFloat($1.points) }
             + CGFloat(max(slots[i].count - 1, 0)) * CGFloat(IslandPages.columnSpacing + 0.5)
         return min(wideWidth, max(minimumWideWidth, content + 2 * Layout.wideInset))
     }
@@ -58,7 +65,8 @@ extension IslandModel {
     func isColumnShown(_ c: GeneralLayout.Column) -> Bool {
         switch c.kind {
         case .music: Prefs.showMusic && nowPlaying != nil
-        case .today: (c.shows(.meeting) && agendaEvent != nil) || (c.shows(.flight) && Prefs.flightWeather && flight != nil)
+        case .today:
+            (c.shows(.meeting) && agendaEvent != nil) || (c.shows(.flight) && Prefs.flightWeather && flight != nil)
         case .reminders: !agendaTasks.isEmpty
         case .shortcuts: Prefs.shortcutsInIsland && !Prefs.shortcuts.isEmpty
         case .mac:
@@ -72,8 +80,9 @@ extension IslandModel {
     /// Pages du Général : celles choisies par l'utilisateur, sans les colonnes qui n'ont rien à montrer ;
     /// les colonnes peu remplies s'empilent quand la page manque de largeur (voir GeneralLayout.slots).
     var generalColumnPages: [[GeneralLayout.Slot]] {
-        generalLayout.slots(where: isColumnShown, available: Double(wideWidth - 2 * Layout.wideInset),
-                            height: { Double(self.columnHeight($0)) })
+        generalLayout.slots(
+            where: isColumnShown, available: Double(wideWidth - 2 * Layout.wideInset),
+            height: { Double(self.columnHeight($0)) })
     }
 
     var portalRecent: Bool {
@@ -81,8 +90,9 @@ extension IslandModel {
     }
 
     var pages: [IslandPage] {
-        IslandPages.pages(generalCount: generalColumnPages.count, claudeWaiting: pendingPermission != nil && !claudeInline,
-                          hasAgents: activityVisible && agentSessions.count > IslandPages.sessionsInColumn)
+        IslandPages.pages(
+            generalCount: generalColumnPages.count, claudeWaiting: pendingPermission != nil && !claudeInline,
+            hasAgents: activityVisible && agentSessions.count > IslandPages.sessionsInColumn)
     }
 
     var currentPage: IslandPage { IslandPages.resolve(page, in: pages) }
@@ -132,7 +142,8 @@ extension IslandModel {
     /// Hauteur d'une page Général : celle de sa place la plus haute (deux colonnes empilées comptent ensemble).
     func generalHeight(_ slots: [GeneralLayout.Slot]) -> CGFloat {
         let heights = slots.map { slot in
-            slot.columns.map(columnHeight).reduce(0, +) + CGFloat(GeneralLayout.stackGap) * CGFloat(max(slot.columns.count - 1, 0))
+            slot.columns.map(columnHeight).reduce(0, +) + CGFloat(GeneralLayout.stackGap)
+                * CGFloat(max(slot.columns.count - 1, 0))
         }
         return max(heights.max() ?? 0, 44) + 4
     }
@@ -147,7 +158,8 @@ extension IslandModel {
         case .general(let i):
             let columns = generalColumnPages
             let banner = i == 0 ? claudeBannerHeight : 0
-            let body = columns.indices.contains(i) ? generalHeight(columns[i]) : (banner > 0 ? 0 : Layout.musicPlaceholder)
+            let body =
+                columns.indices.contains(i) ? generalHeight(columns[i]) : (banner > 0 ? 0 : Layout.musicPlaceholder)
             return extra + banner + body
         case .claude:
             if pendingPermission?.isPlan == true { return extra + Layout.widePlan }
@@ -164,7 +176,9 @@ extension IslandModel {
         case .flight: Prefs.flightWeather && flight != nil
         case .reminders: !agendaTasks.isEmpty
         case .shelf: shelfVisible
-        case .portal: Prefs.portalInIsland && PortalService.shared.recent.map { Date().timeIntervalSince($0.date) < 15 * 60 } ?? false
+        case .portal:
+            Prefs.portalInIsland
+                && PortalService.shared.recent.map { Date().timeIntervalSince($0.date) < 15 * 60 } ?? false
         case .agents: activityVisible
         case .shortcuts: Prefs.shortcutsInIsland && !Prefs.shortcuts.isEmpty
         case .claudeUsage: claudeUsage != nil

@@ -1,5 +1,6 @@
 import CoreGraphics
 import Testing
+
 @testable import PhareCore
 
 @Suite("Tiroir : bord de l'écran")
@@ -86,7 +87,8 @@ struct DrawerGeometryTests {
         let r = DrawerGeometry.hitRect(frame: f, screen: screen, side: .right)
         #expect(r.contains(CGPoint(x: 1512, y: 491)))
         #expect(!r.contains(CGPoint(x: 1100, y: 491)))
-        let l = DrawerGeometry.hitRect(frame: DrawerGeometry.frame(visibleFrame: screen, side: .left), screen: screen, side: .left)
+        let l = DrawerGeometry.hitRect(
+            frame: DrawerGeometry.frame(visibleFrame: screen, side: .left), screen: screen, side: .left)
         #expect(l.contains(CGPoint(x: 0, y: 491)))
     }
 
@@ -149,7 +151,9 @@ struct DrawerLayoutTests {
         }
         for _ in 0..<3000 {
             let count = next(14)
-            let cards = (0..<count).map { DrawerCardSpec(id: $0, size: next(3) == 0 ? .wide : .small, height: CGFloat(40 + next(200))) }
+            let cards = (0..<count).map {
+                DrawerCardSpec(id: $0, size: next(3) == 0 ? .wide : .small, height: CGFloat(40 + next(200)))
+            }
             let available = CGFloat(60 + next(700))
             let pages = DrawerLayout.pack(cards, availableHeight: available)
             let placed = pages.flatMap { $0.flatMap(\.cards) }.map(\.id)
@@ -185,10 +189,12 @@ struct DrawerLayoutTests {
 
 @Suite("Tiroir : hauteur et pages fusionnées")
 struct DrawerMergeTests {
-    func sec(_ p: DrawerPage, _ h: CGFloat, min: CGFloat? = nil) -> DrawerSection { .init(page: p, height: h, minHeight: min) }
+    func sec(_ p: DrawerPage, _ h: CGFloat, min: CGFloat? = nil) -> DrawerSection {
+        .init(page: p, height: h, minHeight: min)
+    }
 
     @Test func frameFitsContentAndCentersOnPointer() {
-        let visible = CGRect(x: 0, y: 80, width: 1512, height: 870) // cadre max : y 92…938
+        let visible = CGRect(x: 0, y: 80, width: 1512, height: 870)  // cadre max : y 92…938
         let f = DrawerGeometry.frame(visibleFrame: visible, side: .right, height: 400, centerY: 500)
         #expect(f == CGRect(x: 1200, y: 300, width: 300, height: 400))
     }

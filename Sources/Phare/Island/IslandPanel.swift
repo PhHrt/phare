@@ -1,15 +1,16 @@
-import PhareCore
 import AppKit
 import Observation
+import PhareCore
 import SwiftUI
 
 /// Fenêtre transparente, sans bordure et non activante, posée sur l'encoche.
 /// Elle laisse passer la souris partout sauf sur la forme de l'île.
 final class IslandPanel: NSPanel {
     init() {
-        super.init(contentRect: NSRect(origin: .zero, size: Layout.panelSize),
-                   styleMask: [.borderless, .nonactivatingPanel],
-                   backing: .buffered, defer: false)
+        super.init(
+            contentRect: NSRect(origin: .zero, size: Layout.panelSize),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered, defer: false)
         isFloatingPanel = true
         level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) + 3)
         collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
@@ -65,13 +66,17 @@ final class IslandPanelController {
         layout()
         panel.orderFrontRegardless()
 
-        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
-                                               object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in
             MainActor.assumeIsolated { self?.layout() }
         }
         // Réglage « Écran » modifié -> on se replace.
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification,
-                                               object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.applyAppearance()
@@ -88,58 +93,73 @@ final class IslandPanelController {
         if let g = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged], handler: handler) {
             monitors.append(g)
         }
-        if let l = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged], handler: { event in
-            handler(event)
-            return event
-        }) {
+        if let l = NSEvent.addLocalMonitorForEvents(
+            matching: [.mouseMoved, .leftMouseDragged],
+            handler: { event in
+                handler(event)
+                return event
+            })
+        {
             monitors.append(l)
         }
         followTextEntry()
         // Menus de l'app (menu de sortie audio = SwiftUI Menu, donc NSMenu) : l'île reste ouverte pendant qu'ils sont ouverts.
-        NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main)
+        { [weak self] _ in
             MainActor.assumeIsolated { self?.model.beginPopup() }
         }
-        NotificationCenter.default.addObserver(forName: NSMenu.didEndTrackingNotification, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: NSMenu.didEndTrackingNotification, object: nil, queue: .main) {
+            [weak self] _ in
             MainActor.assumeIsolated { self?.model.endPopup() }
         }
         // Clic hors de l'île ouverte -> on referme (sauf si une popup de l'île est ouverte : menu de sortie, AirPlay).
-        if let c = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown], handler: { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.onMouseDown?()
-                guard let self, !self.model.isPopupOpen else { return }
-                self.collapse(reason: "clic ailleurs")
-            }
-        }) {
+        if let c = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown],
+            handler: { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.onMouseDown?()
+                    guard let self, !self.model.isPopupOpen else { return }
+                    self.collapse(reason: "clic ailleurs")
+                }
+            })
+        {
             monitors.append(c)
         }
         // Molette et trackpad sur l'île : le prompteur avance ou recule à la main ; sinon, gestes à deux doigts
         // (gauche / droite : morceau suivant / précédent ; bas : ouvrir ; haut : fermer).
-        if let s = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel], handler: { [weak self] event in
-            let precise = event.hasPreciseScrollingDeltas
-            let delta = precise ? event.scrollingDeltaY : event.scrollingDeltaY * 12
-            let finger = IslandSwipe.fingerDelta(scrollX: event.scrollingDeltaX, scrollY: event.scrollingDeltaY,
-                                                 natural: event.isDirectionInvertedFromDevice)
-            // L'inertie après le lever des doigts n'a pas de phase : elle n'est pas un geste.
-            let phase: IslandSwipe.Phase? = event.phase.contains(.began) ? .began
-                : (event.phase.contains(.ended) || event.phase.contains(.cancelled)) ? .ended
-                : event.phase.contains(.changed) ? .changed : nil
-            let consumed = MainActor.assumeIsolated { () -> Bool in
-                guard let self, self.islandRect().contains(NSEvent.mouseLocation) else { return false }
-                if self.model.mode == .prompter {
-                    self.model.nudgePrompter(by: -delta)
+        if let s = NSEvent.addLocalMonitorForEvents(
+            matching: [.scrollWheel],
+            handler: { [weak self] event in
+                let precise = event.hasPreciseScrollingDeltas
+                let delta = precise ? event.scrollingDeltaY : event.scrollingDeltaY * 12
+                let finger = IslandSwipe.fingerDelta(
+                    scrollX: event.scrollingDeltaX, scrollY: event.scrollingDeltaY,
+                    natural: event.isDirectionInvertedFromDevice)
+                // L'inertie après le lever des doigts n'a pas de phase : elle n'est pas un geste.
+                let phase: IslandSwipe.Phase? =
+                    event.phase.contains(.began)
+                    ? .began
+                    : (event.phase.contains(.ended) || event.phase.contains(.cancelled))
+                        ? .ended
+                        : event.phase.contains(.changed) ? .changed : nil
+                let consumed = MainActor.assumeIsolated { () -> Bool in
+                    guard let self, self.islandRect().contains(NSEvent.mouseLocation) else { return false }
+                    if self.model.mode == .prompter {
+                        self.model.nudgePrompter(by: -delta)
+                        return true
+                    }
+                    guard Prefs.gestures, precise, let phase else { return false }
+                    let direction = self.swipe.feed(dx: finger.dx, dy: finger.dy, phase: phase)
+                    // Île large ouverte : hors de la musique, le glisser horizontal fait suivre la page aux doigts.
+                    let paging = self.model.isExpanded && self.pageGesture(dx: finger.dx, dy: finger.dy, phase: phase)
+                    if let direction, !(paging && (direction == .left || direction == .right)) {
+                        self.handle(direction)
+                    }
                     return true
                 }
-                guard Prefs.gestures, precise, let phase else { return false }
-                let direction = self.swipe.feed(dx: finger.dx, dy: finger.dy, phase: phase)
-                // Île large ouverte : hors de la musique, le glisser horizontal fait suivre la page aux doigts.
-                let paging = self.model.isExpanded && self.pageGesture(dx: finger.dx, dy: finger.dy, phase: phase)
-                if let direction, !(paging && (direction == .left || direction == .right)) {
-                    self.handle(direction)
-                }
-                return true
-            }
-            return consumed ? nil : event
-        }) {
+                return consumed ? nil : event
+            })
+        {
             monitors.append(s)
         }
     }
@@ -172,7 +192,9 @@ final class IslandPanelController {
 
     private var currentIslandSize: CGSize {
         if let cachedIslandSize { return cachedIslandSize }
-        let size = withObservationTracking { model.islandSize } onChange: { [weak self] in
+        let size = withObservationTracking {
+            model.islandSize
+        } onChange: { [weak self] in
             Task { @MainActor in self?.cachedIslandSize = nil }
         }
         cachedIslandSize = size
@@ -181,13 +203,15 @@ final class IslandPanelController {
 
     private func islandRect() -> NSRect {
         let size = currentIslandSize
-        let state: IslandHitArea.State = switch model.mode {
-        case .expanded, .prompter: .expanded
-        case .compact: .compact
-        case .idle: .idle
-        }
-        return IslandHitArea.rect(screen: currentScreenFrame, width: size.width + 2 * Layout.topFlare,
-                                  height: size.height, state: state)
+        let state: IslandHitArea.State =
+            switch model.mode {
+            case .expanded, .prompter: .expanded
+            case .compact: .compact
+            case .idle: .idle
+            }
+        return IslandHitArea.rect(
+            screen: currentScreenFrame, width: size.width + 2 * Layout.topFlare,
+            height: size.height, state: state)
     }
 
     func toggle() {
@@ -196,7 +220,9 @@ final class IslandPanelController {
 
     /// Suit `model.textEntry` : la fenêtre prend le clavier pendant une saisie, le rend ensuite.
     private func followTextEntry() {
-        let entry = withObservationTracking { model.textEntry } onChange: { [weak self] in
+        let entry = withObservationTracking {
+            model.textEntry
+        } onChange: { [weak self] in
             DispatchQueue.main.async { self?.followTextEntry() }
         }
         if entry != nil {
@@ -290,7 +316,7 @@ final class IslandPanelController {
         case .down:
             if model.isExpanded { return }
             expand()
-            return // expand() a déjà son retour haptique
+            return  // expand() a déjà son retour haptique
         case .up:
             guard model.isExpanded else { return }
             collapse(reason: "geste")
@@ -314,8 +340,8 @@ final class IslandPanelController {
         // Seulement quand l'état change : chaque affectation est un aller-retour avec le serveur de fenêtres.
         if panel.ignoresMouseEvents == inside { panel.ignoresMouseEvents = !inside }
         guard inside != model.isHovering else { return }
-        if !inside, model.isPopupOpen { return } // on reste ouvert tant que la popup est là
-        if !inside, model.textEntry != nil { return } // pas de fermeture en pleine saisie
+        if !inside, model.isPopupOpen { return }  // on reste ouvert tant que la popup est là
+        if !inside, model.textEntry != nil { return }  // pas de fermeture en pleine saisie
         model.isHovering = inside
 
         if inside {

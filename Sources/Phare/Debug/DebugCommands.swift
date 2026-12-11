@@ -8,8 +8,10 @@ extension AppDelegate {
     // `defaults write io.github.phhrt.phare debugCommands -bool YES` (jamais dans une version distribuée).
     func startDebugCommands() {
         guard UserDefaults.standard.bool(forKey: "debugCommands") else { return }
-        DistributedNotificationCenter.default().addObserver(forName: .init("io.github.phhrt.phare.debug"), object: nil,
-                                                            queue: .main) { [weak self] note in
+        DistributedNotificationCenter.default().addObserver(
+            forName: .init("io.github.phhrt.phare.debug"), object: nil,
+            queue: .main
+        ) { [weak self] note in
             let command = note.object as? String ?? ""  // lu hors du bloc isolé : Notification n'est pas Sendable
             MainActor.assumeIsolated {
                 self?.handleDebugCommand(command)
@@ -25,8 +27,13 @@ extension AppDelegate {
             let app = parts[1]
             if parts[0] == "eq-off" {
                 EQStore.shared.update(app) { $0.enabled = false }
-            } else if let preset = Equalizer.presets.first(where: { $0.name == (parts.count > 2 ? parts[2] : "Basses") }) {
-                EQStore.shared.update(app) { $0.enabled = true; $0.gains = preset.gains; $0.preset = preset.name }
+            } else if let preset = Equalizer.presets.first(where: { $0.name == (parts.count > 2 ? parts[2] : "Basses") }
+            ) {
+                EQStore.shared.update(app) {
+                    $0.enabled = true
+                    $0.gains = preset.gains
+                    $0.preset = preset.name
+                }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 DebugLog.write("eq status \(app): \(EQStore.shared.engineStatus[app]?.label ?? "aucun")")
@@ -141,7 +148,9 @@ extension AppDelegate {
             DebugLog.write("launch at login -> \(LaunchAtLogin.isEnabled) \(error ?? "")")
         case "portal-info":
             // Lien d'appairage et port, pour tester avec `portal-send` (journal local uniquement).
-            DebugLog.write("portal-info \(PortalService.shared.pairing?.url.absoluteString ?? "-") port=\(PortalService.shared.port ?? 0)")
+            DebugLog.write(
+                "portal-info \(PortalService.shared.pairing?.url.absoluteString ?? "-") port=\(PortalService.shared.port ?? 0)"
+            )
         case "lock-preview":
             // Aperçu de la carte d'écran verrouillé, sans verrouiller (5 s).
             self.lockScreen?.show(onLockScreen: false)

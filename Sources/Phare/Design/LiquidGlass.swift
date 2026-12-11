@@ -20,8 +20,10 @@ struct LiquidGlassBackground<S: Shape>: View {
                 .blur(radius: 14)
                 .offset(y: 7)
             // Teinte fumée, un peu plus dense en haut, où se trouve le texte le plus fin.
-            shape.fill(LinearGradient(colors: [smoke.opacity(0.54), smoke.opacity(0.42)],
-                                      startPoint: .top, endPoint: .bottom))
+            shape.fill(
+                LinearGradient(
+                    colors: [smoke.opacity(0.54), smoke.opacity(0.42)],
+                    startPoint: .top, endPoint: .bottom))
             // Cœur plus dense : sous le contenu, la teinte s'épaissit en douceur ; les bords restent clairs.
             shape.fill(smoke.opacity(0.30))
                 .padding(16)
@@ -36,11 +38,15 @@ struct LiquidGlassBackground<S: Shape>: View {
                 .blur(radius: 1.5)
                 .clipShape(shape)
             // Reflet spéculaire : la lumière accroche le bord en haut à gauche et en bas à droite.
-            shape.stroke(LinearGradient(stops: [.init(color: .white.opacity(0.55), location: 0),
-                                                .init(color: .white.opacity(0.08), location: 0.35),
-                                                .init(color: .white.opacity(0.06), location: 0.65),
-                                                .init(color: .white.opacity(0.32), location: 1)],
-                                        startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+            shape.stroke(
+                LinearGradient(
+                    stops: [
+                        .init(color: .white.opacity(0.55), location: 0),
+                        .init(color: .white.opacity(0.08), location: 0.35),
+                        .init(color: .white.opacity(0.06), location: 0.65),
+                        .init(color: .white.opacity(0.32), location: 1),
+                    ],
+                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
         }
         .allowsHitTesting(false)
     }

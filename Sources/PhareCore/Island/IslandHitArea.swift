@@ -23,7 +23,8 @@ public enum IslandHitArea {
         case .compact: margin = compactMargin
         case .expanded: margin = expandedMargin
         }
-        return CGRect(x: screen.midX - width / 2 - margin, y: screen.maxY - height - margin,
-                      width: width + 2 * margin, height: height + margin + aboveTop)
+        return CGRect(
+            x: screen.midX - width / 2 - margin, y: screen.maxY - height - margin,
+            width: width + 2 * margin, height: height + margin + aboveTop)
     }
 }

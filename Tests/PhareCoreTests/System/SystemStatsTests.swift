@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import PhareCore
 
 @Suite("Processeur, mémoire, réseau")
@@ -31,8 +32,9 @@ struct SystemStatsTests {
     @Test func memoryShare() {
         let gb: UInt64 = 1 << 30
         let page: UInt64 = 16_384
-        let half = SystemStats.memory(appPages: (4 * gb) / page, wiredPages: (2 * gb) / page,
-                                      compressedPages: (2 * gb) / page, pageSize: page, physical: 16 * gb)
+        let half = SystemStats.memory(
+            appPages: (4 * gb) / page, wiredPages: (2 * gb) / page,
+            compressedPages: (2 * gb) / page, pageSize: page, physical: 16 * gb)
         #expect(half == 0.5)
         #expect(SystemStats.memory(appPages: 1, wiredPages: 0, compressedPages: 0, pageSize: 1, physical: 0) == 0)
     }

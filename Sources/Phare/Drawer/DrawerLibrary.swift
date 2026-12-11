@@ -16,7 +16,8 @@ struct DrawerLibraryView: View {
     /// Dernier fichier reçu de l'iPhone, s'il correspond à la recherche.
     private var received: PortalItem? {
         guard island.portalRecent, let item = PortalService.shared.recent else { return nil }
-        return query.isEmpty || item.name.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil ? item : nil
+        return query.isEmpty || item.name.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+            ? item : nil
     }
 
     var body: some View {
@@ -29,7 +30,9 @@ struct DrawerLibraryView: View {
                     clipboardSection
                 }
                 // Hauteur naturelle du contenu : le tiroir s'y ajuste (recherche et espacement en plus).
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: { height in
                     let total = 30 + DrawerLayout.spacing + height
                     if abs(drawer.libraryContentHeight - total) > 0.5 { drawer.libraryContentHeight = total }
                 }
@@ -59,7 +62,8 @@ struct DrawerLibraryView: View {
                 } else if files.isEmpty {
                     emptyState(symbol: "magnifyingglass", text: "Aucun fichier ne correspond.")
                 } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 70), spacing: 2)], alignment: .leading, spacing: 6) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 70), spacing: 2)], alignment: .leading, spacing: 6)
+                    {
                         ForEach(files) { ShelfTile(item: $0, size: 44, showsRemove: true) }
                     }
                 }
@@ -88,10 +92,14 @@ struct DrawerLibraryView: View {
 
     private func action(_ title: String, _ symbol: String, run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            Label { Text(title).foregroundStyle(.primary) } icon: { Image(systemName: symbol) }
-                .font(.system(size: 11, weight: .medium))
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
+            Label {
+                Text(title).foregroundStyle(.primary)
+            } icon: {
+                Image(systemName: symbol)
+            }
+            .font(.system(size: 11, weight: .medium))
+            .lineLimit(1)
+            .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glass)
         .controlSize(.small)
@@ -165,10 +173,14 @@ struct DrawerSearchField: View {
                 .focused($focused)
                 .onExitCommand { model.requestClose() }
             if !model.query.isEmpty {
-                Button { model.query = "" } label: { Image(systemName: "xmark.circle.fill") }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .help("Effacer la recherche")
+                Button {
+                    model.query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help("Effacer la recherche")
             }
         }
         .padding(.horizontal, 10)

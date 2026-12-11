@@ -35,13 +35,16 @@ final class AgentActivityProvider {
         }
         let now = Date()
         let fm = FileManager.default
-        let files = (try? fm.contentsOfDirectory(at: AgentSession.directoryURL,
-                                                 includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        let files =
+            (try? fm.contentsOfDirectory(
+                at: AgentSession.directoryURL,
+                includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         var sessions: [AgentSession] = []
         for url in files where url.pathExtension == "json" {
             // Session fermée sans SessionEnd : on fait le ménage au bout d'un jour.
             if let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
-               now.timeIntervalSince(modified) > AgentSession.deleteAfter {
+                now.timeIntervalSince(modified) > AgentSession.deleteAfter
+            {
                 try? fm.removeItem(at: url)
                 continue
             }

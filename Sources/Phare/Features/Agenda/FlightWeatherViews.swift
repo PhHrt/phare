@@ -14,9 +14,13 @@ struct FlightWeatherRow: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .frame(width: 18)
-                    Text(String(localized: "Vol \(FlightWeather.whenLabel(start: flight.start, end: flight.end, now: ctx.date))"))
-                        .font(.system(size: 12.5, weight: .medium))
-                        .lineLimit(1)
+                    Text(
+                        String(
+                            localized:
+                                "Vol \(FlightWeather.whenLabel(start: flight.start, end: flight.end, now: ctx.date))")
+                    )
+                    .font(.system(size: 12.5, weight: .medium))
+                    .lineLimit(1)
                     if !flight.aerodrome.isEmpty {
                         Text(flight.aerodrome)
                             .font(.system(size: 12, design: .rounded))
@@ -55,8 +59,10 @@ struct FlightWeatherRow: View {
         guard let b = flight.briefing else { return String(localized: "METAR et TAF en cours de lecture") }
         var text = b.summary.prefix(1).uppercased() + b.summary.dropFirst()
         // Vol imminent : l'observation du terrain compte autant que la prévision.
-        if flight.start.timeIntervalSinceNow < 3 * 3600, let here = b.metars.first(where: { $0.station == flight.aerodrome }),
-           !here.issues.isEmpty {
+        if flight.start.timeIntervalSinceNow < 3 * 3600,
+            let here = b.metars.first(where: { $0.station == flight.aerodrome }),
+            !here.issues.isEmpty
+        {
             let now = here.issues.joined(separator: ", ")
             text += " · " + String(localized: "maintenant à \(here.station) : \(now)")
         }
@@ -71,7 +77,10 @@ struct FlightWeatherRow: View {
             for m in b.metars where !m.raw.isEmpty { lines.append(m.raw) }
             if let taf = b.rawTAF { lines.append(taf) }
         }
-        if let at = flight.fetchedAt { lines.append(String(localized: "Lu \(at.formatted(.relative(presentation: .named))) sur aviationweather.gov")) }
+        if let at = flight.fetchedAt {
+            lines.append(
+                String(localized: "Lu \(at.formatted(.relative(presentation: .named))) sur aviationweather.gov"))
+        }
         lines.append(String(localized: "Avis indicatif : la décision revient à l'instructeur."))
         return lines.joined(separator: "\n")
     }

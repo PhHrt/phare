@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import PhareCore
 
 @Suite("Mac éveillé")
@@ -8,26 +9,39 @@ struct KeepAwakeTests {
 
     func session(_ event: String, ago: TimeInterval) -> AgentSession {
         let data = try! JSONSerialization.data(withJSONObject: [
-            "session": "s", "event": event, "tool": "Bash", "target": "swift build", "at": now.timeIntervalSince1970 - ago,
+            "session": "s", "event": event, "tool": "Bash", "target": "swift build",
+            "at": now.timeIntervalSince1970 - ago,
         ])
         return AgentSession.parse(data)!
     }
 
     @Test func manualKeepsScreenOnUntilItsEnd() {
-        #expect(KeepAwake.level(manualOn: true, manualUntil: nil, autoForAgents: false, sessions: [], now: now) == .display)
-        #expect(KeepAwake.level(manualOn: true, manualUntil: now.addingTimeInterval(60), autoForAgents: false,
-                                sessions: [], now: now) == .display)
-        #expect(KeepAwake.level(manualOn: true, manualUntil: now.addingTimeInterval(-1), autoForAgents: false,
-                                sessions: [], now: now) == .off)
-        #expect(KeepAwake.level(manualOn: false, manualUntil: nil, autoForAgents: false, sessions: [], now: now) == .off)
+        #expect(
+            KeepAwake.level(manualOn: true, manualUntil: nil, autoForAgents: false, sessions: [], now: now) == .display)
+        #expect(
+            KeepAwake.level(
+                manualOn: true, manualUntil: now.addingTimeInterval(60), autoForAgents: false,
+                sessions: [], now: now) == .display)
+        #expect(
+            KeepAwake.level(
+                manualOn: true, manualUntil: now.addingTimeInterval(-1), autoForAgents: false,
+                sessions: [], now: now) == .off)
+        #expect(
+            KeepAwake.level(manualOn: false, manualUntil: nil, autoForAgents: false, sessions: [], now: now) == .off)
     }
 
     @Test func workingAgentKeepsTheMacAwakeButNotTheScreen() {
         let working = [session("PreToolUse", ago: 5 * 60)]
-        #expect(KeepAwake.level(manualOn: false, manualUntil: nil, autoForAgents: true, sessions: working, now: now) == .system)
-        #expect(KeepAwake.level(manualOn: false, manualUntil: nil, autoForAgents: false, sessions: working, now: now) == .off)
+        #expect(
+            KeepAwake.level(manualOn: false, manualUntil: nil, autoForAgents: true, sessions: working, now: now)
+                == .system)
+        #expect(
+            KeepAwake.level(manualOn: false, manualUntil: nil, autoForAgents: false, sessions: working, now: now)
+                == .off)
         // Le manuel l'emporte : écran allumé aussi.
-        #expect(KeepAwake.level(manualOn: true, manualUntil: nil, autoForAgents: true, sessions: working, now: now) == .display)
+        #expect(
+            KeepAwake.level(manualOn: true, manualUntil: nil, autoForAgents: true, sessions: working, now: now)
+                == .display)
     }
 
     @Test func finishedOrStaleSessionsLetTheMacSleep() {

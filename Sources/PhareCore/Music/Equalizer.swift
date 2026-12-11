@@ -8,13 +8,20 @@ public struct Biquad: Equatable, Sendable {
     public static let identity = Biquad(b0: 1, b1: 0, b2: 0, a1: 0, a2: 0)
 
     public init(b0: Double, b1: Double, b2: Double, a1: Double, a2: Double) {
-        self.b0 = b0; self.b1 = b1; self.b2 = b2; self.a1 = a1; self.a2 = a2
+        self.b0 = b0
+        self.b1 = b1
+        self.b2 = b2
+        self.a1 = a1
+        self.a2 = a2
     }
 
     public enum Kind: Sendable { case peaking, lowShelf, highShelf }
 
     public init(kind: Kind, frequency: Double, gainDB: Double, q: Double, sampleRate: Double) {
-        guard abs(gainDB) > 0.01, frequency > 0, frequency < sampleRate / 2 else { self = .identity; return }
+        guard abs(gainDB) > 0.01, frequency > 0, frequency < sampleRate / 2 else {
+            self = .identity
+            return
+        }
         let a = pow(10, gainDB / 40)
         let w0 = 2 * Double.pi * frequency / sampleRate
         let cosw = cos(w0), sinw = sin(w0)
@@ -22,8 +29,12 @@ public struct Biquad: Equatable, Sendable {
         var b0, b1, b2, a0, a1, a2: Double
         switch kind {
         case .peaking:
-            b0 = 1 + alpha * a; b1 = -2 * cosw; b2 = 1 - alpha * a
-            a0 = 1 + alpha / a; a1 = -2 * cosw; a2 = 1 - alpha / a
+            b0 = 1 + alpha * a
+            b1 = -2 * cosw
+            b2 = 1 - alpha * a
+            a0 = 1 + alpha / a
+            a1 = -2 * cosw
+            a2 = 1 - alpha / a
         case .lowShelf:
             let s = 2 * a.squareRoot() * alpha
             b0 = a * ((a + 1) - (a - 1) * cosw + s)
@@ -65,7 +76,10 @@ public struct EQProfile: Codable, Equatable, Sendable {
     public var gains: [Double]
     public var preset: String?
 
-    public init(enabled: Bool = false, gains: [Double] = Array(repeating: 0, count: Equalizer.bandCount), preset: String? = "Plat") {
+    public init(
+        enabled: Bool = false, gains: [Double] = Array(repeating: 0, count: Equalizer.bandCount),
+        preset: String? = "Plat"
+    ) {
         self.enabled = enabled
         self.gains = gains
         self.preset = preset
@@ -152,8 +166,11 @@ public final class EQProcessor: @unchecked Sendable {
 
     private static func write(_ filters: [Biquad], into p: UnsafeMutablePointer<Float>) {
         for (i, f) in filters.enumerated() {
-            p[i * 5 + 0] = Float(f.b0); p[i * 5 + 1] = Float(f.b1); p[i * 5 + 2] = Float(f.b2)
-            p[i * 5 + 3] = Float(f.a1); p[i * 5 + 4] = Float(f.a2)
+            p[i * 5 + 0] = Float(f.b0)
+            p[i * 5 + 1] = Float(f.b1)
+            p[i * 5 + 2] = Float(f.b2)
+            p[i * 5 + 3] = Float(f.a1)
+            p[i * 5 + 4] = Float(f.a2)
         }
     }
 

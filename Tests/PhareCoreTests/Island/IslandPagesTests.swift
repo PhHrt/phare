@@ -1,10 +1,13 @@
 import Testing
+
 @testable import PhareCore
 
 @Suite("Île large en pages")
 struct IslandPagesTests {
     @Test func blocksBecomeColumnsInTheChosenOrder() {
-        let order: [ExpandedSection] = [.agenda, .music, .flight, .reminders, .shelf, .agents, .systemStats, .claudeUsage, .shortcuts]
+        let order: [ExpandedSection] = [
+            .agenda, .music, .flight, .reminders, .shelf, .agents, .systemStats, .claudeUsage, .shortcuts,
+        ]
         let all = IslandPages.columns(order: order) { _ in true }
         #expect(all == [.today, .music, .reminders, .sessions, .mac, .shortcuts])
         // Seul le vol est visible : la colonne « Aujourd'hui » existe quand même.
@@ -24,7 +27,8 @@ struct IslandPagesTests {
 
     @Test func contextPagesComeAfterGeneral() {
         #expect(IslandPages.pages(generalCount: 1, claudeWaiting: false, hasAgents: false) == [.general(0)])
-        #expect(IslandPages.pages(generalCount: 2, claudeWaiting: true, hasAgents: true)
+        #expect(
+            IslandPages.pages(generalCount: 2, claudeWaiting: true, hasAgents: true)
                 == [.general(0), .general(1), .claude, .agents])
         #expect(IslandPages.pages(generalCount: 0, claudeWaiting: false, hasAgents: true) == [.general(0), .agents])
     }

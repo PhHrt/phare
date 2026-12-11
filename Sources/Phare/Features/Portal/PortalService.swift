@@ -35,8 +35,9 @@ final class PortalService {
     @ObservationIgnored var onArrival: ((PortalItem) -> Void)?
     @ObservationIgnored private var server: PortalServer?
     /// Envois du Mac vers l'iPhone, récupérés par l'app Portal à son ouverture.
-    @ObservationIgnored let outbox = PortalOutbox(directory: FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/Phare/portal/outbox", isDirectory: true))
+    @ObservationIgnored let outbox = PortalOutbox(
+        directory: FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/Phare/portal/outbox", isDirectory: true))
     /// Nombre d'envois qui attendent l'iPhone.
     private(set) var pendingForPhone = 0
 
@@ -61,7 +62,10 @@ final class PortalService {
                 let service = PortalService.shared
                 service.pairing = loaded
                 DebugLog.write("portal: clé \(loaded == nil ? "inaccessible (accès refusé)" : "prête")")
-                if service.startWhenReady, loaded != nil { service.startWhenReady = false; service.start() }
+                if service.startWhenReady, loaded != nil {
+                    service.startWhenReady = false
+                    service.start()
+                }
             }
         }
     }
@@ -79,7 +83,10 @@ final class PortalService {
 
     func start() {
         guard server == nil else { return }
-        guard let pairing else { startWhenReady = true; return }
+        guard let pairing else {
+            startWhenReady = true
+            return
+        }
         refreshPending()
         let server = PortalServer(key: pairing.key, serviceName: pairing.macName, destination: destination)
         server.outbox = outbox
@@ -137,7 +144,9 @@ final class PortalService {
                 try outbox.add(file: url)
                 added += 1
             } catch {
-                DebugLog.write("portal: impossible de préparer \(url.lastPathComponent) pour l'iPhone (\(error.localizedDescription))")
+                DebugLog.write(
+                    "portal: impossible de préparer \(url.lastPathComponent) pour l'iPhone (\(error.localizedDescription))"
+                )
             }
         }
         guard added > 0 else { return }
@@ -183,23 +192,27 @@ final class PortalService {
         switch r {
         case .file(let url, let h):
             // Photo : on montre l'image elle-même tout de suite ; sinon l'icône, puis la vignette Quick Look.
-            let isSmallImage = ["jpg", "jpeg", "png", "heic", "gif", "webp"].contains(url.pathExtension.lowercased())
+            let isSmallImage =
+                ["jpg", "jpeg", "png", "heic", "gif", "webp"].contains(url.pathExtension.lowercased())
                 && h.size < 40 * 1024 * 1024
             let preview = isSmallImage ? NSImage(contentsOf: url) : nil
-            item = PortalItem(url: url, name: url.lastPathComponent, kind: .file,
-                              thumbnail: preview ?? NSWorkspace.shared.icon(forFile: url.path), transition: h.transition ?? "slide")
+            item = PortalItem(
+                url: url, name: url.lastPathComponent, kind: .file,
+                thumbnail: preview ?? NSWorkspace.shared.icon(forFile: url.path), transition: h.transition ?? "slide")
             recent = item
             generateThumbnail(for: url, itemID: item.id)
         case .text(let text, let h):
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
-            item = PortalItem(url: nil, name: String(text.prefix(60)), kind: .clipboardText, thumbnail: nil,
-                              transition: h.transition ?? "slide")
+            item = PortalItem(
+                url: nil, name: String(text.prefix(60)), kind: .clipboardText, thumbnail: nil,
+                transition: h.transition ?? "slide")
         case .image(let data, let h):
             let image = NSImage(data: data)
             NSPasteboard.general.clearContents()
             if let image { NSPasteboard.general.writeObjects([image]) }
-            item = PortalItem(url: nil, name: "Image", kind: .clipboardImage, thumbnail: image, transition: h.transition ?? "slide")
+            item = PortalItem(
+                url: nil, name: "Image", kind: .clipboardImage, thumbnail: image, transition: h.transition ?? "slide")
         }
         DebugLog.write("portal: reçu \(item.kind.rawValue) \(item.name)")
         if Prefs.haptics { Haptics.tap() }
@@ -220,13 +233,15 @@ final class PortalService {
     }
 
     private func generateThumbnail(for url: URL, itemID: UUID) {
-        let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 240, height: 240), scale: 2,
-                                                   representationTypes: .thumbnail)
+        let request = QLThumbnailGenerator.Request(
+            fileAt: url, size: CGSize(width: 240, height: 240), scale: 2,
+            representationTypes: .thumbnail)
         QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { [weak self] rep, _ in
             guard let image = rep?.nsImage else { return }
             DispatchQueue.main.async { [weak self] in
                 guard let self, let r = self.recent, r.id == itemID else { return }
-                self.recent = PortalItem(url: r.url, name: r.name, kind: r.kind, thumbnail: image, transition: r.transition)
+                self.recent = PortalItem(
+                    url: r.url, name: r.name, kind: r.kind, thumbnail: image, transition: r.transition)
             }
         }
     }
@@ -253,19 +268,24 @@ enum Keychain {
     }
 
     private static func read(_ service: String) -> Lookup {
-        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
-                                    kSecAttrAccount as String: account, kSecReturnData as String: true]
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+            kSecAttrAccount as String: account, kSecReturnData as String: true,
+        ]
         var out: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &out)
         if status == errSecItemNotFound { return .notFound }
         guard status == errSecSuccess, let data = out as? Data, let s = String(data: data, encoding: .utf8),
-              let url = URL(string: s), let p = PortalPairing(url: url) else { return .denied }
+            let url = URL(string: s), let p = PortalPairing(url: url)
+        else { return .denied }
         return .found(p)
     }
 
     static func save(_ p: PortalPairing) {
-        let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
-                                   kSecAttrAccount as String: account]
+        let base: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
         SecItemDelete(base as CFDictionary)
         var add = base
         add[kSecValueData as String] = Data(p.url.absoluteString.utf8)

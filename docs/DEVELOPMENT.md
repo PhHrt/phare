@@ -5,7 +5,8 @@ Pour la présentation et l'installation, voir le [README](../README.md).
 ## Construire et lancer
 
 ```bash
-scripts/check.sh [--ios]           # vérification complète avant commit : tests + build + app (+ app iPhone)
+scripts/check.sh [--ios]           # vérification complète avant commit : formatage + tests + build + app (+ app iPhone)
+scripts/format.sh                  # met le code en forme (.swift-format)
 scripts/make-app.sh --install      # build + installe dans /Applications et relance (usage quotidien)
 scripts/make-app.sh --run          # build + relance depuis build/ (développement)
 scripts/phare-debug.sh toggle     # ouvre / ferme l'île sans la souris
@@ -19,7 +20,8 @@ scripts/phare-debug.sh "eq:com.apple.Music:Basses"  # active l'EQ d'une app (eq-
 L'app est signée avec l'identité « Apple Development » du trousseau si elle existe, pour que macOS garde
 les autorisations (audio système, Bluetooth) entre deux builds. L'EQ demande « Enregistrement audio système ».
 
-`scripts/check.sh` lance les tests et le build en local. Sur un repo public, le workflow `.github/workflows/ci.yml` fait la même chose à chaque push.
+`scripts/check.sh` vérifie le formatage, lance les tests et le build en local. Le workflow `.github/workflows/ci.yml`
+fait la même chose à chaque push et pull request. `scripts/format.sh` met le code en forme.
 
 Debug : `touch ~/Library/Logs/Phare.log` active un petit journal (raisons de fermeture, etc.).
 
@@ -53,20 +55,57 @@ elle apparaît pour une activité ou au survol du haut de l'écran. Test sur un 
 
 ## Structure
 
-- `Sources/PhareCore` — logique pure testée (`swift test`) : parseur LRC, mot à mot, requêtes LRCLib,
-  météo Open-Meteo, filtres et traitement de l'égaliseur
-- `Sources/Phare/Island` — modèle observable (`IslandModel`), fenêtre d'encoche (`IslandPanel`), géométrie
-- `Sources/Phare/Views` — forme de l'île, vues compacte / ouverte / toasts
-- `Sources/Phare/Providers` — Now Playing (helper perl + MediaRemote), paroles (LRCLib + cache), sortie audio
-  (Core Audio + batterie Bluetooth), météo (Open-Meteo), Concentration (INFocusStatusCenter), batterie (IOKit)
-- `Sources/PortalKit` — protocole et transport Portal (TLS-PSK, Bonjour), partagé Mac + iPhone, testé en boucle locale
-- `Sources/Phare/Providers/Agent*` — Claude Code : signaux des hooks (`AgentSignalCenter`), toasts, activité, permissions ; scripts `scripts/agent-*.sh|pl`, voir [AGENT-HOOKS](AGENT-HOOKS.md)
-- `Sources/Phare/Views/Agent*`, `PlayerViews`, `StatusViews` — vues de l'île ouverte (`WideViews`)
-- `Sources/Phare/Portal` — réception côté Mac (trousseau, animation d'arrivée, dernier fichier glissable)
-- `Sources/Phare/Audio` — égaliseur par app (process taps Core Audio + `EQProcessor`)
-- `Sources/Phare/LockScreen` — carte d'écran verrouillé (space SkyLight privé)
-- `Sources/Phare/Settings` — réglages en onglets (`Prefs`, `SettingsView`), lancement à l'ouverture de session
-- `Helpers/nowplaying` — helper C chargé dans `/usr/bin/perl` (flux JSON sur stdout, commandes sur stdin)
+```
+Sources/
+  Phare/                 l'app Mac (SwiftUI + AppKit)
+    App/                 lancement (PhareApp, AppDelegate), mises à jour Sparkle, raccourcis globaux, journal
+    Island/              l'île : fenêtre d'encoche (IslandPanel), modèle observable (IslandModel et ses extensions),
+                         vue racine, île large en pages (WideViews), éditeur du Général, barre du haut, toasts
+    Drawer/              le tiroir au bord de l'écran : fenêtre, contrôleur, cartes, Bibliothèque
+    Design/              verre (LiquidGlass), anneau de jauge, glyphe du phare
+    Features/<fonction>/ une fonction = son fournisseur de données + ses vues + son extension d'IslandModel
+      Music/             lecture en cours, paroles, sortie audio, égaliseur par app
+      Agenda/            réunions, rappels, ajout rapide, météo, météo de vol
+      Agents/            Claude Code, Codex, Gemini CLI : signaux des hooks, sessions, autorisations, quota
+      System/            batterie, processeur/mémoire/réseau, volume et luminosité, Mac éveillé, micro et caméra
+      Files/             étagère, presse-papiers, roue de conversion
+      Portal/ Prompter/ Shortcuts/ LockScreen/ Onboarding/
+    Settings/            fenêtre de réglages (Prefs, SettingsView et ses onglets)
+    Debug/               commandes de debug (inactives par défaut), démo de mise en page
+  PhareCore/             logique pure, sans UI ni API système, testée par `swift test` ; mêmes dossiers par fonction
+  PortalKit/             protocole et transport Portal (TLS-PSK, Bonjour), partagé avec l'app iPhone
+  PortalSend/            outil `portal-send` (tester Portal sans iPhone)
+Tests/PhareCoreTests/    tests de PhareCore, rangés comme lui
+Tests/PortalKitTests/
+PortalApp/               app iPhone Portal (projet xcodegen)
+Helpers/nowplaying/      helper C chargé dans /usr/bin/perl pour lire MediaRemote
+Resources/               Info.plist, icône, traductions (Localizable.xcstrings), notices d'installation
+scripts/                 build, DMG, publication, debug, scripts des hooks d'agents
+docs/                    site (GitHub Pages : index.html), notes de version, guides
+```
+
+Où mettre du nouveau code : la logique testable va dans `PhareCore/<fonction>/` (avec son test), le reste dans
+`Phare/Features/<fonction>/`. Un fichier par type principal ; une vue qui ne sert qu'à une fonction reste dans son
+dossier, un composant partagé va dans `Design/`.
+
+## Conventions
+
+- **Langue** : code (types, fonctions) en anglais, commentaires, messages de commit et textes de l'interface en
+  français ; chaque texte visible passe par le catalogue `Resources/Localizable.xcstrings` (anglais à jour).
+- **Formatage** : `swift format` avec `.swift-format` (4 espaces, 120 colonnes). `scripts/check.sh` vérifie,
+  `scripts/format.sh` corrige.
+- **Swift 6** : toutes les cibles en mode Swift 6 (concurrence vérifiée). Tout `nonisolated(unsafe)` ou
+  `@unchecked Sendable` porte un commentaire qui explique pourquoi c'est sûr.
+- **Sobriété** : pas d'animation répétée ni d'horloge rapide sur une valeur qui change souvent (une animation de
+  0,4 s chaque seconde redessine presque en continu à 120 Hz). Mesurer avec `top -pid $(pgrep -x Phare)` avant et
+  après un changement visible.
+- **Branches** : une branche par sujet, `claude/<sujet>` ou `<sujet>`, fusionnée dans `main` par pull request
+  (commit de fusion), puis supprimée.
+- **Commits** : un commit par étape cohérente, titre court au présent qui dit ce qui change pour l'utilisateur ;
+  les déplacements de fichiers dans un commit à part, sans autre changement, pour garder l'historique lisible.
+- **Versions** : `CFBundleShortVersionString` dans `Resources/Info.plist` (MAJEUR.MINEUR.CORRECTIF), notes dans
+  `docs/versions/<version>.md`, tag `v<version>` posé par `scripts/publish-release.sh` (voir [PUBLIER](PUBLIER.md)).
+  Le numéro de build est le nombre de commits de `main`.
 
 ## Prototypes de faisabilité
 

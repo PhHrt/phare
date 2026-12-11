@@ -2,43 +2,6 @@ import AppKit
 import IslandCore
 import SwiftUI
 
-/// Réunion en cours ou suivante : titre, compte à rebours, et « Rejoindre » si un lien de visio est connu.
-struct AgendaEventRow: View {
-    let event: AgendaEvent
-
-    var body: some View {
-        // Le compte à rebours se met à jour chaque minute, même si rien d'autre ne change.
-        TimelineView(.everyMinute) { context in
-            let now = context.date
-            let soon = event.start > now && event.start.timeIntervalSince(now) <= Agenda.announceLead
-            HStack(spacing: 8) {
-                Image(systemName: event.start <= now ? "calendar.badge.clock" : "calendar")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(soon ? .cyan : .secondary)
-                    .frame(width: 18)
-                Text(event.title)
-                    .font(.system(size: 12.5, weight: .medium))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Text(Agenda.countdown(to: event, now: now))
-                    .font(.system(size: 12, weight: soon ? .semibold : .regular))
-                    .monospacedDigit()
-                    .foregroundStyle(soon ? .cyan : .secondary)
-                    .lineLimit(1)
-                    .layoutPriority(1)
-                Spacer(minLength: 6)
-                if let url = event.meetingURL {
-                    Button("Rejoindre") { NSWorkspace.shared.open(url) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .help(url.host ?? String(localized: "Visio"))
-                }
-            }
-            .help(event.calendar.isEmpty ? event.title : "\(event.title) · \(event.calendar)")
-        }
-    }
-}
-
 /// Un rappel du jour : un clic sur le rond le coche dans l'app Rappels.
 struct AgendaTaskRow: View {
     @Environment(IslandModel.self) private var model

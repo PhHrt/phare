@@ -61,16 +61,3 @@ struct QuickAddRow: View {
         }
     }
 }
-
-/// Bouton de la ligne d'état qui ouvre l'ajout rapide.
-struct QuickAddButton: View {
-    @Environment(IslandModel.self) private var model
-
-    var body: some View {
-        Button { model.beginTextEntry(.inbox) } label: {
-            Image(systemName: "plus.circle").foregroundStyle(.secondary)
-        }
-        .buttonStyle(.plain)
-        .help("Ajouter une tâche dans l'Inbox (⌥⌘I)")
-    }
-}

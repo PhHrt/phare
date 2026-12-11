@@ -132,7 +132,7 @@ final class IslandPanelController {
                 guard Prefs.gestures, precise, let phase else { return false }
                 let direction = self.swipe.feed(dx: finger.dx, dy: finger.dy, phase: phase)
                 // Île large ouverte : hors de la musique, le glisser horizontal fait suivre la page aux doigts.
-                let paging = self.model.isExpanded && Prefs.wideLayout && self.pageGesture(dx: finger.dx, dy: finger.dy, phase: phase)
+                let paging = self.model.isExpanded && self.pageGesture(dx: finger.dx, dy: finger.dy, phase: phase)
                 if let direction, !(paging && (direction == .left || direction == .right)) {
                     self.handle(direction)
                 }

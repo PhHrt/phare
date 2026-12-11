@@ -26,52 +26,6 @@ struct PlayerView: View {
     }
 }
 
-/// Ligne courante (avec remplissage progressif) et ligne suivante en retrait.
-struct ExpandedLyrics: View {
-    let lyrics: Lyrics
-    let nowPlaying: NowPlaying
-
-    var body: some View {
-        // En pause, plus aucune image : la ligne ne bouge pas.
-        TimelineView(.animation(minimumInterval: 0.1, paused: !nowPlaying.isPlaying)) { ctx in
-            let t = nowPlaying.elapsed(at: ctx.date)
-            let idx = lyrics.lineIndex(at: t)
-            let current = idx.map { lyrics.lines[$0].text } ?? ""
-            let nextIdx = (idx ?? -1) + 1
-            let next = nextIdx < lyrics.lines.count ? lyrics.lines[nextIdx].text : ""
-            let progress = idx.map { lyrics.progress(inLine: $0, at: t, trackDuration: nowPlaying.duration) } ?? 0
-
-            VStack(spacing: 3) {
-                Text(current.isEmpty ? "♪" : current)
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(.secondary)
-                    .overlay {
-                        // Remplissage de gauche à droite au fil de la ligne.
-                        GeometryReader { geo in
-                            Text(current.isEmpty ? "♪" : current)
-                                .font(.system(size: 14, weight: .bold, design: .rounded))
-                                .foregroundStyle(nowPlaying.accent)
-                                .frame(width: geo.size.width, alignment: .center)
-                                .mask(alignment: .leading) {
-                                    Rectangle().frame(width: geo.size.width * progress)
-                                }
-                        }
-                    }
-                    .lineLimit(1)
-                Text(next)
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-            }
-            .id(idx ?? -1)
-            .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
-                                    removal: .move(edge: .top).combined(with: .opacity)))
-            .animation(.easeOut(duration: 0.3), value: idx)
-            .frame(maxWidth: .infinity)
-        }
-    }
-}
-
 struct Controls: View {
     @Environment(IslandModel.self) private var model
     let isPlaying: Bool

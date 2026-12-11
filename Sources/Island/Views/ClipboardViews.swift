@@ -130,16 +130,3 @@ struct ClipboardRow: View {
         }
     }
 }
-
-/// Bouton de la ligne d'état qui ouvre l'historique du presse-papiers.
-struct ClipboardButton: View {
-    @Environment(IslandModel.self) private var model
-
-    var body: some View {
-        Button { model.beginTextEntry(.clipboard) } label: {
-            Image(systemName: "doc.on.clipboard").foregroundStyle(.secondary)
-        }
-        .buttonStyle(.plain)
-        .help("Historique du presse-papiers (⌥⌘V)")
-    }
-}

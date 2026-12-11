@@ -58,7 +58,6 @@ enum Prefs {
         static let keepAwakeForAgents = "keepAwakeForAgents"
         static let systemStats = "systemStats"
         static let flightWeather = "flightWeather"
-        static let wideLayout = "wideLayout"
         static let replaceSystemHUD = "replaceSystemHUD"
         static let onboardingDone = "onboardingDone"
         static let generalLayout = "generalLayout"
@@ -148,7 +147,6 @@ enum Prefs {
             Key.keepAwakeForAgents: true,
             Key.systemStats: true,
             Key.flightWeather: true,
-            Key.wideLayout: true,
             Key.replaceSystemHUD: true,
             Key.quickAdd: true,
             Key.inboxList: "",
@@ -187,7 +185,6 @@ enum Prefs {
     static var meetingToasts: Bool { d.bool(forKey: Key.meetingToasts) }
     static var reminders: Bool { d.bool(forKey: Key.reminders) }
     static var shelf: Bool { d.bool(forKey: Key.shelf) }
-    static var expandedOrder: String { d.string(forKey: Key.expandedOrder) ?? "" }
     static var portalInIsland: Bool { d.bool(forKey: Key.portalInIsland) }
     static var callControls: Bool { d.bool(forKey: Key.callControls) }
     static var prompter: Bool { d.bool(forKey: Key.prompter) }
@@ -200,7 +197,6 @@ enum Prefs {
     static var keepAwakeForAgents: Bool { d.bool(forKey: Key.keepAwakeForAgents) }
     static var systemStats: Bool { d.bool(forKey: Key.systemStats) }
     static var flightWeather: Bool { d.bool(forKey: Key.flightWeather) }
-    static var wideLayout: Bool { d.bool(forKey: Key.wideLayout) }
     static var replaceSystemHUD: Bool { d.bool(forKey: Key.replaceSystemHUD) }
     /// Disposition du Général ; la première fois, reprise de l'ancien réglage par blocs.
     static var generalLayout: GeneralLayout {

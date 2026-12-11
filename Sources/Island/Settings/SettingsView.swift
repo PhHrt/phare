@@ -11,15 +11,12 @@ struct GeneralSettings: View {
     @AppStorage(Prefs.Key.hoverToOpen) private var hoverToOpen = true
     @AppStorage(Prefs.Key.gestures) private var gestures = true
     @AppStorage(Prefs.Key.shortcuts) private var shortcutsStored = ""
-    @AppStorage(Prefs.Key.shortcutsInIsland) private var shortcutsInIsland = true
     @AppStorage(Prefs.Key.claudeUsage) private var claudeUsage = true
     @AppStorage(Prefs.Key.claudeUsageAlerts) private var claudeUsageAlerts = true
     @AppStorage(Prefs.Key.levelHUD) private var levelHUD = true
     @AppStorage(Prefs.Key.keepAwakeButton) private var keepAwakeButton = true
     @AppStorage(Prefs.Key.keepAwakeForAgents) private var keepAwakeForAgents = true
-    @AppStorage(Prefs.Key.systemStats) private var systemStats = true
     @AppStorage(Prefs.Key.flightWeather) private var flightWeather = true
-    @AppStorage(Prefs.Key.wideLayout) private var wideLayout = true
     @AppStorage(Prefs.Key.albumGlow) private var albumGlow = true
     @AppStorage(Prefs.Key.replaceSystemHUD) private var replaceSystemHUD = true
     @State private var languageChanged = false
@@ -50,8 +47,6 @@ struct GeneralSettings: View {
     @AppStorage(Prefs.Key.reminders) private var reminders = true
     @AppStorage(Prefs.Key.remindersCount) private var remindersCount = 3
     @AppStorage(Prefs.Key.shelf) private var shelf = true
-    @AppStorage(Prefs.Key.expandedOrder) private var expandedOrder = ""
-    @AppStorage(Prefs.Key.portalInIsland) private var portalInIsland = true
     @AppStorage(Prefs.Key.callControls) private var callControls = true
     @AppStorage(Prefs.Key.drawerEnabled) private var drawerEnabled = true
     @AppStorage(Prefs.Key.drawerSide) private var drawerSide = DrawerSide.right.rawValue
@@ -119,9 +114,6 @@ struct GeneralSettings: View {
                 .disabled(!drawerEnabled)
             }
             Section("Apparence") {
-                Toggle("Île large en pages (prototype)", isOn: $wideLayout)
-                Text("L'île s'ouvre en largeur : une page Général en colonnes (l'ordre des blocs ci-dessous), et une page qui apparaît quand Claude attend une réponse, ou quand des sessions tournent. Points ou deux doigts pour changer de page.")
-                    .font(.caption).foregroundStyle(.secondary)
                 Picker("Langue", selection: Binding(get: { AppLanguage.current }, set: { AppLanguage.current = $0; languageChanged = true })) {
                     Text("Automatique (langue du Mac)").tag("")
                     Text(verbatim: "Français").tag("fr")
@@ -145,46 +137,18 @@ struct GeneralSettings: View {
                 Text("Sur un écran externe ou MacBook fermé, l'île apparaît quand il se passe quelque chose ou quand la souris touche le haut de l'écran, au centre.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            if wideLayout {
-                Section("Page Général") {
-                    // Même éditeur que dans l'île : colonnes, largeur, contenu, page.
-                    GeneralEditor(inSettings: true)
-                        .padding(14)
-                        .background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 22, bottomTrailingRadius: 22, style: .continuous))
-                        .environment(\.colorScheme, .dark)
-                    HStack {
-                        Text("Glisse les colonnes pour les réordonner, ✕ pour en masquer une, clic pour sa largeur, son contenu et sa page. Une colonne n'apparaît que lorsqu'elle a quelque chose à montrer.")
-                            .font(.caption).foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Modifier dans l'île") { islandModel.editingGeneral = true }
-                    }
+            Section("Page Général") {
+                // Même éditeur que dans l'île : colonnes, largeur, contenu, page.
+                GeneralEditor(inSettings: true)
+                    .padding(14)
+                    .background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 22, bottomTrailingRadius: 22, style: .continuous))
+                    .environment(\.colorScheme, .dark)
+                HStack {
+                    Text("Glisse les colonnes pour les réordonner, ✕ pour en masquer une, clic pour sa largeur, son contenu et sa page. Une colonne n'apparaît que lorsqu'elle a quelque chose à montrer.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Modifier dans l'île") { islandModel.editingGeneral = true }
                 }
-            } else {
-            Section("Île ouverte") {
-                let order = ExpandedSection.order(from: expandedOrder)
-                ForEach(Array(order.enumerated()), id: \.element) { index, section in
-                    HStack(spacing: 10) {
-                        Image(systemName: section.symbol).frame(width: 18).foregroundStyle(.secondary)
-                        Toggle(section.label, isOn: visibility(section))
-                        Spacer()
-                        Button { move(section, by: -1) } label: { Image(systemName: "chevron.up") }
-                            .disabled(index == 0)
-                            .help("Monter")
-                        Button { move(section, by: 1) } label: { Image(systemName: "chevron.down") }
-                            .disabled(index == order.count - 1)
-                            .help("Descendre")
-                    }
-                    .buttonStyle(.borderless)
-                }
-                Button("Ordre par défaut") {
-                    expandedOrder = ExpandedSection.serialize(ExpandedSection.defaultOrder)
-                }
-                .disabled(order == ExpandedSection.defaultOrder)
-                Text(wideLayout
-                     ? "Un bloc coché n'apparaît que lorsqu'il a quelque chose à montrer. La réunion et le vol partagent la colonne Aujourd'hui, le quota et les mesures la colonne Mac. Si les colonnes ne tiennent pas dans la largeur, le Général continue sur une deuxième page."
-                     : "Un bloc coché n'apparaît que lorsqu'il a quelque chose à montrer. La ligne du bas (date, météo, sortie audio, batterie) reste toujours affichée, et une demande d'autorisation de Claude Code passe toujours en premier.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
             }
             Section("Micro et caméra") {
                 Toggle("Boutons micro et caméra dans l'île ouverte", isOn: $callControls)
@@ -325,28 +289,6 @@ struct GeneralSettings: View {
     private func search() {
         let q = placeQuery
         Task { placeResults = await WeatherProvider.searchPlaces(q) }
-    }
-
-    private func move(_ section: ExpandedSection, by offset: Int) {
-        let order = ExpandedSection.order(from: expandedOrder)
-        expandedOrder = ExpandedSection.serialize(ExpandedSection.moving(section, by: offset, in: order))
-    }
-
-
-    /// Case « afficher » d'un bloc : reprend le réglage de la fonction elle-même quand il existe.
-    private func visibility(_ section: ExpandedSection) -> Binding<Bool> {
-        switch section {
-        case .music: $showMusic
-        case .agenda: $agenda
-        case .flight: $flightWeather
-        case .reminders: $reminders
-        case .shelf: $shelf
-        case .portal: $portalInIsland
-        case .agents: $agentActivity
-        case .shortcuts: $shortcutsInIsland
-        case .claudeUsage: $claudeUsage
-        case .systemStats: $systemStats
-        }
     }
 
     private func accessDenied(_ message: String, reminders: Bool) -> some View {

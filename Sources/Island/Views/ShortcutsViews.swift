@@ -1,21 +1,6 @@
 import IslandCore
 import SwiftUI
 
-/// Ligne de boutons des raccourcis Apple choisis dans les réglages.
-struct ShortcutsRow: View {
-    @Environment(IslandModel.self) private var model
-    @AppStorage(Prefs.Key.shortcuts) private var stored = ""
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(IslandShortcuts.parse(stored), id: \.self) { name in
-                ShortcutButton(name: name, state: model.shortcutStates[name]) { model.runShortcut(name) }
-            }
-        }
-        .frame(height: Layout.shortcutsRow - 8)
-    }
-}
-
 struct ShortcutButton: View {
     let name: String
     let state: ShortcutRunState?

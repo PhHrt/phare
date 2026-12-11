@@ -1,41 +1,10 @@
 import Foundation
 
-/// Blocs de l'île ouverte, que l'on peut réordonner et masquer dans les réglages.
-/// La carte d'autorisation reste toujours en haut, la ligne d'état (date, météo, batterie) toujours en bas.
+/// Blocs de l'île ouverte : l'ancien réglage d'ordre, repris pour construire la disposition du Général.
 public enum ExpandedSection: String, CaseIterable, Sendable, Identifiable {
     case music, agenda, flight, reminders, shelf, portal, agents, shortcuts, claudeUsage, systemStats
 
     public var id: String { rawValue }
-
-    public var label: String {
-        switch self {
-        case .music: String(localized: "Musique et paroles")
-        case .agenda: String(localized: "Prochaine réunion")
-        case .flight: String(localized: "Météo de vol")
-        case .reminders: String(localized: "Rappels du jour")
-        case .shelf: String(localized: "Étagère")
-        case .portal: String(localized: "Dernier envoi Portal")
-        case .agents: String(localized: "Sessions d'agents")
-        case .shortcuts: String(localized: "Raccourcis")
-        case .claudeUsage: String(localized: "Quota Claude")
-        case .systemStats: String(localized: "Processeur, mémoire, réseau")
-        }
-    }
-
-    public var symbol: String {
-        switch self {
-        case .music: "music.note"
-        case .agenda: "calendar"
-        case .flight: "airplane"
-        case .reminders: "checklist"
-        case .shelf: "tray.full"
-        case .portal: "iphone.and.arrow.forward"
-        case .agents: "sparkles"
-        case .shortcuts: "square.2.layers.3d"
-        case .claudeUsage: "gauge.with.dots.needle.50percent"
-        case .systemStats: "cpu"
-        }
-    }
 
     /// Ordre par défaut, celui d'avant le réglage.
     public static let defaultOrder: [ExpandedSection] = [.music, .agenda, .flight, .reminders, .shelf, .portal, .agents, .claudeUsage, .shortcuts, .systemStats]

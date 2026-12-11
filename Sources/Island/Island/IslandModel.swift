@@ -163,7 +163,7 @@ final class IslandModel {
         // Claude attend une réponse : l'île s'ouvre sur sa page.
         didSet {
             if pendingPermission != nil, oldValue == nil { actionSweep &+= 1 }
-            if pendingPermission != nil, oldValue == nil, Prefs.wideLayout { page = claudeInline ? .general(0) : .claude }
+            if pendingPermission != nil, oldValue == nil { page = claudeInline ? .general(0) : .claude }
         }
     }
     @ObservationIgnored var respondToPermission: (PermissionRequest, PermissionDecision) -> Void = { _, _ in }
@@ -341,22 +341,10 @@ final class IslandModel {
         case .expanded where onboarding != nil:
             return CGSize(width: max(n.width + 2 * Layout.compactWing, wideWidth),
                           height: n.height + Layout.wideTop + onboardingHeight + Layout.pageDots + Layout.wideBottom)
-        case .expanded where Prefs.wideLayout:
+        case .expanded:
             let dots: CGFloat = pages.count > 1 && textEntry != .clipboard ? Layout.pageDots : 0
             return CGSize(width: max(n.width + 2 * Layout.compactWing, expandedWidth),
                           height: n.height + Layout.wideTop + widePageHeight + dots + Layout.wideBottom)
-        case .expanded where textEntry == .clipboard:
-            // L'historique remplace les blocs le temps de la recherche.
-            return CGSize(width: max(n.width + 2 * Layout.compactWing, Layout.expandedWidth),
-                          height: n.height + Layout.expandedBase + Layout.clipboardPanel + permissionCardHeight)
-        case .expanded:
-            let blocks = visibleSections.reduce(CGFloat(0)) { $0 + sectionHeight($1) }
-            return CGSize(width: max(n.width + 2 * Layout.compactWing, Layout.expandedWidth),
-                          height: n.height + Layout.expandedBase + blocks
-                              + (visibleSections.isEmpty ? Layout.musicPlaceholder : 0)
-                              + permissionCardHeight
-                              + (textEntry == .inbox ? Layout.quickAddRow : 0)
-                              + (cameraPreviewOn ? Layout.cameraPreview : 0))
         case .prompter:
             return CGSize(width: max(n.width + 2 * Layout.compactWing, Layout.prompterWidth),
                           height: n.height + Layout.prompterHeight)
@@ -531,12 +519,6 @@ final class IslandModel {
 
     // MARK: Blocs de l'île ouverte
 
-    /// Ordre choisi dans les réglages.
-    var sectionOrder: [ExpandedSection] { ExpandedSection.order(from: Prefs.expandedOrder) }
-
-    /// Blocs à afficher, dans l'ordre choisi. Vide : l'île montre seulement « Rien en lecture ».
-    var visibleSections: [ExpandedSection] { sectionOrder.filter(isVisible) }
-
     func isVisible(_ section: ExpandedSection) -> Bool {
         switch section {
         case .music: Prefs.showMusic && nowPlaying != nil
@@ -549,22 +531,6 @@ final class IslandModel {
         case .shortcuts: Prefs.shortcutsInIsland && !Prefs.shortcuts.isEmpty
         case .claudeUsage: claudeUsage != nil
         case .systemStats: Prefs.systemStats
-        }
-    }
-
-    /// Hauteur d'un bloc, espacement compris.
-    func sectionHeight(_ section: ExpandedSection) -> CGFloat {
-        switch section {
-        case .music: Layout.musicBlock + (hasSyncedLyrics ? Layout.expandedLyrics : 0)
-        case .agenda: Layout.agendaLine
-        case .flight: Layout.flightBlock
-        case .reminders: CGFloat(agendaTasks.count) * Layout.taskLine
-        case .shelf: Layout.fileShelf
-        case .portal: Layout.portalShelf
-        case .agents: CGFloat(agentSessions.count) * Layout.agentLine
-        case .shortcuts: Layout.shortcutsRow
-        case .claudeUsage: Layout.usageLine
-        case .systemStats: Layout.statsLine
         }
     }
 
@@ -595,16 +561,10 @@ final class IslandModel {
 enum Layout {
     static let compactWing: CGFloat = 76
     static let expandedWidth: CGFloat = 520
-    /// Ligne d'état et marges de la vue ouverte.
-    static let expandedBase: CGFloat = 32
-    /// Lecteur (pochette, titre, progression), espacement compris.
-    static let musicBlock: CGFloat = 90
     /// « Rien en lecture », affiché seulement quand aucun bloc n'est visible.
     static let musicPlaceholder: CGFloat = 62
-    static let expandedLyrics: CGFloat = 50
     static let lyricLine: CGFloat = 26
     static let compactLyricsWidth: CGFloat = 420
-    static let portalShelf: CGFloat = 56
     static let agentLine: CGFloat = 34
     static let permissionCard: CGFloat = 66
     /// Plan de Claude Code : en-tête, texte à faire défiler, boutons.
@@ -614,13 +574,6 @@ enum Layout {
     static let questionHeader: CGFloat = 58
     static let questionOption: CGFloat = 34
     static let questionFooter: CGFloat = 30
-    static let agendaLine: CGFloat = 32
-    static let flightBlock: CGFloat = 44
-    static let taskLine: CGFloat = 24
-    static let fileShelf: CGFloat = 80
-    static let shortcutsRow: CGFloat = 42
-    static let usageLine: CGFloat = 28
-    static let statsLine: CGFloat = 28
     static let quickAddRow: CGFloat = 52
     static let clipboardRow: CGFloat = 36
     /// Recherche et sept lignes d'historique.

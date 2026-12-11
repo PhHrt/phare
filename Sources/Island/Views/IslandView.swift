@@ -6,7 +6,6 @@ struct IslandView: View {
     @Environment(IslandModel.self) private var model
     @Environment(\.openSettings) private var openSettings
     @AppStorage(Prefs.Key.theme) private var themeRaw = Prefs.Theme.dark.rawValue
-    @AppStorage(Prefs.Key.wideLayout) private var wideLayout = true
     @AppStorage(Prefs.Key.albumGlow) private var albumGlow = true
 
     /// Ouverture : ressort souple, à peine élastique. Fermeture : plus courte et sans rebond, l'île rentre dans l'encoche.
@@ -79,12 +78,8 @@ struct IslandView: View {
             set: { model.shelfTargeted = Prefs.shelf && $0 }
         )) { providers in
             model.acceptShelfDrop(providers) {
-                // Île large : les fichiers se retrouvent dans la Bibliothèque du tiroir, qui s'ouvre sur eux.
-                if Prefs.wideLayout {
-                    model.openLibraryDrawer()
-                } else {
-                    model.isExpanded = true
-                }
+                // Les fichiers se retrouvent dans la Bibliothèque du tiroir, qui s'ouvre sur eux.
+                model.openLibraryDrawer()
             }
         }
         .contextMenu {
@@ -198,14 +193,8 @@ struct IslandView: View {
                 .padding(.top, model.notch.height + 2)
                 .transition(Self.openTransition)
         case .expanded:
-            if wideLayout || model.onboarding != nil {
-                WideExpandedView()
-                    .transition(Self.openTransition)
-            } else {
-                ExpandedView()
-                    .padding(.top, model.notch.height + 4)
-                    .transition(Self.openTransition)
-            }
+            WideExpandedView()
+                .transition(Self.openTransition)
         }
     }
 }

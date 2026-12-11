@@ -93,14 +93,3 @@ struct PrompterView: View {
         .frame(height: 22)
     }
 }
-
-/// Bouton de la ligne d'état qui ouvre le prompteur.
-struct PrompterButton: View {
-    @Environment(IslandModel.self) private var model
-
-    var body: some View {
-        Button { model.startPrompter() } label: { Image(systemName: "text.aligncenter").foregroundStyle(.secondary) }
-            .buttonStyle(.plain)
-            .help("Prompteur : faire défiler ton texte sous la caméra")
-    }
-}

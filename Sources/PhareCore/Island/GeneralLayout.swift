@@ -114,10 +114,7 @@ public struct GeneralLayout: Codable, Equatable, Sendable {
 
     /// Colonnes masquées, qu'on peut ajouter.
     public var hidden: [GeneralColumn] {
-        // Passe 2 : l'étagère et le presse-papiers n'ont pas encore de vue dans l'île, on ne les propose pas.
-        GeneralColumn.allCases.filter { kind in
-            kind != .shelf && kind != .clipboard && !columns.contains { $0.kind == kind }
-        }
+        GeneralColumn.allCases.filter { kind in !columns.contains { $0.kind == kind } }
     }
 
     /// Les colonnes que porte une fonction dans l'île (la météo vit dans la barre du haut, sans colonne).
@@ -128,8 +125,9 @@ public struct GeneralLayout: Codable, Equatable, Sendable {
         case .agents: [.sessions]
         case .macStats: [.mac]
         case .shortcuts: [.shortcuts]
-        // Passe 2 : colonnes de l'étagère et du presse-papiers.
-        case .weather, .shelf, .clipboard: []
+        case .shelf: [.shelf]
+        case .clipboard: [.clipboard]
+        case .weather: []
         }
     }
 
@@ -299,5 +297,25 @@ public struct GeneralLayout: Codable, Equatable, Sendable {
             let decoded = try? JSONDecoder().decode(GeneralLayout.self, from: data)
         else { return nil }
         self = decoded
+    }
+}
+
+/// Hauteurs des colonnes Étagère et Presse-papiers de l'île (titre compris), même contenu que les cartes du tiroir
+/// en plus serré.
+public enum FilesColumnSizing {
+    public static let title: CGFloat = 21
+    /// Vignette de l'étagère (sans nom), trois au plus en rangée.
+    public static let thumbnail: CGFloat = 38
+    public static let thumbnailSpacing: CGFloat = 5
+    public static let visibleFiles = 3
+    public static let clipboardRow: CGFloat = 20
+    public static let clipboardSpacing: CGFloat = 2
+    public static let visibleCopies = 3
+
+    public static func shelf(files: Int) -> CGFloat { title + (files > 0 ? thumbnail : 0) }
+
+    public static func clipboard(items: Int) -> CGFloat {
+        let n = min(max(items, 0), visibleCopies)
+        return title + CGFloat(n) * clipboardRow + CGFloat(max(n - 1, 0)) * clipboardSpacing
     }
 }

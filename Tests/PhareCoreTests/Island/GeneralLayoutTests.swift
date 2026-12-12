@@ -7,7 +7,7 @@ struct GeneralLayoutTests {
     @Test func standardHasTwoPages() {
         let pages = GeneralLayout.standard.pages()
         #expect(pages.map { $0.map(\.kind) } == [[.music, .today, .reminders], [.sessions, .mac, .shortcuts]])
-        #expect(GeneralLayout.standard.hidden.isEmpty)
+        #expect(GeneralLayout.standard.hidden == [.shelf, .clipboard])
     }
 
     @Test func migrationKeepsOrderAndUncheckedContents() {
@@ -24,7 +24,7 @@ struct GeneralLayoutTests {
     @Test func hideAddAndMove() {
         var l = GeneralLayout.standard
         l.hide(.shortcuts)
-        #expect(l.hidden == [.shortcuts])
+        #expect(l.hidden == [.shortcuts, .shelf, .clipboard])
         l.add(.shortcuts, page: 0)
         #expect(l.pages()[0].map(\.kind) == [.music, .today, .reminders, .shortcuts])
         // Déplacer Mac avant la musique : il passe en page 1, en tête.

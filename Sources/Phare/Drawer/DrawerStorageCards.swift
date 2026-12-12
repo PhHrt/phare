@@ -68,6 +68,7 @@ struct ClipboardLine: View {
     let height: CGFloat
     var showsAge = true
     var font: CGFloat = 12
+    var inset: CGFloat = 6
     let pick: () -> Void
     @State private var hovering = false
 
@@ -81,7 +82,7 @@ struct ClipboardLine: View {
                         .font(.system(size: 10.5)).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
                 }
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, inset)
             .frame(height: height)
             .background(
                 .white.opacity(hovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 6, style: .continuous)

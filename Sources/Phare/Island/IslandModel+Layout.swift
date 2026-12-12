@@ -78,8 +78,9 @@ extension IslandModel {
         // Jusqu'à 3 sessions, elles tiennent dans une colonne ; au-delà, elles ont leur page.
         case .sessions:
             isPlaced(.agents, in: .island) && activityVisible && agentSessions.count <= IslandPages.sessionsInColumn
-        // Passe 2 : les vues de l'étagère et du presse-papiers dans l'île.
-        case .shelf, .clipboard: false
+        // Rien à montrer tant que l'étagère est vide ou que rien n'a été copié (comme les rappels).
+        case .shelf: isShownInIsland(.shelf) && !shelfItems.isEmpty
+        case .clipboard: isShownInIsland(.clipboard) && !clipboardItems.isEmpty
         }
     }
 
@@ -144,8 +145,10 @@ extension IslandModel {
             return title + CGFloat(rows) * 22 + CGFloat(max(rows - 1, 0)) * 4
         case .sessions:
             return title + CGFloat(min(agentSessions.count, IslandPages.sessionsInColumn)) * 26
-        case .shelf, .clipboard:
-            return 0  // Passe 2
+        case .shelf:
+            return FilesColumnSizing.shelf(files: shelfItems.count)
+        case .clipboard:
+            return FilesColumnSizing.clipboard(items: clipboardItems.count)
         }
     }
 

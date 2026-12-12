@@ -137,9 +137,9 @@ struct DrawerSetupTests {
         #expect(GeneralLayout.Content.quota.feature == .agents)
         #expect(GeneralColumn.shelf.title == "Étagère")
         #expect(GeneralColumn.clipboard.width == 150)
-        // L'étagère et le presse-papiers ne sont ni dans la disposition d'origine ni proposés (passe 2).
+        // L'étagère et le presse-papiers ne sont pas dans la disposition d'origine, mais l'éditeur les propose.
         #expect(!GeneralLayout.standard.columns.contains { $0.kind == .shelf || $0.kind == .clipboard })
-        #expect(GeneralLayout.standard.hidden.isEmpty)
+        #expect(GeneralLayout.standard.hidden == [.shelf, .clipboard])
     }
 
     @Test func addColumnsAtEndOfLastPage() {

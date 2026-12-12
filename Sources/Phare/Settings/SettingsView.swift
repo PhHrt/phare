@@ -370,6 +370,7 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             Tab("Général", systemImage: "gearshape") { GeneralSettings() }
+            Tab("Île et tiroir", systemImage: "rectangle.split.3x1") { IslandDrawerSettings() }
             Tab("Égaliseur", systemImage: "slider.vertical.3") { EqualizerSettings() }
             Tab("Écran verrouillé", systemImage: "lock.display") { LockScreenSettings() }
             Tab("Prompteur", systemImage: "text.aligncenter") { PrompterSettings() }

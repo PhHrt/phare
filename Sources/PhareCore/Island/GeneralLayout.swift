@@ -29,6 +29,15 @@ public struct GeneralLayout: Codable, Equatable, Sendable {
             case .quota: String(localized: "Quota Claude")
             }
         }
+
+        /// La fonction dont dépend ce contenu (le quota relève des agents, pas des mesures du Mac).
+        public var feature: Feature {
+            switch self {
+            case .meeting, .flight: .agenda
+            case .cpu, .memory, .network: .macStats
+            case .quota: .agents
+            }
+        }
     }
 
     public struct Column: Codable, Equatable, Identifiable, Sendable {
@@ -105,7 +114,31 @@ public struct GeneralLayout: Codable, Equatable, Sendable {
 
     /// Colonnes masquées, qu'on peut ajouter.
     public var hidden: [GeneralColumn] {
-        GeneralColumn.allCases.filter { kind in !columns.contains { $0.kind == kind } }
+        // Passe 2 : l'étagère et le presse-papiers n'ont pas encore de vue dans l'île, on ne les propose pas.
+        GeneralColumn.allCases.filter { kind in
+            kind != .shelf && kind != .clipboard && !columns.contains { $0.kind == kind }
+        }
+    }
+
+    /// Les colonnes que porte une fonction dans l'île (la météo vit dans la barre du haut, sans colonne).
+    public static func columns(for feature: Feature) -> [GeneralColumn] {
+        switch feature {
+        case .music: [.music]
+        case .agenda: [.today, .reminders]
+        case .agents: [.sessions]
+        case .macStats: [.mac]
+        case .shortcuts: [.shortcuts]
+        // Passe 2 : colonnes de l'étagère et du presse-papiers.
+        case .weather, .shelf, .clipboard: []
+        }
+    }
+
+    /// Quand une fonction arrive dans l'île, ses colonnes absentes s'ajoutent à la fin de la dernière page.
+    /// Une colonne déjà présente ne bouge pas ; rien n'est jamais retiré.
+    public mutating func addColumns(for feature: Feature) {
+        for kind in Self.columns(for: feature) where !columns.contains(where: { $0.kind == kind }) {
+            add(kind, page: columns.map(\.page).max() ?? 0)
+        }
     }
 
     /// Pages dans l'ordre (les pages vides sont sautées), chacune avec ses colonnes dans l'ordre choisi.

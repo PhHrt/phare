@@ -70,6 +70,7 @@ struct GeneralLayoutTests {
         case .mac: 81
         case .reminders: 69
         case .shortcuts: 108
+        case .shelf, .clipboard: 0
         }
     }
 

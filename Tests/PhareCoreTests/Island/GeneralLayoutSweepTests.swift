@@ -23,7 +23,8 @@ struct GeneralLayoutSweepTests {
 
     @Test func invariantsHoldForEveryCombination() {
         var rng = Rng(state: 0x9E3779B97F4A7C15)
-        let kinds = GeneralColumn.allCases
+        // Passe 2 : l'étagère et le presse-papiers rejoindront le balayage avec leurs vues.
+        let kinds = GeneralColumn.allCases.filter { $0 != .shelf && $0 != .clipboard }
         var checked = 0
         for mask in 1..<(1 << kinds.count) {
             for _ in 0..<60 {

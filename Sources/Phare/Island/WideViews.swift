@@ -302,6 +302,8 @@ struct GeneralColumnView: View {
             }
         case .mac:
             titled { MacColumn(column: column) }
+        case .shelf, .clipboard:
+            EmptyView()  // Passe 2
         }
     }
 

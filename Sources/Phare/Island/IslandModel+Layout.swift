@@ -74,6 +74,8 @@ extension IslandModel {
                 || (c.shows(.quota) && claudeUsage?.fiveHour != nil)
         // Jusqu'à 3 sessions, elles tiennent dans une colonne ; au-delà, elles ont leur page.
         case .sessions: activityVisible && agentSessions.count <= IslandPages.sessionsInColumn
+        // Passe 2 : les vues de l'étagère et du presse-papiers dans l'île.
+        case .shelf, .clipboard: false
         }
     }
 
@@ -136,6 +138,8 @@ extension IslandModel {
             return title + CGFloat(rows) * 22 + CGFloat(max(rows - 1, 0)) * 4
         case .sessions:
             return title + CGFloat(min(agentSessions.count, IslandPages.sessionsInColumn)) * 26
+        case .shelf, .clipboard:
+            return 0  // Passe 2
         }
     }
 

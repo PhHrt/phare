@@ -248,6 +248,8 @@ struct GeneralEditor: View {
         case .shortcuts: "square.2.layers.3d"
         case .mac: "cpu"
         case .sessions: "sparkles"
+        case .shelf: "tray"
+        case .clipboard: "doc.on.clipboard"
         }
     }
 }

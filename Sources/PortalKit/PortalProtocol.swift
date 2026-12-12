@@ -3,12 +3,12 @@ import Foundation
 
 /// Type de message échangé entre l'iPhone et le Mac.
 public enum PortalKind: String, Codable, Sendable {
-    case file            // fichier, photo ou vidéo (payload = contenu)
-    case clipboardText   // texte du presse-papiers (payload = UTF-8)
+    case file  // fichier, photo ou vidéo (payload = contenu)
+    case clipboardText  // texte du presse-papiers (payload = UTF-8)
     case clipboardImage  // image du presse-papiers (payload = PNG/JPEG)
-    case ack             // accusé de réception (pas de payload) ; de l'iPhone, il porte l'`id` d'un envoi du Mac
-    case fetch           // l'iPhone demande les envois en attente sur le Mac (pas de payload)
-    case outboxEnd       // le Mac a fini d'envoyer sa boîte d'envoi (pas de payload)
+    case ack  // accusé de réception (pas de payload) ; de l'iPhone, il porte l'`id` d'un envoi du Mac
+    case fetch  // l'iPhone demande les envois en attente sur le Mac (pas de payload)
+    case outboxEnd  // le Mac a fini d'envoyer sa boîte d'envoi (pas de payload)
 }
 
 /// En-tête JSON qui précède chaque payload.
@@ -26,8 +26,10 @@ public struct PortalHeader: Codable, Equatable, Sendable {
     /// Envoi du Mac vers l'iPhone : identifiant à renvoyer dans l'accusé de réception.
     public var id: String?
 
-    public init(kind: PortalKind, name: String? = nil, size: Int64 = 0, uti: String? = nil,
-                transition: String? = nil, sender: String? = nil, result: String? = nil, id: String? = nil) {
+    public init(
+        kind: PortalKind, name: String? = nil, size: Int64 = 0, uti: String? = nil,
+        transition: String? = nil, sender: String? = nil, result: String? = nil, id: String? = nil
+    ) {
         self.kind = kind
         self.name = name
         self.size = size
@@ -136,9 +138,10 @@ public struct PortalPairing: Equatable, Sendable {
 
     public init?(url: URL) {
         guard url.scheme == Self.scheme, url.host == "pair",
-              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
-              let k = items.first(where: { $0.name == "k" })?.value, let key = Data(base64URLEncoded: k), key.count == 32,
-              let name = items.first(where: { $0.name == "n" })?.value, !name.isEmpty else { return nil }
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+            let k = items.first(where: { $0.name == "k" })?.value, let key = Data(base64URLEncoded: k), key.count == 32,
+            let name = items.first(where: { $0.name == "n" })?.value, !name.isEmpty
+        else { return nil }
         self.init(key: key, macName: name)
     }
 

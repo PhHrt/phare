@@ -101,9 +101,10 @@ public final class PortalOutbox: @unchecked Sendable {
 
     private func readItem(_ folder: URL) -> Item? {
         guard let data = try? Data(contentsOf: folder.appendingPathComponent("item.json")),
-              let meta = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let kind = meta["kind"] as? String, let name = meta["name"] as? String,
-              let created = (meta["createdAt"] as? NSNumber)?.doubleValue else { return nil }
+            let meta = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let kind = meta["kind"] as? String, let name = meta["name"] as? String,
+            let created = (meta["createdAt"] as? NSNumber)?.doubleValue
+        else { return nil }
         let id = folder.lastPathComponent
         let createdAt = Date(timeIntervalSince1970: created)
         switch kind {
@@ -112,7 +113,9 @@ public final class PortalOutbox: @unchecked Sendable {
             guard fm.fileExists(atPath: url.path) else { return nil }
             return Item(id: id, name: name, content: .file(url), createdAt: createdAt)
         case "text":
-            guard let text = try? String(contentsOf: folder.appendingPathComponent("text.txt"), encoding: .utf8) else { return nil }
+            guard let text = try? String(contentsOf: folder.appendingPathComponent("text.txt"), encoding: .utf8) else {
+                return nil
+            }
             return Item(id: id, name: name, content: .text(text), createdAt: createdAt)
         default:
             return nil

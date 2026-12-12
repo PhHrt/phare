@@ -5,27 +5,29 @@ Pour la présentation et l'installation, voir le [README](../README.md).
 ## Construire et lancer
 
 ```bash
-scripts/check.sh [--ios]           # vérification complète avant commit : tests + build + app (+ app iPhone)
+scripts/check.sh [--ios]           # vérification complète avant commit : formatage + tests + build + app (+ app iPhone)
+scripts/format.sh                  # met le code en forme (.swift-format)
 scripts/make-app.sh --install      # build + installe dans /Applications et relance (usage quotidien)
 scripts/make-app.sh --run          # build + relance depuis build/ (développement)
-scripts/island-debug.sh toggle     # ouvre / ferme l'île sans la souris
-scripts/island-debug.sh login-on   # active le lancement à l'ouverture de session (login-off pour couper)
-scripts/island-debug.sh toast      # simule un toast de branchement
-scripts/island-debug.sh headphones # rejoue l'annonce de la sortie audio courante
-scripts/island-debug.sh lock-preview         # aperçu 5 s de la carte d'écran verrouillé
-scripts/island-debug.sh "eq:com.apple.Music:Basses"  # active l'EQ d'une app (eq-off:<id> pour couper)
+scripts/phare-debug.sh toggle     # ouvre / ferme l'île sans la souris
+scripts/phare-debug.sh login-on   # active le lancement à l'ouverture de session (login-off pour couper)
+scripts/phare-debug.sh toast      # simule un toast de branchement
+scripts/phare-debug.sh headphones # rejoue l'annonce de la sortie audio courante
+scripts/phare-debug.sh lock-preview         # aperçu 5 s de la carte d'écran verrouillé
+scripts/phare-debug.sh "eq:com.apple.Music:Basses"  # active l'EQ d'une app (eq-off:<id> pour couper)
 ```
 
 L'app est signée avec l'identité « Apple Development » du trousseau si elle existe, pour que macOS garde
 les autorisations (audio système, Bluetooth) entre deux builds. L'EQ demande « Enregistrement audio système ».
 
-`scripts/check.sh` lance les tests et le build en local. Sur un repo public, le workflow `.github/workflows/ci.yml` fait la même chose à chaque push.
+`scripts/check.sh` vérifie le formatage, lance les tests et le build en local. Le workflow `.github/workflows/ci.yml`
+fait la même chose à chaque push et pull request. `scripts/format.sh` met le code en forme.
 
 Debug : `touch ~/Library/Logs/Phare.log` active un petit journal (raisons de fermeture, etc.).
 
 ## Distribuer un DMG
 
-`scripts/make-dmg.sh` produit `build/Island-<version>.dmg` : app universelle (Apple Silicon + Intel, macOS 26+),
+`scripts/make-dmg.sh` produit `build/Phare-<version>.dmg` : app universelle (Apple Silicon + Intel, macOS 26+),
 raccourci vers Applications et notice `Resources/Installation.txt`. L'app est signée « Apple Development » mais pas
 notarisée : au premier lancement, Réglages Système → Confidentialité et sécurité → « Ouvrir quand même ».
 Les commandes de debug y sont inactives (`defaults write io.github.phhrt.phare debugCommands -bool YES` pour les activer).
@@ -42,8 +44,8 @@ elle apparaît pour une activité ou au survol du haut de l'écran. Test sur un 
 - Réseau local uniquement, TLS avec la clé du QR code (stockée dans le trousseau des deux côtés).
 - Du Mac vers l'iPhone : le Mac met les envois en attente (`~/Library/Application Support/Phare/portal/outbox/`),
   l'app Portal les récupère à son ouverture (message `fetch`, accusé de réception par envoi). Les fichiers arrivent
-  dans Fichiers > Sur mon iPhone > Portal > Reçus du Mac ; le texte est copié. Debug : `island-debug.sh "phone-send:<chemin>"`.
-- Test sans iPhone : `swift run -c release portal-send "<lien>" <port> <fichier>` (port : `island-debug.sh portal-info`).
+  dans Fichiers > Sur mon iPhone > Portal > Reçus du Mac ; le texte est copié. Debug : `phare-debug.sh "phone-send:<chemin>"`.
+- Test sans iPhone : `swift run -c release portal-send "<lien>" <port> <fichier>` (port : `phare-debug.sh portal-info`).
 - Simulateur : `xcrun simctl launch booted dev.island.portal -pairLink "<lien>" -autoSendText "…"`.
 - **Renouvellement automatique** (profil gratuit de 7 jours) : `scripts/install-refresh.sh` installe une tâche
   launchd (12 h 15 et 20 h 15) qui lance `scripts/refresh-iphone.sh`. Elle ne fait rien tant qu'il reste plus de
@@ -53,37 +55,65 @@ elle apparaît pour une activité ou au survol du haut de l'écran. Test sur un 
 
 ## Structure
 
-- `Sources/IslandCore` — logique pure testée (`swift test`) : parseur LRC, mot à mot, requêtes LRCLib,
-  météo Open-Meteo, filtres et traitement de l'égaliseur
-- `Sources/Island/Island` — modèle observable (`IslandModel`), fenêtre d'encoche (`IslandPanel`), géométrie
-- `Sources/Island/Views` — forme de l'île, vues compacte / ouverte / toasts
-- `Sources/Island/Providers` — Now Playing (helper perl + MediaRemote), paroles (LRCLib + cache), sortie audio
-  (Core Audio + batterie Bluetooth), météo (Open-Meteo), Concentration (INFocusStatusCenter), batterie (IOKit)
-- `Sources/PortalKit` — protocole et transport Portal (TLS-PSK, Bonjour), partagé Mac + iPhone, testé en boucle locale
-- `Sources/Island/Providers/Agent*` — Claude Code : signaux des hooks (`AgentSignalCenter`), toasts, activité, permissions ; scripts `scripts/agent-*.sh|pl`, voir [AGENT-HOOKS](AGENT-HOOKS.md)
-- `Sources/Island/Views/Agent*`, `PlayerViews`, `StatusViews` — vues découpées de `ExpandedView`
-- `Sources/Island/Portal` — réception côté Mac (trousseau, animation d'arrivée, dernier fichier glissable)
-- `Sources/Island/Audio` — égaliseur par app (process taps Core Audio + `EQProcessor`)
-- `Sources/Island/LockScreen` — carte d'écran verrouillé (space SkyLight privé)
-- `Sources/Island/Settings` — réglages en onglets (`Prefs`, `SettingsView`), lancement à l'ouverture de session
-- `Helpers/nowplaying` — helper C chargé dans `/usr/bin/perl` (flux JSON sur stdout, commandes sur stdin)
+```
+Sources/
+  Phare/                 l'app Mac (SwiftUI + AppKit)
+    App/                 lancement (PhareApp, AppDelegate), mises à jour Sparkle, raccourcis globaux, journal
+    Island/              l'île : fenêtre d'encoche (IslandPanel), modèle observable (IslandModel et ses extensions),
+                         vue racine, île large en pages (WideViews), éditeur du Général, barre du haut, toasts
+    Drawer/              le tiroir au bord de l'écran : fenêtre, contrôleur, cartes, Bibliothèque
+    Design/              verre (LiquidGlass), anneau de jauge, glyphe du phare
+    Features/<fonction>/ une fonction = son fournisseur de données + ses vues + son extension d'IslandModel
+      Music/             lecture en cours, paroles, sortie audio, égaliseur par app
+      Agenda/            réunions, rappels, ajout rapide, météo, météo de vol
+      Agents/            Claude Code, Codex, Gemini CLI : signaux des hooks, sessions, autorisations, quota
+      System/            batterie, processeur/mémoire/réseau, volume et luminosité, Mac éveillé, micro et caméra
+      Files/             étagère, presse-papiers, roue de conversion
+      Portal/ Prompter/ Shortcuts/ LockScreen/ Onboarding/
+    Settings/            fenêtre de réglages (Prefs, SettingsView et ses onglets)
+    Debug/               commandes de debug (inactives par défaut), démo de mise en page
+  PhareCore/             logique pure, sans UI ni API système, testée par `swift test` ; mêmes dossiers par fonction
+  PortalKit/             protocole et transport Portal (TLS-PSK, Bonjour), partagé avec l'app iPhone
+  PortalSend/            outil `portal-send` (tester Portal sans iPhone)
+Tests/PhareCoreTests/    tests de PhareCore, rangés comme lui
+Tests/PortalKitTests/
+PortalApp/               app iPhone Portal (projet xcodegen)
+Helpers/nowplaying/      helper C chargé dans /usr/bin/perl pour lire MediaRemote
+Resources/               Info.plist, icône, traductions (Localizable.xcstrings), notices d'installation
+scripts/                 build, DMG, publication, debug, scripts des hooks d'agents
+docs/                    site (GitHub Pages : index.html), notes de version, guides
+```
 
-## Prototypes de faisabilité (`spikes/`)
+Où mettre du nouveau code : la logique testable va dans `PhareCore/<fonction>/` (avec son test), le reste dans
+`Phare/Features/<fonction>/`. Un fichier par type principal ; une vue qui ne sert qu'à une fonction reste dans son
+dossier, un composant partagé va dans `Design/`.
 
-Prototypes jetables écrits avant le développement pour vérifier les points risqués.
+## Conventions
 
-| Spike | Dossier | Question |
-| --- | --- | --- |
-| Now Playing | `spikes/nowplaying` | Lit-on titre / artiste sur macOS 27 (MediaRemote direct, via perl, ou AppleScript) ? |
-| Process tap | `spikes/processtap` | Peut-on capter le son d'une app, le modifier et le ressortir sans craquement ? |
-| Lock screen | `spikes/lockscreen` | Une fenêtre peut-elle s'afficher par-dessus l'écran verrouillé ? |
+- **Langue** : code (types, fonctions) en anglais, commentaires, messages de commit et textes de l'interface en
+  français ; chaque texte visible passe par le catalogue `Resources/Localizable.xcstrings` (anglais à jour).
+- **Formatage** : `swift format` avec `.swift-format` (4 espaces, 120 colonnes). `scripts/check.sh` vérifie,
+  `scripts/format.sh` corrige.
+- **Swift 6** : toutes les cibles en mode Swift 6 (concurrence vérifiée). Tout `nonisolated(unsafe)` ou
+  `@unchecked Sendable` porte un commentaire qui explique pourquoi c'est sûr.
+- **Sobriété** : pas d'animation répétée ni d'horloge rapide sur une valeur qui change souvent (une animation de
+  0,4 s chaque seconde redessine presque en continu à 120 Hz). Mesurer avec `top -pid $(pgrep -x Phare)` avant et
+  après un changement visible.
+- **Branches** : une branche par sujet, `claude/<sujet>` ou `<sujet>`, fusionnée dans `main` par pull request
+  (commit de fusion), puis supprimée.
+- **Commits** : un commit par étape cohérente, titre court au présent qui dit ce qui change pour l'utilisateur ;
+  les déplacements de fichiers dans un commit à part, sans autre changement, pour garder l'historique lisible.
+- **Versions** : `CFBundleShortVersionString` dans `Resources/Info.plist` (MAJEUR.MINEUR.CORRECTIF), notes dans
+  `docs/versions/<version>.md`, tag `v<version>` posé par `scripts/publish-release.sh` (voir [PUBLIER](PUBLIER.md)).
+  Le numéro de build est le nombre de commits de `main`.
 
-Construire tous les spikes : `./spikes/build.sh` (binaires dans `build/`).
+## Prototypes de faisabilité
 
-### Résultats (novembre 2026, macOS 27.2)
+Les prototypes du début (Now Playing, process tap, écran verrouillé) ont servi à valider les API ; ils ne sont
+plus dans le dépôt mais restent dans l'historique git : `git show 4187e6a^:spikes/build.sh`.
 
-| Spike | Verdict | Note |
-| --- | --- | --- |
-| Now Playing | Go | Direct bloqué ; via `/usr/bin/perl` + `mr_adapter.dylib` → titre, artiste, pochette, durée, position. |
-| Process tap | Go | Capte Music, applique un gain, ressort en Bluetooth sans craquement. Autoriser l'app dans Réglages → Enregistrement audio système. |
-| Lock screen | Go (API privée) | `plain` invisible une fois verrouillé ; `skylight` (space SkyLight niveau 400) visible. |
+| Prototype | Verdict (novembre 2026, macOS 27.2) |
+| --- | --- |
+| Now Playing | Go : accès direct bloqué ; via `/usr/bin/perl` + un helper MediaRemote → titre, artiste, pochette, durée, position. |
+| Process tap | Go : capte une app, applique un gain, ressort en Bluetooth sans craquement (autorisation « Enregistrement audio système »). |
+| Écran verrouillé | Go (API privée) : une fenêtre ordinaire est invisible ; un space SkyLight de niveau 400 est visible. |

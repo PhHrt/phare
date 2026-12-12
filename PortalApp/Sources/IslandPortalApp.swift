@@ -86,7 +86,11 @@ struct PairingView: View {
         .sheet(isPresented: $scanning) {
             QRScannerView { code in
                 scanning = false
-                if let url = URL(string: code), model.pair(with: url) { error = nil } else { error = "Ce QR code n'est pas celui d'Island" }
+                if let url = URL(string: code), model.pair(with: url) {
+                    error = nil
+                } else {
+                    error = "Ce QR code n'est pas celui d'Island"
+                }
             }
             .ignoresSafeArea()
         }
@@ -120,8 +124,11 @@ struct SendView: View {
                             DragGesture()
                                 .onChanged { dragX = min(0, $0.translation.width) }
                                 .onEnded { v in
-                                    if v.translation.width < -120 || v.predictedEndTranslation.width < -300 { send(staged) }
-                                    else { withAnimation(.spring) { dragX = 0 } }
+                                    if v.translation.width < -120 || v.predictedEndTranslation.width < -300 {
+                                        send(staged)
+                                    } else {
+                                        withAnimation(.spring) { dragX = 0 }
+                                    }
                                 }
                         )
                 } else {
@@ -138,7 +145,9 @@ struct SendView: View {
                 PhotosPicker(selection: $photoItem, matching: .any(of: [.images, .videos])) {
                     Label("Photos", systemImage: "photo.on.rectangle").frame(maxWidth: .infinity)
                 }
-                Button { importing = true } label: {
+                Button {
+                    importing = true
+                } label: {
                     Label("Fichiers", systemImage: "folder").frame(maxWidth: .infinity)
                 }
             }
@@ -174,12 +183,17 @@ struct SendView: View {
                         Text("Empreinte : \(p.fingerprint)")
                     }
                     Button("Oublier ce Mac", role: .destructive) { model.unpair() }
-                } label: { Image(systemName: "laptopcomputer") }
+                } label: {
+                    Image(systemName: "laptopcomputer")
+                }
             }
         }
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
-            Task { staged = await StagedFile.load(item); photoItem = nil }
+            Task {
+                staged = await StagedFile.load(item)
+                photoItem = nil
+            }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result { staged = StagedFile.copy(url) }
@@ -198,9 +212,12 @@ struct SendView: View {
     private var status: some View {
         HStack(spacing: 8) {
             Circle().fill(model.canSend ? Color.green : Color.orange).frame(width: 8, height: 8)
-            Text(model.canSend ? "Connecté à \(model.pairedMac?.name ?? model.pairing?.macName ?? "ton Mac")"
-                               : "Recherche de \(model.pairing?.macName ?? "ton Mac")…")
-                .font(.subheadline)
+            Text(
+                model.canSend
+                    ? "Connecté à \(model.pairedMac?.name ?? model.pairing?.macName ?? "ton Mac")"
+                    : "Recherche de \(model.pairing?.macName ?? "ton Mac")…"
+            )
+            .font(.subheadline)
             Spacer()
         }
         switch model.state {
@@ -263,7 +280,9 @@ struct StagedFile: Equatable {
 struct MovieFile: Transferable {
     let url: URL
     static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(contentType: .movie) { SentTransferredFile($0.url) } importing: { received in
+        FileRepresentation(contentType: .movie) {
+            SentTransferredFile($0.url)
+        } importing: { received in
             let dst = FileManager.default.temporaryDirectory.appendingPathComponent(received.file.lastPathComponent)
             try? FileManager.default.removeItem(at: dst)
             try FileManager.default.copyItem(at: received.file, to: dst)
@@ -306,7 +325,9 @@ struct ReceivedFromMacView: View {
                 } else {
                     Button {
                         Task { await model.fetchFromMac() }
-                    } label: { Label("Récupérer", systemImage: "arrow.down.circle") }
+                    } label: {
+                        Label("Récupérer", systemImage: "arrow.down.circle")
+                    }
                     .font(.footnote)
                     .disabled(!model.canSend)
                 }
@@ -315,9 +336,11 @@ struct ReceivedFromMacView: View {
                 Label(message, systemImage: "checkmark.circle.fill").font(.footnote).foregroundStyle(.green)
             }
             if model.receivedFromMac.isEmpty {
-                Text("Sur le Mac : bouton iPhone de l'étagère d'Island, ou menu Island > Envoyer le presse-papiers. "
-                     + "Les fichiers arrivent dans Fichiers > Sur mon iPhone > Portal.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Sur le Mac : bouton iPhone de l'étagère d'Island, ou menu Island > Envoyer le presse-papiers. "
+                        + "Les fichiers arrivent dans Fichiers > Sur mon iPhone > Portal."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             } else {
                 ForEach(model.receivedFromMac.prefix(4)) { item in
                     HStack(spacing: 10) {

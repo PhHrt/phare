@@ -33,5 +33,5 @@ qui crée la release GitHub `v1.0.0` avec le DMG et l'appcast.
 
 Avec une clé jetable dans un fichier (`SPARKLE_KEY_FILE`), un petit serveur local et `PHARE_FEED_URL`,
 `PHARE_ED_PUBLIC_KEY`, `PHARE_DOWNLOAD_PREFIX` : construire une version de départ et une version suivante, lancer
-la première, puis `scripts/island-debug.sh check-updates`. Le journal (`~/Library/Logs/Phare.log`) suit chaque
+la première, puis `scripts/phare-debug.sh check-updates`. Le journal (`~/Library/Logs/Phare.log`) suit chaque
 étape (« liste lue », « trouvée », « installation »). Fait le 2 décembre 2026 : 0.9.0 → 0.9.1 installée en quittant.

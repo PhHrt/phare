@@ -1,11 +1,13 @@
 import Foundation
 import Testing
+
 @testable import PortalKit
 
 @Suite("Protocole Portal")
 struct PortalProtocolTests {
     @Test func framingRoundTripInPieces() throws {
-        let h1 = PortalHeader(kind: .file, name: "photo.jpg", size: 5, uti: "public.jpeg", transition: "plane", sender: "iPhone")
+        let h1 = PortalHeader(
+            kind: .file, name: "photo.jpg", size: 5, uti: "public.jpeg", transition: "plane", sender: "iPhone")
         let h2 = PortalHeader(kind: .clipboardText, size: 3)
         var stream = PortalFraming.encode(h1) + Data("hello".utf8) + PortalFraming.encode(h2) + Data("abc".utf8)
         // Livré octet par octet : le décodeur doit reconstituer les mêmes événements.
@@ -70,8 +72,16 @@ struct PortalLoopbackTests {
     final class Inbox: @unchecked Sendable {
         private let lock = NSLock()
         private var items: [PortalReceived] = []
-        func add(_ r: PortalReceived) { lock.lock(); items.append(r); lock.unlock() }
-        var all: [PortalReceived] { lock.lock(); defer { lock.unlock() }; return items }
+        func add(_ r: PortalReceived) {
+            lock.lock()
+            items.append(r)
+            lock.unlock()
+        }
+        var all: [PortalReceived] {
+            lock.lock()
+            defer { lock.unlock() }
+            return items
+        }
     }
 
     private func makeServer(key: Data, dir: URL, inbox: Inbox) async throws -> PortalServer {
@@ -109,7 +119,9 @@ struct PortalLoopbackTests {
         let received = try Data(contentsOf: dir.appendingPathComponent("vidéo test.bin"))
         #expect(received == bytes)
         // Pas de fichier partiel qui traîne.
-        let leftovers = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".partial") }
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter {
+            $0.hasSuffix(".partial")
+        }
         #expect(leftovers.isEmpty)
 
         let texts = inbox.all.compactMap { if case .text(let t, _) = $0 { t } else { nil } }
@@ -125,8 +137,9 @@ struct PortalLoopbackTests {
         let server = try await makeServer(key: PortalPairing.generate(macName: "a").key, dir: dir, inbox: inbox)
         defer { server.stop() }
 
-        let intruder = PortalClient(host: "127.0.0.1", port: try #require(server.port),
-                                    key: PortalPairing.generate(macName: "b").key, senderName: "intrus")
+        let intruder = PortalClient(
+            host: "127.0.0.1", port: try #require(server.port),
+            key: PortalPairing.generate(macName: "b").key, senderName: "intrus")
         await #expect(throws: (any Error).self) {
             try await intruder.connect()
             try await intruder.sendText("ne doit pas arriver")
@@ -188,10 +201,16 @@ struct PortalOutboxTests {
         client.close()
 
         #expect(received.count == 2)
-        guard case .file(let url, _) = received.first else { Issue.record("fichier attendu"); return }
+        guard case .file(let url, _) = received.first else {
+            Issue.record("fichier attendu")
+            return
+        }
         #expect(url.lastPathComponent == src.lastPathComponent)
         #expect(try Data(contentsOf: url) == bytes)
-        guard case .text(let text, _) = received.last else { Issue.record("texte attendu"); return }
+        guard case .text(let text, _) = received.last else {
+            Issue.record("texte attendu")
+            return
+        }
         #expect(text == "Code wifi : 1234")
         #expect(again.isEmpty)
         try await Task.sleep(for: .milliseconds(200))

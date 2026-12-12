@@ -181,16 +181,6 @@
         }
       }
     },
-    "Accepter": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accept"
-          }
-        }
-      }
-    },
     "Accepter le plan": {
       "localizations": {
         "en": {
@@ -400,16 +390,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add a task to the Inbox"
-          }
-        }
-      }
-    },
-    "Ajouter une tâche dans l'Inbox (⌥⌘I)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a task to the Inbox (⌥⌘I)"
           }
         }
       }
@@ -927,16 +907,6 @@
         }
       }
     },
-    "Claude Code propose un plan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code proposes a plan"
-          }
-        }
-      }
-    },
     "Clic : recopier": {
       "localizations": {
         "en": {
@@ -1057,16 +1027,6 @@
         }
       }
     },
-    "Continuer à planifier": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep planning"
-          }
-        }
-      }
-    },
     "Converti": {
       "localizations": {
         "en": {
@@ -1173,16 +1133,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Within your minimums"
-          }
-        }
-      }
-    },
-    "Dernier envoi Portal": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last Portal transfer"
           }
         }
       }
@@ -1415,16 +1365,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Then the question goes to the terminal"
-          }
-        }
-      }
-    },
-    "Envoyer": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Send"
           }
         }
       }
@@ -1730,16 +1670,6 @@
         }
       }
     },
-    "Historique du presse-papiers (⌥⌘V)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clipboard history (⌥⌘V)"
-          }
-        }
-      }
-    },
     "Hors ligne": {
       "localizations": {
         "en": {
@@ -1856,16 +1786,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The iPhone already paired won't be able to send until it scans the new code."
-          }
-        }
-      }
-    },
-    "L'île s'ouvre en largeur : une page Général en colonnes (l'ordre des blocs ci-dessous), et une page qui apparaît quand Claude attend une réponse, ou quand des sessions tournent. Points ou deux doigts pour changer de page.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The island opens wide: a General page in columns (the block order below), and a page that appears when Claude is waiting for an answer or when sessions are running. Dots or two fingers to change page."
           }
         }
       }
@@ -2344,16 +2264,6 @@
         }
       }
     },
-    "Musique et paroles": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Music and lyrics"
-          }
-        }
-      }
-    },
     "Mémoire": {
       "localizations": {
         "en": {
@@ -2510,16 +2420,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thunderstorm with hail"
-          }
-        }
-      }
-    },
-    "Ordre par défaut": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Default order"
           }
         }
       }
@@ -2966,26 +2866,6 @@
         }
       }
     },
-    "Processeur, mémoire, réseau": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Processor, memory, network"
-          }
-        }
-      }
-    },
-    "Prochaine réunion": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next meeting"
-          }
-        }
-      }
-    },
     "Prochaine réunion dans l'île ouverte": {
       "localizations": {
         "en": {
@@ -3002,16 +2882,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Teleprompter"
-          }
-        }
-      }
-    },
-    "Prompteur : faire défiler ton texte sous la caméra": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Teleprompter: scroll your text under the camera"
           }
         }
       }
@@ -3152,16 +3022,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reminders shown: %lld"
-          }
-        }
-      }
-    },
-    "Rappels du jour": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today's reminders"
           }
         }
       }
@@ -3660,16 +3520,6 @@
       }
     },
     "Sessions": {},
-    "Sessions d'agents": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agent sessions"
-          }
-        }
-      }
-    },
     "Seuls le titre, l'artiste, l'album et la durée sont envoyés à LRCLib. Désactivé : aucun appel réseau.": {
       "localizations": {
         "en": {
@@ -3921,26 +3771,6 @@
         }
       }
     },
-    "Un bloc coché n'apparaît que lorsqu'il a quelque chose à montrer. La ligne du bas (date, météo, sortie audio, batterie) reste toujours affichée, et une demande d'autorisation de Claude Code passe toujours en premier.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A checked block only appears when it has something to show. The bottom row (date, weather, audio output, battery) always stays, and a Claude Code permission request always comes first."
-          }
-        }
-      }
-    },
-    "Un bloc coché n'apparaît que lorsqu'il a quelque chose à montrer. La réunion et le vol partagent la colonne Aujourd'hui, le quota et les mesures la colonne Mac. Si les colonnes ne tiennent pas dans la largeur, le Général continue sur une deuxième page.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A checked block only appears when it has something to show. The meeting and the flight share the Today column, the quota and the measurements the Mac column. If the columns don't fit the width, General continues on a second page."
-          }
-        }
-      }
-    },
     "Une session Claude Code travaille : le Mac ne se met pas en veille · clic pour garder aussi l'écran allumé": {
       "localizations": {
         "en": {
@@ -4037,16 +3867,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "City"
-          }
-        }
-      }
-    },
-    "Visio": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Video call"
           }
         }
       }
@@ -4773,26 +4593,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Narrow"
-          }
-        }
-      }
-    },
-    "Île large en pages (prototype)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wide island in pages (prototype)"
-          }
-        }
-      }
-    },
-    "Île ouverte": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expanded island"
           }
         }
       }

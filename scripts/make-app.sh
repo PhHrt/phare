@@ -13,8 +13,8 @@ if [[ -n "$UNIVERSAL" ]]; then
   ARCH_ARGS=(--arch arm64 --arch x86_64)
   CLANG_ARCH=(-arch arm64 -arch x86_64)
 fi
-swift build -c release --product Island "${ARCH_ARGS[@]}" 2>&1 | grep -vE "^\[[0-9]+/[0-9]+\]" || true
-BIN="$(swift build -c release --product Island "${ARCH_ARGS[@]}" --show-bin-path)/Island"
+swift build -c release --product Phare "${ARCH_ARGS[@]}" 2>&1 | grep -vE "^\[[0-9]+/[0-9]+\]" || true
+BIN="$(swift build -c release --product Phare "${ARCH_ARGS[@]}" --show-bin-path)/Phare"
 [[ -x "$BIN" ]] || { echo "build Swift en échec"; exit 1; }
 
 APP=build/Phare.app

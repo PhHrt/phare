@@ -17,14 +17,10 @@ enum DrawerCards {
         DrawerView.chrome + (pages.indices.contains(current) ? pages[current].height : 0)
     }
 
-    /// Les cartes de l'Aperçu que cette version sait dessiner.
-    // Passe 2 : l'étagère et le presse-papiers auront leur carte dans l'Aperçu.
-    private static func drawsCard(_ kind: DrawerCardKind) -> Bool { kind != .shelf && kind != .clipboard }
-
     /// Pages qui existent : activées dans la mise en place, avec leur fonction dans le tiroir et activée.
     /// Sans aucune page, le tiroir ne s'ouvre pas au bord de l'écran.
     static func availablePages(island: IslandModel) -> [DrawerPageID] {
-        island.drawerSetup.availablePages(isEnabled: FeatureSwitch.isEnabled, drawsCard: drawsCard)
+        island.drawerSetup.availablePages(isEnabled: FeatureSwitch.isEnabled)
     }
 
     /// Toutes les pages réelles, dans l'ordre choisi. Aperçu : les cartes choisies. Agents : la liste complète et
@@ -141,8 +137,12 @@ enum DrawerCards {
                     let windows = quotaWindows(usage)
                     add(.wide, DrawerSizing.quotaCard(bars: windows.count)) { QuotaCard(windows: windows, now: now) }
                 }
-            case .shelf, .clipboard:
-                continue  // Passe 2
+            case .shelf:
+                add(.wide, DrawerSizing.shelfCard(files: island.shelfItems.count)) { ShelfOverviewCard() }
+            case .clipboard:
+                add(.wide, DrawerSizing.clipboardCard(items: island.clipboardItems.count)) {
+                    ClipboardOverviewCard(now: now)
+                }
             }
         }
         return (list, agentsComplete, hasQuota)

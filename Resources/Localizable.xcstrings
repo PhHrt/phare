@@ -4679,6 +4679,16 @@
           }
         }
       }
+    },
+    "Dépose des fichiers sur l'encoche": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop files on the notch"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

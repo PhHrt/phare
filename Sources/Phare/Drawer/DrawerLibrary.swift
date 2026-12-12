@@ -125,7 +125,7 @@ struct DrawerLibraryView: View {
                     emptyState(symbol: "magnifyingglass", text: "Aucun résultat.")
                 } else {
                     ForEach(clips) { item in
-                        ClipboardRow(item: item, selected: false) { copy(item) }
+                        ClipboardRow(item: item, selected: false) { island.recopyClipboardItem(item) }
                     }
                 }
             }
@@ -139,12 +139,6 @@ struct DrawerLibraryView: View {
                     .padding(12)
             }
         }
-    }
-
-    private func copy(_ item: ClipboardHistory.Item) {
-        island.copyClipboardItem(item)
-        if Prefs.haptics { Haptics.tap() }
-        island.post(Toast(kind: .copied))
     }
 
     private func emptyState(symbol: String, text: LocalizedStringKey, tint: Color = .secondary) -> some View {

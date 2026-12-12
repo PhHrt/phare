@@ -3,7 +3,7 @@ import PhareCore
 import SwiftUI
 
 /// Troisième page du tiroir, « Bibliothèque » : une recherche, puis l'étagère (fichiers déposés sur l'île) et
-/// l'historique du presse-papiers. La recherche filtre les deux en direct ; la page défile si elle déborde.
+/// l'historique du presse-papiers, chacun seulement si sa fonction est dans le tiroir et activée. La recherche filtre les deux en direct ; la page défile si elle déborde.
 /// Les fichiers glissés sur la page vont sur l'étagère.
 struct DrawerLibraryView: View {
     @Environment(DrawerModel.self) private var drawer
@@ -25,9 +25,9 @@ struct DrawerLibraryView: View {
             DrawerSearchField()
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: DrawerLayout.spacing) {
-                    if Prefs.shelf { shelfSection }
+                    if island.isShownInDrawer(.shelf) { shelfSection }
                     if let received { receivedSection(received) }
-                    clipboardSection
+                    if island.isShownInDrawer(.clipboard) { clipboardSection }
                 }
                 // Hauteur naturelle du contenu : le tiroir s'y ajuste (recherche et espacement en plus).
                 .onGeometryChange(for: CGFloat.self) {
@@ -39,7 +39,8 @@ struct DrawerLibraryView: View {
             }
         }
         .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in
-            island.acceptShelfDrop(providers)
+            // L'étagère n'est pas ici (île) ou est masquée : le dépôt n'a pas lieu sur cette page.
+            island.isShownInDrawer(.shelf) && island.acceptShelfDrop(providers)
         }
         .animation(.easeOut(duration: 0.15), value: dropTargeted)
     }

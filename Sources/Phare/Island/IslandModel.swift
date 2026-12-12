@@ -296,6 +296,10 @@ final class IslandModel {
     var generalLayout: GeneralLayout = Prefs.generalLayout {
         didSet { if generalLayout != oldValue { Prefs.generalLayout = generalLayout } }
     }
+    /// Où vit chaque fonction (île ou tiroir) et ce que le tiroir montre.
+    var drawerSetup: DrawerSetup = Prefs.drawerSetup {
+        didSet { if drawerSetup != oldValue { Prefs.drawerSetup = drawerSetup } }
+    }
     /// Mode édition du Général (crayon) : l'île reste ouverte et montre l'éditeur.
     var editingGeneral = false {
         didSet { if editingGeneral { isExpanded = true } }

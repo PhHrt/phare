@@ -4639,7 +4639,47 @@
         }
       }
     },
-    "♪": {}
+    "♪": {},
+    "Agenda et rappels": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar and reminders"
+          }
+        }
+      }
+    },
+    "Agents de code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coding agents"
+          }
+        }
+      }
+    },
+    "Mesures du Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac stats"
+          }
+        }
+      }
+    },
+    "Île": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Island"
+          }
+        }
+      }
+    }
   },
   "version": "1.0"
 }

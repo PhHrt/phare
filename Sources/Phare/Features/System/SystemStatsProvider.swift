@@ -28,7 +28,8 @@ final class SystemStatsProvider {
     private func follow() {
         guard let model else { return }
         let wanted = withObservationTracking {
-            model.drawerOpen || (model.mode == .expanded && model.isVisible(.systemStats))
+            (model.drawerOpen && model.isShownInDrawer(.macStats))
+                || (model.mode == .expanded && model.isVisible(.systemStats))
         } onChange: { [weak self] in
             DispatchQueue.main.async { self?.follow() }
         }

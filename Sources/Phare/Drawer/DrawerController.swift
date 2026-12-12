@@ -147,6 +147,8 @@ final class DrawerController {
             // Pas par-dessus une app en plein écran (vidéo, présentation). `NSMenu.menuBarVisible()` ne convient
             // pas : pour une app sans barre de menus comme Phare, il répond toujours « cachée ».
             guard !Self.fullScreenAppActive(on: screen) else { return }
+            // Aucune page à montrer (toutes désactivées, ou leurs fonctions ailleurs) : le tiroir ne s'ouvre pas.
+            guard !DrawerCards.availablePages(island: islandModel).isEmpty else { return }
             open(on: screen, side: side, anchorY: p.y)
         } else if dwell.isTiming {
             // Un pointeur immobile n'envoie plus d'événement : on se réveille à l'échéance. Cette minuterie
@@ -184,6 +186,10 @@ final class DrawerController {
     /// Après un dépôt de fichier sur l'île : le tiroir s'ouvre sur la Bibliothèque, sur l'écran de l'île et au côté
     /// choisi. Il reste ouvert jusqu'à ce que le pointeur y soit entré puis sorti, ou 3 s s'il n'y entre pas.
     func showLibrary() {
+        // L'étagère reçoit le fichier où qu'elle soit ; le tiroir ne s'ouvre que si elle y vit et si la
+        // Bibliothèque existe (étagère masquée : le dépôt est déjà refusé, rien ne s'ouvre).
+        guard islandModel.isShownInDrawer(.shelf), DrawerCards.availablePages(island: islandModel).contains(.library)
+        else { return }
         model.page = .library
         guard !isOpen, let screen = IslandScreens.current else { return }
         open(on: screen, side: Prefs.drawerSide)

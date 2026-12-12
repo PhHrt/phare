@@ -86,9 +86,14 @@ enum DrawerCards {
 
     // MARK: Aperçu
 
+    /// Les cartes de l'Aperçu pour le mode édition : les mêmes que l'Aperçu, chacune avec sa carte d'origine.
+    static func editingCards(island: IslandModel, now: Date, availableHeight: CGFloat) -> [DrawerCard] {
+        overview(island, now: now, availableHeight: availableHeight, editing: true).cards
+    }
+
     /// Les cartes de l'aperçu, dans l'ordre et à la taille choisis ; si la carte des agents montre toutes les
     /// sessions ; si le quota y a sa carte.
-    private static func overview(_ island: IslandModel, now: Date, availableHeight: CGFloat)
+    private static func overview(_ island: IslandModel, now: Date, availableHeight: CGFloat, editing: Bool = false)
         -> (cards: [DrawerCard], agentsListComplete: Bool, hasQuota: Bool)
     {
         let stats = island.systemStats
@@ -96,11 +101,14 @@ enum DrawerCards {
         var list: [DrawerCard] = []
         var agentsComplete = false
         var hasQuota = false
+        var current: DrawerCardKind?
         func add(_ size: DrawerCardSize, _ height: CGFloat, _ content: () -> some View) {
-            list.append(DrawerCard(spec: .init(id: list.count, size: size, height: height), content: content))
+            list.append(
+                DrawerCard(spec: .init(id: list.count, size: size, height: height), kind: current, content: content))
         }
 
         for entry in island.drawerSetup.visibleOverviewCards(isEnabled: FeatureSwitch.isEnabled) {
+            current = entry.kind
             switch entry.kind {
             case .cpu:
                 add(.small, small) {
@@ -129,7 +137,11 @@ enum DrawerCards {
                 add(.wide, height) { AgentsCard(sessions: shown, hidden: hidden) }
                 agentsComplete = hidden == 0
             case .quota:
-                guard let usage = island.claudeUsage, let window = quotaWindows(usage).first else { continue }
+                guard let usage = island.claudeUsage, let window = quotaWindows(usage).first else {
+                    // Sans mesure, la carte n'a rien à montrer ; en édition, elle reste là pour pouvoir être retirée.
+                    if editing { add(.small, small) { StatCard(label: "Quota Claude", value: "–", detail: nil) } }
+                    continue
+                }
                 hasQuota = true
                 if entry.size == .small {
                     add(.small, small) { quotaSmallCard(window.window, now: now) }

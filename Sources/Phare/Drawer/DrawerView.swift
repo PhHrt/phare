@@ -44,6 +44,40 @@ final class DrawerModel {
     var keyboardActive = false
     /// Échap dans le champ : ferme le tiroir (branché sur le contrôleur).
     @ObservationIgnored var requestClose: () -> Void = {}
+
+    // MARK: Édition de l'Aperçu
+
+    /// Vrai pendant que l'Aperçu se modifie (crayon) : le tiroir ne se referme pas quand le pointeur part.
+    var editingOverview = false
+    /// Ce qu'on peut annuler dans la séance d'édition en cours ; vidé à « OK » et à la fermeture.
+    private(set) var history = EditHistory<DrawerSetup>()
+
+    /// La fenêtre doit prendre le clavier : recherche en cours, ou édition (Échap = OK).
+    var needsKeyboard: Bool { searching || editingOverview }
+
+    func startEditing() {
+        history.clear()
+        editingOverview = true
+    }
+
+    func finishEditing() {
+        editingOverview = false
+        history.clear()
+    }
+
+    /// Modifie la mise en place du tiroir en gardant de quoi annuler.
+    func edit(_ island: IslandModel, _ change: (inout DrawerSetup) -> Void) {
+        let before = island.drawerSetup
+        var after = before
+        change(&after)
+        island.drawerSetup = after
+        history.record(before: before, after: after)
+    }
+
+    /// Annule la dernière modification de la séance.
+    func undo(_ island: IslandModel) {
+        if let previous = history.undo() { island.drawerSetup = previous }
+    }
 }
 
 /// Marge transparente autour du tiroir dans sa fenêtre : la place de l'ombre.
@@ -124,20 +158,57 @@ struct DrawerPageView: View {
             island: island, now: now, availableHeight: availableHeight,
             libraryContent: model.libraryContentHeight)
         let current = Self.currentIndex(in: pages, section: model.page, subpage: model.subpage)
-        let height = DrawerCards.glassHeight(pages: pages, current: current)
+        let editing = model.editingOverview
+        // Édition : les vraies cartes de l'Aperçu, toutes sur une page qui défile si elle ne tient pas.
+        let editCards =
+            editing ? DrawerCards.editingCards(island: island, now: now, availableHeight: availableHeight) : []
+        let editRows = DrawerLayout.rows(of: editCards.map(\.spec))
+        let height =
+            editing
+            ? DrawerView.chrome + DrawerSizing.overviewEditor(rows: editRows, availableHeight: availableHeight)
+            : DrawerCards.glassHeight(pages: pages, current: current)
+        let showsPencil = !editing && pages.indices.contains(current) && pages[current].sections.contains(.overview)
         VStack(spacing: 0) {
-            header(pages: pages, current: current)
+            if editing {
+                editHeader
+            } else {
+                header(pages: pages, current: current)
+            }
             ZStack(alignment: .top) {
-                if pages.indices.contains(current) {
+                if editing {
+                    DrawerOverviewEditor(rows: editRows, cards: editCards)
+                        .transition(.opacity)
+                } else if pages.indices.contains(current) {
                     DrawerCardGrid(rows: pages[current].rows, cards: pages[current].cards)
                         .id(pages[current].id)
                         .transition(.opacity)
                 }
             }
-            .animation(.easeOut(duration: 0.18), value: pages.indices.contains(current) ? pages[current].id : "")
+            .animation(
+                .easeOut(duration: 0.18),
+                value: editing ? "edit" : (pages.indices.contains(current) ? pages[current].id : "")
+            )
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .padding(.vertical, DrawerView.verticalPadding)
+        // Crayon dans la marge du bas, à droite : il ne prend la place d'aucune carte.
+        .overlay(alignment: .bottomTrailing) {
+            if showsPencil {
+                Button {
+                    model.startEditing()
+                } label: {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundStyle(.white.opacity(0.55))
+                        .frame(width: 22, height: 16)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 4)
+                .help("Modifier la page")
+                .accessibilityLabel("Modifier la page")
+            }
+        }
         // Le verre suit la hauteur du contenu (une session apparaît, on change de page, la recherche filtre).
         .onChange(of: height, initial: true) { _, new in
             withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0.1)) {
@@ -153,6 +224,37 @@ struct DrawerPageView: View {
         let count = pages.filter { $0.group == pages[first].group }.count
         let start = pages.firstIndex { $0.group == pages[first].group } ?? first
         return start + min(max(subpage, 0), count - 1)
+    }
+
+    /// En-tête du mode édition : titre, annuler la dernière modification, OK (ou Échap).
+    private var editHeader: some View {
+        HStack(spacing: 8) {
+            Text("Modifier l'aperçu")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.92))
+            Spacer()
+            Button {
+                model.undo(island)
+            } label: {
+                Image(systemName: "arrow.uturn.backward")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white.opacity(model.history.canUndo ? 0.85 : 0.3))
+                    .frame(width: 24, height: 20)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!model.history.canUndo)
+            .help("Annuler la dernière modification")
+            .accessibilityLabel("Annuler la dernière modification")
+            Button("OK") {
+                withAnimation(.easeOut(duration: 0.18)) { model.finishEditing() }
+            }
+            .buttonStyle(TintedGlassButtonStyle(tint: .accentColor))
+            .keyboardShortcut(.cancelAction)
+        }
+        .padding(.horizontal, 4)
+        .frame(height: 20)
+        .padding(.bottom, 12)
     }
 
     private func header(pages: [DrawerPageContent], current: Int) -> some View {
@@ -191,21 +293,25 @@ struct DrawerPageView: View {
 struct DrawerCard: Identifiable {
     let spec: DrawerCardSpec
     let content: AnyView
+    /// La carte de l'Aperçu que celle-ci représente (le mode édition en a besoin) ; nil pour les autres.
+    let kind: DrawerCardKind?
     var id: Int { spec.id }
 
-    init<Content: View>(spec: DrawerCardSpec, @ViewBuilder content: () -> Content) {
+    init<Content: View>(spec: DrawerCardSpec, kind: DrawerCardKind? = nil, @ViewBuilder content: () -> Content) {
         self.spec = spec
+        self.kind = kind
         self.content = AnyView(content())
     }
 
-    private init(spec: DrawerCardSpec, view: AnyView) {
+    private init(spec: DrawerCardSpec, kind: DrawerCardKind?, view: AnyView) {
         self.spec = spec
+        self.kind = kind
         self.content = view
     }
 
     /// La même carte, sous un autre numéro et à une autre hauteur (pour réunir des sections sans collision d'ids).
     func with(id: Int, height: CGFloat) -> DrawerCard {
-        DrawerCard(spec: .init(id: id, size: spec.size, height: height), view: content)
+        DrawerCard(spec: .init(id: id, size: spec.size, height: height), kind: kind, view: content)
     }
 }
 

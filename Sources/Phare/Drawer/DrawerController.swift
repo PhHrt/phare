@@ -53,16 +53,19 @@ final class DrawerController {
 
     // MARK: Clavier
 
-    /// Suit `model.searching` : la fenêtre prend le clavier tant que la recherche sert, le rend ensuite.
+    /// Suit `model.needsKeyboard` : la fenêtre prend le clavier tant que la recherche ou l'édition en a besoin, le rend ensuite.
     private func followSearch() {
         let searching = withObservationTracking {
-            model.searching
+            model.needsKeyboard
         } onChange: { [weak self] in
             DispatchQueue.main.async { self?.followSearch() }
         }
         if searching {
             guard isOpen, !panel.acceptsKeyboard else {
-                if !isOpen { model.searching = false }
+                if !isOpen {
+                    model.searching = false
+                    model.finishEditing()
+                }
                 return
             }
             // Le clavier va à l'app active : Phare passe au premier plan le temps de la recherche, puis rend la main.
@@ -106,8 +109,9 @@ final class DrawerController {
                     return
                 }
             }
-            // Pas de fermeture pendant une recherche (même pointeur dehors) ; un clic ailleurs ou Échap ferme.
-            if model.searching, !inside {
+            // Pas de fermeture pendant une recherche ni une édition (même pointeur dehors) ; un clic ailleurs ou
+            // Échap (recherche) ferme ; en édition, Échap valide.
+            if model.needsKeyboard, !inside {
                 closeTask?.cancel()
                 closeTask = nil
                 return
@@ -258,6 +262,7 @@ final class DrawerController {
         // Le clavier est rendu (voir `followSearch`) et la recherche repart de zéro à la prochaine ouverture.
         model.searching = false
         model.query = ""
+        model.finishEditing()
         islandModel.drawerOpen = false
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeIn(duration: 0.2)) { model.shown = false }
         hideTask?.cancel()

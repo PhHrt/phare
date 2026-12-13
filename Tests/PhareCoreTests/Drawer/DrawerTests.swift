@@ -189,8 +189,19 @@ struct DrawerLayoutTests {
 
 @Suite("Tiroir : hauteur et pages fusionnées")
 struct DrawerMergeTests {
-    func sec(_ p: DrawerPage, _ h: CGFloat, min: CGFloat? = nil) -> DrawerSection {
+    func sec(_ p: DrawerPageID, _ h: CGFloat, min: CGFloat? = nil) -> DrawerSection {
         .init(page: p, height: h, minHeight: min)
+    }
+
+    @Test func exclusiveSectionsKeepTheirOwnScreen() {
+        func ex(_ id: String, _ h: CGFloat) -> DrawerSection {
+            .init(page: DrawerPageID(rawValue: id), height: h, exclusive: true)
+        }
+        let a = DrawerPageID(rawValue: "a"), b = DrawerPageID(rawValue: "b")
+        let pages = DrawerPages.merge(
+            sections: [sec(.overview, 100), ex("a", 50), ex("b", 50), sec(.agents, 80), sec(.library, 80)],
+            available: 900)
+        #expect(pages == [[.overview], [a], [b], [.agents, .library]])
     }
 
     @Test func frameFitsContentAndCentersOnPointer() {
@@ -256,7 +267,7 @@ struct DrawerMergeTests {
         }
         for _ in 0..<3000 {
             let count = next(4)
-            let order = Array(DrawerPage.allCases.prefix(count))
+            let order = Array(DrawerPage.allCases.map(\.id).prefix(count))
             let sections = order.map { p -> DrawerSection in
                 let h = CGFloat(30 + next(700))
                 return p == .library ? sec(p, h, min: min(h, DrawerPages.libraryMinimum)) : sec(p, h)

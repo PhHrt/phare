@@ -9,6 +9,8 @@ scripts/check.sh [--ios]           # vérification complète avant commit : form
 scripts/format.sh                  # met le code en forme (.swift-format)
 scripts/make-app.sh --install      # build + installe dans /Applications et relance (usage quotidien)
 scripts/make-app.sh --run          # build + relance depuis build/ (développement)
+scripts/make-app.sh --lighthouse [--run | --install]   # l'autre édition : build/Lighthouse.app (voir « Lighthouse »)
+scripts/sync-contrat.sh            # copie les fixtures du contrat de l'API de Portal (dépôt voisin « portal »)
 scripts/phare-debug.sh toggle     # ouvre / ferme l'île sans la souris
 scripts/phare-debug.sh login-on   # active le lancement à l'ouverture de session (login-off pour couper)
 scripts/phare-debug.sh toast      # simule un toast de branchement
@@ -53,11 +55,41 @@ elle apparaît pour une activité ou au survol du haut de l'écran. Test sur un 
   `scripts/refresh-iphone.local.env` (`DEVICE_ID`, `TEAM_ID`). Journal : `~/Library/Logs/Phare-refresh.log`.
   Retirer la tâche : `scripts/install-refresh.sh --remove`.
 
+## Lighthouse (autre édition de la même app)
+
+Lighthouse est Phare avec trois pages de plus dans le tiroir (Aujourd'hui, Échéances, Courrier), lues sur l'API locale
+de Portal (`127.0.0.1:8765`, lecture seule), et la palette « Faisceau ». Une seule base de code, deux apps :
+
+```
+PhareCore ← PhareUI ← Phare          (édition classique : le point d'entrée seulement)
+PhareCore ← LighthouseCore           (logique pure : contrat, fraîcheur, choix et hauteurs des cartes)
+LighthouseCore + PhareUI ← LighthouseKit ← Lighthouse    (client, trousseau, pages, réglages ; point d'entrée)
+```
+
+- **Sens unique** : Lighthouse dépend de Phare, jamais l'inverse. `scripts/check.sh` échoue si un fichier de `PhareCore`,
+  `PhareUI` ou `Phare` contient le mot « Lighthouse ». Phare ne connaît que le point d'extension générique :
+  `DrawerPageSource` (une page du tiroir ajoutée par une édition), `PhareTheme` (palette) et `PhareHost.configuration`,
+  posés au lancement avant `PhareApp.main()`. Phare classique n'injecte rien.
+- **Une seule édition à la fois** : chaque app annonce son démarrage par une notification distribuée ; celle qui doit
+  céder la place s'arrête (noms lus dans l'Info.plist : `PharePostsLaunchNotification`, `PhareYieldsToBundleID`,
+  `PhareYieldsToNotification`).
+- **Contrat** : défini par le dépôt `portal` (`portal/contrat/lh/v1/`) ; `scripts/sync-contrat.sh` en copie les fixtures
+  dans `Tests/LighthouseCoreTests/Fixtures/` (elles ne contiennent que des données inventées).
+- **Appairage** : onglet de réglages « Lighthouse », code à 8 caractères donné par l'admin de Portal, échangé par
+  `POST /api/lh/appairer` contre un jeton gardé dans le trousseau (service `io.github.phhrt.lighthouse`).
+- **Sobriété** : une requête à l'ouverture du tiroir (`If-None-Match`), puis une par minute tant qu'il est ouvert ;
+  fermé, ni requête ni minuterie. La dernière photo reste en mémoire seulement.
+- **Debug** : `defaults write io.github.phhrt.lighthouse debugCommands -bool YES`, puis
+  `PHARE_APP_ID=io.github.phhrt.lighthouse scripts/phare-debug.sh drawer-open` et `drawer-page:aujourdhui`
+  (`echeances`, `courrier`). Pour des captures sans Portal :
+  `defaults write io.github.phhrt.lighthouse lighthouseDemoFile <chemin d'une fixture>` (dates avancées à aujourd'hui).
+
 ## Structure
 
 ```
 Sources/
-  Phare/                 l'app Mac (SwiftUI + AppKit)
+  Phare/                 point d'entrée de l'édition classique (`@main`, quelques lignes)
+  PhareUI/               l'app Mac en bibliothèque (SwiftUI + AppKit) : tout sauf le point d'entrée
     App/                 lancement (PhareApp, AppDelegate), mises à jour Sparkle, raccourcis globaux, journal
     Island/              l'île : fenêtre d'encoche (IslandPanel), modèle observable (IslandModel et ses extensions),
                          vue racine, île large en pages (WideViews), éditeur du Général, barre du haut, toasts
@@ -72,6 +104,9 @@ Sources/
       Portal/ Prompter/ Shortcuts/ LockScreen/ Onboarding/
     Settings/            fenêtre de réglages (Prefs, SettingsView et ses onglets)
     Debug/               commandes de debug (inactives par défaut), démo de mise en page
+  LighthouseCore/        Lighthouse : logique pure (contrat v1, ETag, fraîcheur, cartes)   Tests/LighthouseCoreTests/
+  LighthouseKit/         Lighthouse : client HTTP local, trousseau, pages du tiroir, réglages
+  Lighthouse/            point d'entrée de l'édition Lighthouse
   PhareCore/             logique pure, sans UI ni API système, testée par `swift test` ; mêmes dossiers par fonction
   PortalKit/             protocole et transport Portal (TLS-PSK, Bonjour), partagé avec l'app iPhone
   PortalSend/            outil `portal-send` (tester Portal sans iPhone)

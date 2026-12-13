@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>fr</string>
+	<key>CFBundleDisplayName</key>
+	<string>Lighthouse</string>
+	<key>CFBundleExecutable</key>
+	<string>Lighthouse</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.phhrt.lighthouse</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>fr</string>
+		<string>en</string>
+	</array>
+	<key>CFBundleName</key>
+	<string>Lighthouse</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>26.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>PharePostsLaunchNotification</key>
+	<string>io.github.phhrt.lighthouse.started</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Phare sélectionne l'onglet de Terminal ou d'iTerm2 où tourne la session Claude Code sur laquelle tu cliques.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Phare capte le son de l'app choisie pour lui appliquer ton égaliseur. Rien n'est enregistré ni envoyé.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Phare lit le niveau de batterie de tes écouteurs Bluetooth pour l'afficher dans l'île.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_islandportal._tcp</string>
+	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Phare affiche ta prochaine réunion et te prévient 5 minutes avant. Ton agenda reste sur le Mac.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Phare affiche ta prochaine réunion et te prévient 5 minutes avant. Ton agenda reste sur le Mac.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Phare affiche un aperçu de ta caméra, à ta demande, pour vérifier ton cadrage avant une visio. Rien n'est enregistré.</string>
+	<key>NSFocusStatusUsageDescription</key>
+	<string>Phare affiche un indicateur quand un mode Concentration est actif.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Portal reçoit les fichiers envoyés depuis ton iPhone sur le réseau local.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Phare affiche tes rappels du jour et te laisse les cocher. Tes rappels restent sur le Mac.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>Phare affiche tes rappels du jour et te laisse les cocher. Tes rappels restent sur le Mac.</string>
+</dict>
+</plist>

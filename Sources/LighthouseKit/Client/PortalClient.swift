@@ -22,7 +22,7 @@ private final class NoRedirects: NSObject, URLSessionTaskDelegate {
 }
 
 /// Le client de l'API locale de Portal. Il ne parle qu'à `127.0.0.1:8765` (`LHEndpoint`) ; le jeton est lu dans
-/// le trousseau ici, hors du fil principal, et ne sort jamais d'un en-tête `Authorization`. En lecture seule :
+/// le trousseau ici, hors du fil principal, et ne sort jamais de l'en-tête `LHEndpoint.tokenHeader`. En lecture seule :
 /// deux GET, plus l'échange du code d'appairage.
 public actor PortalClient {
     private let session: URLSession
@@ -98,7 +98,7 @@ public actor PortalClient {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let token { request.setValue(token, forHTTPHeaderField: LHEndpoint.tokenHeader) }
         if let etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
         if let body {
             request.httpBody = body

@@ -12,7 +12,7 @@ struct DrawerSetupTests {
         let s = DrawerSetup.standard
         for f in [Feature.music, .agenda, .weather, .agents, .shortcuts] { #expect(s.placement(of: f) == .island) }
         for f in [Feature.macStats, .shelf, .clipboard] { #expect(s.placement(of: f) == .drawer) }
-        #expect(s.overviewCards.map(\.kind) == [.cpu, .memory, .battery, .network, .shelf, .clipboard])
+        #expect(s.overviewCards.map(\.kind) == [.cpu, .memory, .battery, .network])
         #expect(s.enabledPages == [.overview, .agents, .library])
         #expect(s == s.validated())
     }
@@ -42,7 +42,7 @@ struct DrawerSetupTests {
         var s = DrawerSetup.standard
         let before = s.visibleOverviewCards(isEnabled: allEnabled)
         s.setPlacement(.island, for: .macStats)
-        #expect(s.visibleOverviewCards(isEnabled: allEnabled).map(\.kind) == [.shelf, .clipboard])
+        #expect(s.visibleOverviewCards(isEnabled: allEnabled).isEmpty)
         s.setPlacement(.drawer, for: .macStats)
         #expect(s.visibleOverviewCards(isEnabled: allEnabled) == before)
     }
@@ -50,12 +50,32 @@ struct DrawerSetupTests {
     @Test func disabledFeatureHidesItsCards() {
         let s = DrawerSetup.standard
         let cards = s.visibleOverviewCards { $0 != .macStats }
-        #expect(cards.map(\.kind) == [.shelf, .clipboard])
-        #expect(s.availableCardsToAdd(isEnabled: allEnabled).isEmpty)
+        #expect(cards.isEmpty)
+        #expect(s.availableCardsToAdd(isEnabled: allEnabled) == [.shelf, .clipboard])
         var t = s
         t.overviewCards.removeAll { $0.kind == .battery }
-        #expect(t.availableCardsToAdd(isEnabled: allEnabled) == [.battery])
-        #expect(t.availableCardsToAdd { $0 != .macStats }.isEmpty)
+        #expect(t.availableCardsToAdd(isEnabled: allEnabled) == [.battery, .shelf, .clipboard])
+        #expect(t.availableCardsToAdd { $0 != .macStats } == [.shelf, .clipboard])
+    }
+
+    /// Une fonction, un seul endroit, même dans le tiroir : la carte de l'Aperçu remplace la section de la
+    /// Bibliothèque, et la Bibliothèque disparaît quand elle n'a plus rien.
+    @Test func overviewCardReplacesLibrarySection() {
+        var s = DrawerSetup.standard
+        #expect(s.libraryShows(.shelf, isEnabled: allEnabled))
+        #expect(s.libraryShows(.clipboard, isEnabled: allEnabled))
+        #expect(!s.libraryShows(.macStats, isEnabled: allEnabled))
+        s.overviewCards.append(.init(kind: .shelf))
+        #expect(!s.libraryShows(.shelf, isEnabled: allEnabled))
+        #expect(s.availablePages(isEnabled: allEnabled).contains(.library))
+        s.overviewCards.append(.init(kind: .clipboard))
+        #expect(!s.availablePages(isEnabled: allEnabled).contains(.library))
+        // L'étagère arrive dans le tiroir : elle retrouve sa section, sans carte ajoutée d'office.
+        var t = DrawerSetup.standard
+        t.setPlacement(.island, for: .shelf)
+        t.setPlacement(.drawer, for: .shelf)
+        #expect(t.overviewCards == DrawerSetup.standard.overviewCards)
+        #expect(t.libraryShows(.shelf, isEnabled: allEnabled))
     }
 
     @Test func pagesAvailability() {

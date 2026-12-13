@@ -70,9 +70,10 @@ public struct DrawerSetup: Codable, Equatable, Sendable {
         self.overviewCards = overviewCards
     }
 
-    /// L'Aperçu d'origine : les mesures du Mac, l'étagère et le presse-papiers.
+    /// L'Aperçu d'origine : les mesures du Mac. L'étagère et le presse-papiers vivent dans la Bibliothèque ; leur
+    /// carte s'ajoute à la main, et la section quitte alors la Bibliothèque (une fonction, un seul endroit).
     public static let defaultOverview: [CardEntry] =
-        [.cpu, .memory, .battery, .network, .shelf, .clipboard].map { CardEntry(kind: $0) }
+        [.cpu, .memory, .battery, .network].map { CardEntry(kind: $0) }
 
     public static let standard = DrawerSetup()
 
@@ -90,7 +91,8 @@ public struct DrawerSetup: Codable, Equatable, Sendable {
     public mutating func setPlacement(_ placement: Placement, for feature: Feature) -> Bool {
         guard feature.allowedPlacements.contains(placement) else { return false }
         placements[feature] = placement
-        if placement == .drawer {
+        // Les fonctions de la Bibliothèque y retrouvent leur section, sans carte ajoutée d'office.
+        if placement == .drawer, !Self.libraryFeatures.contains(feature) {
             for card in CardCatalog.defaultCards(for: feature)
             where !overviewCards.contains(where: { $0.kind == card.kind }) {
                 overviewCards.append(card)
@@ -118,6 +120,20 @@ public struct DrawerSetup: Codable, Equatable, Sendable {
         return placement(of: feature) == .drawer && isEnabled(feature)
     }
 
+    // MARK: Bibliothèque
+
+    /// Fonctions qui ont une section dans la Bibliothèque.
+    public static let libraryFeatures: Set<Feature> = [.shelf, .clipboard]
+
+    /// La section de la Bibliothèque se montre : fonction dans le tiroir et activée, et pas déjà en carte dans
+    /// l'Aperçu (la carte la remplace).
+    public func libraryShows(_ feature: Feature, isEnabled: (Feature) -> Bool) -> Bool {
+        guard Self.libraryFeatures.contains(feature), placement(of: feature) == .drawer, isEnabled(feature) else {
+            return false
+        }
+        return !overviewCards.contains { CardCatalog.feature(of: $0.kind) == feature }
+    }
+
     // MARK: Pages
 
     /// Pages activées, dans l'ordre choisi.
@@ -133,7 +149,7 @@ public struct DrawerSetup: Codable, Equatable, Sendable {
             switch id {
             case .overview: visibleOverviewCards(isEnabled: isEnabled).contains { drawsCard($0.kind) }
             case .agents: inDrawer(.agents)
-            case .library: inDrawer(.shelf) || inDrawer(.clipboard)
+            case .library: Self.libraryFeatures.contains { libraryShows($0, isEnabled: isEnabled) }
             default: false
             }
         }

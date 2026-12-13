@@ -187,14 +187,16 @@ final class DrawerController {
         pinned = debug
     }
 
-    /// Après un dépôt de fichier sur l'île : le tiroir s'ouvre sur la Bibliothèque, sur l'écran de l'île et au côté
-    /// choisi. Il reste ouvert jusqu'à ce que le pointeur y soit entré puis sorti, ou 3 s s'il n'y entre pas.
+    /// Après un dépôt de fichier sur l'île : le tiroir s'ouvre là où vit l'étagère (Bibliothèque, ou Aperçu si elle
+    /// y est en carte), sur l'écran de l'île et au côté choisi. Il reste ouvert jusqu'à ce que le pointeur y soit entré puis sorti, ou 3 s s'il n'y entre pas.
     func showLibrary() {
         // L'étagère reçoit le fichier où qu'elle soit ; le tiroir ne s'ouvre que si elle y vit et si la
         // Bibliothèque existe (étagère masquée : le dépôt est déjà refusé, rien ne s'ouvre).
-        guard islandModel.isShownInDrawer(.shelf), DrawerCards.availablePages(island: islandModel).contains(.library)
+        guard islandModel.isShownInDrawer(.shelf) else { return }
+        let target: DrawerPage = islandModel.isShownInLibrary(.shelf) ? .library : .overview
+        guard DrawerCards.availablePages(island: islandModel).contains(DrawerPageID(rawValue: target.rawValue))
         else { return }
-        model.page = .library
+        model.page = target
         guard !isOpen, let screen = IslandScreens.current else { return }
         open(on: screen, side: Prefs.drawerSide)
         let now = ProcessInfo.processInfo.systemUptime

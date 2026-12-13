@@ -11,8 +11,8 @@ struct DrawerEditingTests {
     @Test func removeAndAddCard() {
         var s = DrawerSetup.standard
         s.removeCard(.battery)
-        #expect(s.overviewCards.map(\.kind) == [.cpu, .memory, .network, .shelf, .clipboard])
-        #expect(s.availableCardsToAdd(isEnabled: allEnabled) == [.battery])
+        #expect(s.overviewCards.map(\.kind) == [.cpu, .memory, .network])
+        #expect(s.availableCardsToAdd(isEnabled: allEnabled) == [.battery, .shelf, .clipboard])
         let added = s.addCard(.battery)
         #expect(added)
         #expect(s.overviewCards.last?.kind == .battery)
@@ -24,8 +24,9 @@ struct DrawerEditingTests {
 
     @Test func moveCard() {
         var s = DrawerSetup.standard
+        s.addCard(.clipboard)
         s.moveCard(.clipboard, before: .cpu)
-        #expect(s.overviewCards.map(\.kind) == [.clipboard, .cpu, .memory, .battery, .network, .shelf])
+        #expect(s.overviewCards.map(\.kind) == [.clipboard, .cpu, .memory, .battery, .network])
         s.moveCard(.clipboard, before: nil)
         #expect(s.overviewCards.last?.kind == .clipboard)
         // Sur elle-même, ou une carte absente : rien ne bouge.

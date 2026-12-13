@@ -11,6 +11,8 @@ enum Prefs {
         static let haptics = "haptics"
         static let hoverToOpen = "hoverToOpen"
         static let showMenuBarIcon = "showMenuBarIcon"
+        /// Dernier onglet ouvert dans les réglages.
+        static let settingsTab = "settingsTab"
         // Phase 2
         static let lyrics = "lyrics"
         static let lyricsInCompact = "lyricsInCompact"

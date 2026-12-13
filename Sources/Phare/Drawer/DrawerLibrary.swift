@@ -25,9 +25,9 @@ struct DrawerLibraryView: View {
             DrawerSearchField()
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: DrawerLayout.spacing) {
-                    if island.isShownInDrawer(.shelf) { shelfSection }
+                    if island.isShownInLibrary(.shelf) { shelfSection }
                     if let received { receivedSection(received) }
-                    if island.isShownInDrawer(.clipboard) { clipboardSection }
+                    if island.isShownInLibrary(.clipboard) { clipboardSection }
                 }
                 // Hauteur naturelle du contenu : le tiroir s'y ajuste (recherche et espacement en plus).
                 .onGeometryChange(for: CGFloat.self) {
@@ -39,8 +39,8 @@ struct DrawerLibraryView: View {
             }
         }
         .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in
-            // L'étagère n'est pas ici (île) ou est masquée : le dépôt n'a pas lieu sur cette page.
-            island.isShownInDrawer(.shelf) && island.acceptShelfDrop(providers)
+            // L'étagère n'est pas ici (île, carte de l'Aperçu) ou est masquée : le dépôt n'a pas lieu sur cette page.
+            island.isShownInLibrary(.shelf) && island.acceptShelfDrop(providers)
         }
         .animation(.easeOut(duration: 0.15), value: dropTargeted)
     }

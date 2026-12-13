@@ -107,6 +107,11 @@ extension AppDelegate {
             if let page = DrawerPage(rawValue: String(command.dropFirst("drawer-page:".count))) {
                 self.drawer?.model.page = page
             }
+        // `drawer-edit` : entre dans le mode édition de l'Aperçu ou en sort (captures).
+        case "drawer-edit":
+            if let drawer = self.drawer?.model {
+                drawer.editingOverview ? drawer.finishEditing() : drawer.startEditing()
+            }
         case "shelf-clear": self.model.clearShelf()
         case "onboarding": self.model.startOnboarding()
         case "edit-general": self.model.editingGeneral.toggle()

@@ -16,6 +16,11 @@ extension IslandModel {
         isPlaced(feature, in: .drawer) && FeatureSwitch.isEnabled(feature)
     }
 
+    /// La section de la Bibliothèque se montre (pas remplacée par sa carte dans l'Aperçu).
+    func isShownInLibrary(_ feature: Feature) -> Bool {
+        drawerSetup.libraryShows(feature, isEnabled: FeatureSwitch.isEnabled)
+    }
+
     /// Déplace une fonction. Arrivée dans l'île : ses colonnes absentes s'ajoutent à la fin de la dernière page ;
     /// départ : les colonnes restent dans la disposition (elles sont seulement cachées), pour le retour.
     func setPlacement(_ placement: Placement, for feature: Feature) {

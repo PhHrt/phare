@@ -172,7 +172,7 @@ struct DrawerPageView: View {
             if editing {
                 editHeader
             } else {
-                header(pages: pages, current: current)
+                header(pages: pages, current: current, showsPencil: showsPencil)
             }
             ZStack(alignment: .top) {
                 if editing {
@@ -191,24 +191,6 @@ struct DrawerPageView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .padding(.vertical, DrawerView.verticalPadding)
-        // Crayon dans la marge du bas, à droite : il ne prend la place d'aucune carte.
-        .overlay(alignment: .bottomTrailing) {
-            if showsPencil {
-                Button {
-                    model.startEditing()
-                } label: {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 13, weight: .regular))
-                        .foregroundStyle(.white.opacity(0.55))
-                        .frame(width: 22, height: 16)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(.trailing, 4)
-                .help("Modifier la page")
-                .accessibilityLabel("Modifier la page")
-            }
-        }
         // Le verre suit la hauteur du contenu (une session apparaît, on change de page, la recherche filtre).
         .onChange(of: height, initial: true) { _, new in
             withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0.1)) {
@@ -257,12 +239,27 @@ struct DrawerPageView: View {
         .padding(.bottom, 12)
     }
 
-    private func header(pages: [DrawerPageContent], current: Int) -> some View {
+    /// En-tête : titre, crayon (Aperçu à l'écran ; à la place de ↶ et OK du mode édition) et points des pages.
+    private func header(pages: [DrawerPageContent], current: Int, showsPencil: Bool) -> some View {
         HStack {
             Text(pages.indices.contains(current) ? pages[current].title : model.page.title)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.92))
             Spacer()
+            if showsPencil {
+                Button {
+                    model.startEditing()
+                } label: {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.55))
+                        .frame(width: 24, height: 20)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Modifier la page")
+                .accessibilityLabel("Modifier la page")
+            }
             if pages.count > 1 {
                 HStack(spacing: 4) {
                     ForEach(Array(pages.enumerated()), id: \.element.id) { i, p in

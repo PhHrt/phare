@@ -367,15 +367,18 @@ struct GeneralSettings: View {
 }
 
 struct SettingsView: View {
+    /// Dernier onglet ouvert : la fenêtre s'y rouvre, comme les réglages du Mac.
+    @AppStorage(Prefs.Key.settingsTab) private var tab = "general"
+
     var body: some View {
-        TabView {
-            Tab("Général", systemImage: "gearshape") { GeneralSettings() }
-            Tab("Île et tiroir", systemImage: "rectangle.split.3x1") { IslandDrawerSettings() }
-            Tab("Égaliseur", systemImage: "slider.vertical.3") { EqualizerSettings() }
-            Tab("Écran verrouillé", systemImage: "lock.display") { LockScreenSettings() }
-            Tab("Prompteur", systemImage: "text.aligncenter") { PrompterSettings() }
-            Tab("Portal", systemImage: "iphone.and.arrow.forward") { PortalSettings() }
-            Tab("Diagnostics", systemImage: "stethoscope") { DiagnosticsView() }
+        TabView(selection: $tab) {
+            Tab("Général", systemImage: "gearshape", value: "general") { GeneralSettings() }
+            Tab("Île et tiroir", systemImage: "rectangle.split.3x1", value: "islandDrawer") { IslandDrawerSettings() }
+            Tab("Égaliseur", systemImage: "slider.vertical.3", value: "equalizer") { EqualizerSettings() }
+            Tab("Écran verrouillé", systemImage: "lock.display", value: "lockScreen") { LockScreenSettings() }
+            Tab("Prompteur", systemImage: "text.aligncenter", value: "prompter") { PrompterSettings() }
+            Tab("Portal", systemImage: "iphone.and.arrow.forward", value: "portal") { PortalSettings() }
+            Tab("Diagnostics", systemImage: "stethoscope", value: "diagnostics") { DiagnosticsView() }
         }
         .frame(width: 620, height: 600)
     }

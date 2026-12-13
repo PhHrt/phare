@@ -50,7 +50,7 @@ struct DiagnosticsView: View {
 
     var body: some View {
         Form {
-            Section("Ressources (Phare)") {
+            Section("Ressources (\(PhareHost.appName))") {
                 LabeledContent("CPU", value: String(format: "%.1f %%", sample.cpuPercent))
                 LabeledContent(
                     "Mémoire",

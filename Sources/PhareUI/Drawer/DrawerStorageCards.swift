@@ -43,7 +43,7 @@ struct ClipboardOverviewCard: View {
     var body: some View {
         DrawerCardFrame(label: "Presse-papiers") {
             if island.clipboardItems.isEmpty {
-                Text("Rien de copié depuis le lancement de Phare.")
+                Text("Rien de copié depuis le lancement de \(PhareHost.appName).")
                     .font(.system(size: 12.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

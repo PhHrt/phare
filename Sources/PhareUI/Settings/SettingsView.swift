@@ -63,7 +63,7 @@ struct GeneralSettings: View {
     var body: some View {
         Form {
             Section("Général") {
-                Toggle("Lancer Phare à l'ouverture de session", isOn: $launchAtLogin)
+                Toggle("Lancer \(PhareHost.appName) à l'ouverture de session", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, on in
                         loginError = LaunchAtLogin.set(on)
                         launchAtLogin = LaunchAtLogin.isEnabled
@@ -78,8 +78,10 @@ struct GeneralSettings: View {
                     .disabled(!levelHUD)
                 if levelHUD, replaceSystemHUD, !AXIsProcessTrusted() {
                     HStack {
-                        Text("Phare a besoin de l'autorisation Accessibilité pour intercepter ces touches.")
-                            .font(.caption).foregroundStyle(.orange)
+                        Text(
+                            "\(PhareHost.appName) a besoin de l'autorisation Accessibilité pour intercepter ces touches."
+                        )
+                        .font(.caption).foregroundStyle(.orange)
                         Spacer()
                         Button("Ouvrir les réglages") {
                             NSWorkspace.shared.open(
@@ -142,9 +144,10 @@ struct GeneralSettings: View {
                 }
                 if languageChanged {
                     HStack {
-                        Text("S'applique au prochain lancement de Phare.").font(.caption).foregroundStyle(.secondary)
+                        Text("S'applique au prochain lancement de \(PhareHost.appName).").font(.caption)
+                            .foregroundStyle(.secondary)
                         Spacer()
-                        Button("Relancer Phare") { AppLanguage.relaunch() }.controlSize(.small)
+                        Button("Relancer \(PhareHost.appName)") { AppLanguage.relaunch() }.controlSize(.small)
                     }
                 }
                 Picker("Matière de l'île ouverte", selection: $theme) {
@@ -182,7 +185,7 @@ struct GeneralSettings: View {
             Section("Micro et caméra") {
                 Toggle("Boutons micro et caméra dans l'île ouverte", isOn: $callControls)
                 Text(
-                    "Micro orange : une app l'écoute. Un clic le coupe pour tout le Mac (barré rouge, et « Muet » sous l'encoche tant qu'une app écoute) ; un autre clic le rallume. Phare le rallume toujours en quittant. Caméra verte : une app l'utilise ; un clic ouvre un aperçu en miroir, qui s'éteint quand l'île se referme."
+                    "Micro orange : une app l'écoute. Un clic le coupe pour tout le Mac (barré rouge, et « Muet » sous l'encoche tant qu'une app écoute) ; un autre clic le rallume. \(PhareHost.appName) le rallume toujours en quittant. Caméra verte : une app l'utilise ; un clic ouvre un aperçu en miroir, qui s'éteint quand l'île se referme."
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }
@@ -221,13 +224,14 @@ struct GeneralSettings: View {
                 Toggle("Prévenir 5 minutes avant une réunion", isOn: $meetingToasts)
                     .disabled(!agenda)
                 if agenda, EKEventStore.authorizationStatus(for: .event) == .denied {
-                    accessDenied(String(localized: "Phare n'a pas accès à Calendrier."), reminders: false)
+                    accessDenied(
+                        String(localized: "\(PhareHost.appName) n'a pas accès à Calendrier."), reminders: false)
                 }
                 Toggle("Rappels du jour (cocher depuis l'île)", isOn: $reminders)
                 Stepper(String(localized: "Rappels affichés : \(remindersCount)"), value: $remindersCount, in: 1...5)
                     .disabled(!reminders)
                 if reminders, EKEventStore.authorizationStatus(for: .reminder) == .denied {
-                    accessDenied(String(localized: "Phare n'a pas accès à Rappels."), reminders: true)
+                    accessDenied(String(localized: "\(PhareHost.appName) n'a pas accès à Rappels."), reminders: true)
                 }
                 Toggle("Ajout rapide dans l'Inbox (bouton + et ⌥⌘I)", isOn: $quickAdd)
                 Picker("Liste de l'ajout rapide", selection: $inboxList) {
@@ -236,7 +240,7 @@ struct GeneralSettings: View {
                 }
                 .disabled(!quickAdd)
                 Text(
-                    "Tape une tâche ; une date en français ou en anglais (« demain à 14h », « friday at 2pm ») devient son échéance, avec une alerte si l'heure est donnée. Le raccourci ⌥⌘I s'applique au prochain lancement de Phare."
+                    "Tape une tâche ; une date en français ou en anglais (« demain à 14h », « friday at 2pm ») devient son échéance, avec une alerte si l'heure est donnée. Le raccourci ⌥⌘I s'applique au prochain lancement de \(PhareHost.appName)."
                 )
                 .font(.caption).foregroundStyle(.secondary)
                 Text(
@@ -304,7 +308,7 @@ struct GeneralSettings: View {
             Section("Presse-papiers") {
                 Toggle("Historique du presse-papiers (bouton et ⌥⌘V)", isOn: $clipboardHistory)
                 Text(
-                    "Les 20 derniers éléments copiés (texte, images, fichiers), en mémoire seulement : rien n'est écrit sur le disque, tout disparaît en quittant Phare. Les mots de passe ne sont jamais gardés (copies marquées confidentielles, gestionnaires de mots de passe). Recherche, ↑ ↓ et Entrée pour recopier."
+                    "Les 20 derniers éléments copiés (texte, images, fichiers), en mémoire seulement : rien n'est écrit sur le disque, tout disparaît en quittant \(PhareHost.appName). Les mots de passe ne sont jamais gardés (copies marquées confidentielles, gestionnaires de mots de passe). Recherche, ↑ ↓ et Entrée pour recopier."
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }
@@ -446,7 +450,7 @@ private struct AgentConnectionRow: View {
             }
             if connected, connector.statusLineTakenByOther {
                 Text(
-                    "Ta ligne d'état de Claude Code n'est pas celle de Phare : le quota Claude ne peut pas s'afficher."
+                    "Ta ligne d'état de Claude Code n'est pas celle de \(PhareHost.appName) : le quota Claude ne peut pas s'afficher."
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }

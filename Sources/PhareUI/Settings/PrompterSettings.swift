@@ -63,7 +63,7 @@ struct PrompterSettings: View {
             }
             Section {
                 Text(
-                    "Le texte défile sous l'encoche, juste sous la caméra : tu lis en gardant le regard vers l'objectif. Il démarre après 2 secondes. Clic sur l'île : pause ou reprise. Molette ou trackpad : avancer ou reculer. Tortue et lièvre : vitesse. L'île reste ouverte jusqu'à ce que tu fermes le prompteur (croix, ou menu Phare)."
+                    "Le texte défile sous l'encoche, juste sous la caméra : tu lis en gardant le regard vers l'objectif. Il démarre après 2 secondes. Clic sur l'île : pause ou reprise. Molette ou trackpad : avancer ou reculer. Tortue et lièvre : vitesse. L'île reste ouverte jusqu'à ce que tu fermes le prompteur (croix, ou menu \(PhareHost.appName))."
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }

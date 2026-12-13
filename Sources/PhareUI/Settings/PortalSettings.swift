@@ -48,7 +48,7 @@ struct PortalSettings: View {
                 Text("Du Mac vers l'iPhone")
             } footer: {
                 Text(
-                    "Fichiers : bouton iPhone de l'étagère, ou clic droit sur un fichier de l'étagère. Presse-papiers : menu Phare. L'iPhone récupère les envois en ouvrant l'app Portal (même réseau Wi-Fi) ; un envoi non récupéré est retiré au bout d'une semaine."
+                    "Fichiers : bouton iPhone de l'étagère, ou clic droit sur un fichier de l'étagère. Presse-papiers : menu \(PhareHost.appName). L'iPhone récupère les envois en ouvrant l'app Portal (même réseau Wi-Fi) ; un envoi non récupéré est retiré au bout d'une semaine."
                 )
             }
 

@@ -120,7 +120,8 @@ struct DrawerLibraryView: View {
         DrawerCardFrame(label: "Presse-papiers") {
             VStack(spacing: 2) {
                 if island.clipboardItems.isEmpty {
-                    emptyState(symbol: "doc.on.clipboard", text: "Rien de copié depuis le lancement de Phare.")
+                    emptyState(
+                        symbol: "doc.on.clipboard", text: "Rien de copié depuis le lancement de \(PhareHost.appName).")
                 } else if clips.isEmpty {
                     emptyState(symbol: "magnifyingglass", text: "Aucun résultat.")
                 } else {

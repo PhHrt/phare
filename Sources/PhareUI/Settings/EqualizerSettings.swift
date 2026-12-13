@@ -132,8 +132,10 @@ struct EqualizerEditor: View {
             .frame(height: 210)
 
             HStack {
-                Text("Le son de l'app passe par Phare seulement quand l'égaliseur est actif. Rien n'est enregistré.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    "Le son de l'app passe par \(PhareHost.appName) seulement quand l'égaliseur est actif. Rien n'est enregistré."
+                )
+                .font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button("Remettre à plat") {
                     store.update(app) {

@@ -138,7 +138,8 @@ struct OnboardingView: View {
         switch state.step {
         case .welcome:
             page(
-                symbol: "light.beacon.max.fill", tint: .yellow, title: String(localized: "Bienvenue dans Phare"),
+                symbol: "light.beacon.max.fill", tint: .yellow,
+                title: String(localized: "Bienvenue dans \(PhareHost.appName)"),
                 text: String(
                     localized:
                         "Ton encoche devient une île vivante : musique, agenda, fichiers, Claude Code… Quelques choix et c'est parti."
@@ -163,7 +164,10 @@ struct OnboardingView: View {
     }
 
     private func doneText(_ state: OnboardingState) -> String {
-        var parts = [String(localized: "Survole l'encoche pour ouvrir Phare ; clic droit dessus pour les réglages.")]
+        var parts = [
+            String(
+                localized: "Survole l'encoche pour ouvrir \(PhareHost.appName) ; clic droit dessus pour les réglages.")
+        ]
         if state.features.contains(.quickAdd) { parts.append(String(localized: "⌥⌘I : ajout rapide.")) }
         if state.features.contains(.clipboard) { parts.append(String(localized: "⌥⌘V : presse-papiers.")) }
         return parts.joined(separator: " ")
@@ -304,7 +308,7 @@ private struct ClaudeStep: View {
                     error
                         ?? String(
                             localized:
-                                "Phare ajoute ses hooks à ~/.claude/settings.json (une copie de sauvegarde est gardée) : tes sessions, leurs questions et leurs autorisations arrivent dans l'île."
+                                "\(PhareHost.appName) ajoute ses hooks à ~/.claude/settings.json (une copie de sauvegarde est gardée) : tes sessions, leurs questions et leurs autorisations arrivent dans l'île."
                         )
                 )
                 .font(.system(size: 12.5)).foregroundStyle(error == nil ? Color.secondary : Color.orange)

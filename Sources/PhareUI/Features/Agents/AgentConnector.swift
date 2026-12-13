@@ -78,7 +78,7 @@ struct AgentConnector {
         guard let source = Bundle.main.resourceURL?.appendingPathComponent("hooks"),
             FileManager.default.fileExists(atPath: source.path)
         else {
-            throw Failure(message: String(localized: "Scripts des hooks introuvables dans Phare."))
+            throw Failure(message: String(localized: "Scripts des hooks introuvables dans \(PhareHost.appName)."))
         }
         let fm = FileManager.default
         try fm.createDirectory(at: hooksDir, withIntermediateDirectories: true)

@@ -43,10 +43,13 @@ struct ClipboardPanel: View {
             .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
 
             if results.isEmpty {
-                Text(model.clipboardItems.isEmpty ? "Rien de copié depuis le lancement de Phare." : "Aucun résultat.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(
+                    model.clipboardItems.isEmpty
+                        ? "Rien de copié depuis le lancement de \(PhareHost.appName)." : "Aucun résultat."
+                )
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {

@@ -30,6 +30,26 @@
         }
       }
     },
+    "%@ a besoin de l'autorisation Accessibilité pour intercepter ces touches.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ needs Accessibility permission to intercept these keys."
+          }
+        }
+      }
+    },
+    "%@ ajoute ses hooks à ~/.claude/settings.json (une copie de sauvegarde est gardée) : tes sessions, leurs questions et leurs autorisations arrivent dans l'île.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ adds its hooks to ~/.claude/settings.json (a backup copy is kept): your sessions, their questions and permissions arrive in the island."
+          }
+        }
+      }
+    },
     "%@ attend ton accord": {
       "localizations": {
         "en": {
@@ -56,6 +76,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ is asking for permission"
+          }
+        }
+      }
+    },
+    "%@ n'a pas accès à Calendrier.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ can't access Calendar."
+          }
+        }
+      }
+    },
+    "%@ n'a pas accès à la caméra : ouvrir les Réglages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ can't access the camera: open Settings"
+          }
+        }
+      }
+    },
+    "%@ n'a pas accès à Rappels.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ can't access Reminders."
           }
         }
       }
@@ -852,6 +902,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Library"
+          }
+        }
+      }
+    },
+    "Bienvenue dans %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to %@"
           }
         }
       }
@@ -1749,6 +1809,16 @@
         }
       }
     },
+    "Fichiers : bouton iPhone de l'étagère, ou clic droit sur un fichier de l'étagère. Presse-papiers : menu %@. L'iPhone récupère les envois en ouvrant l'app Portal (même réseau Wi-Fi) ; un envoi non récupéré est retiré au bout d'une semaine.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files: the iPhone button on the shelf, or right-click a file on the shelf. Clipboard: %@ menu. The iPhone picks up items when you open the Portal app (same Wi-Fi network); an item not picked up is removed after a week."
+          }
+        }
+      }
+    },
     "Fichiers : bouton iPhone de l'étagère, ou clic droit sur un fichier de l'étagère. Presse-papiers : menu Phare. L'iPhone récupère les envois en ouvrant l'app Portal (même réseau Wi-Fi) ; un envoi non récupéré est retiré au bout d'une semaine.": {
       "localizations": {
         "en": {
@@ -2140,6 +2210,16 @@
         }
       }
     },
+    "Lancer %@ à l'ouverture de session": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %@ at login"
+          }
+        }
+      }
+    },
     "Lancer Phare à l'ouverture de session": {
       "localizations": {
         "en": {
@@ -2230,12 +2310,32 @@
         }
       }
     },
+    "Le son de l'app passe par %@ seulement quand l'égaliseur est actif. Rien n'est enregistré.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app's audio goes through %@ only while the equalizer is on. Nothing is recorded."
+          }
+        }
+      }
+    },
     "Le son de l'app passe par Phare seulement quand l'égaliseur est actif. Rien n'est enregistré.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The app's audio goes through Phare only while the equalizer is on. Nothing is recorded."
+          }
+        }
+      }
+    },
+    "Le texte défile sous l'encoche, juste sous la caméra : tu lis en gardant le regard vers l'objectif. Il démarre après 2 secondes. Clic sur l'île : pause ou reprise. Molette ou trackpad : avancer ou reculer. Tortue et lièvre : vitesse. L'île reste ouverte jusqu'à ce que tu fermes le prompteur (croix, ou menu %@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text scrolls under the notch, right below the camera: you read while looking at the lens. It starts after 2 seconds. Click the island: pause or resume. Scroll wheel or trackpad: move forward or back. Turtle and hare: speed. The island stays open until you close the teleprompter (cross, or %@ menu)."
           }
         }
       }
@@ -2276,6 +2376,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loading…"
+          }
+        }
+      }
+    },
+    "Les 20 derniers éléments copiés (texte, images, fichiers), en mémoire seulement : rien n'est écrit sur le disque, tout disparaît en quittant %@. Les mots de passe ne sont jamais gardés (copies marquées confidentielles, gestionnaires de mots de passe). Recherche, ↑ ↓ et Entrée pour recopier.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last 20 copied items (text, images, files), in memory only: nothing is written to disk, everything disappears when you quit %@. Passwords are never kept (copies marked confidential, password managers). Search, ↑ ↓ and Return to copy again."
           }
         }
       }
@@ -2530,6 +2640,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mic and camera"
+          }
+        }
+      }
+    },
+    "Micro orange : une app l'écoute. Un clic le coupe pour tout le Mac (barré rouge, et « Muet » sous l'encoche tant qu'une app écoute) ; un autre clic le rallume. %@ le rallume toujours en quittant. Caméra verte : une app l'utilise ; un clic ouvre un aperçu en miroir, qui s'éteint quand l'île se referme.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orange mic: an app is listening. A click mutes it for the whole Mac (red strikethrough, and “Muted” under the notch while an app is listening); another click turns it back on. %@ always turns it back on when quitting. Green camera: an app is using it; a click opens a mirrored preview, which turns off when the island closes."
           }
         }
       }
@@ -3656,6 +3776,16 @@
         }
       }
     },
+    "Relancer %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaunch %@"
+          }
+        }
+      }
+    },
     "Relancer Phare": {
       "localizations": {
         "en": {
@@ -3702,6 +3832,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Resume"
+          }
+        }
+      }
+    },
+    "Ressources (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resources (%@)"
           }
         }
       }
@@ -3832,6 +3972,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing else today"
+          }
+        }
+      }
+    },
+    "Rien de copié depuis le lancement de %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing copied since %@ started."
           }
         }
       }
@@ -3989,6 +4139,16 @@
         }
       }
     },
+    "S'applique au prochain lancement de %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies the next time %@ starts."
+          }
+        }
+      }
+    },
     "S'applique au prochain lancement de Phare.": {
       "localizations": {
         "en": {
@@ -4065,6 +4225,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scan this code with the Phare Portal app on your iPhone."
+          }
+        }
+      }
+    },
+    "Scripts des hooks introuvables dans %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hook scripts not found in %@."
           }
         }
       }
@@ -4200,12 +4370,32 @@
         }
       }
     },
+    "Survole l'encoche pour ouvrir %@ ; clic droit dessus pour les réglages.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hover over the notch to open %@; right-click it for settings."
+          }
+        }
+      }
+    },
     "Survole l'encoche pour ouvrir Phare ; clic droit dessus pour les réglages.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Hover over the notch to open Phare; right-click it for settings."
+          }
+        }
+      }
+    },
+    "Ta ligne d'état de Claude Code n'est pas celle de %@ : le quota Claude ne peut pas s'afficher.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Claude Code status line isn't %@'s: the Claude quota can't be shown."
           }
         }
       }
@@ -4236,6 +4426,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Text size"
+          }
+        }
+      }
+    },
+    "Tape une tâche ; une date en français ou en anglais (« demain à 14h », « friday at 2pm ») devient son échéance, avec une alerte si l'heure est donnée. Le raccourci ⌥⌘I s'applique au prochain lancement de %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type a task; a date in English or French (“tomorrow at 2pm”, “vendredi”) becomes its due date, with an alert if a time is given. The ⌥⌘I shortcut applies the next time %@ launches."
           }
         }
       }

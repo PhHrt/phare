@@ -72,7 +72,7 @@ struct CameraPreviewBlock: View {
                         access = AVCaptureDevice.authorizationStatus(for: .video)
                     }
             default:
-                Button("Phare n'a pas accès à la caméra : ouvrir les Réglages") {
+                Button("\(PhareHost.appName) n'a pas accès à la caméra : ouvrir les Réglages") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
                         NSWorkspace.shared.open(url)
                     }

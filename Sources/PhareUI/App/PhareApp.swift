@@ -3,17 +3,17 @@ import Carbon.HIToolbox
 import PhareCore
 import SwiftUI
 
-@main
-struct PhareApp: App {
+/// Scène de l'app ; le point d'entrée de chaque édition (`@main` dans sa propre cible) la lance avec `PhareApp.main()`.
+public struct PhareApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @AppStorage(Prefs.Key.showMenuBarIcon) private var showMenuBarIcon = true
 
-    init() {
+    public init() {
         LegacyMigration.run()
         Prefs.registerDefaults()
     }
 
-    var body: some Scene {
+    public var body: some Scene {
         MenuBarExtra(isInserted: $showMenuBarIcon) {
             Button(delegate.model.prompterOn ? "Fermer le prompteur" : "Prompteur") {
                 delegate.model.prompterOn ? delegate.model.stopPrompter() : delegate.model.startPrompter()

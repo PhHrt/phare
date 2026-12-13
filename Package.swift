@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .library(name: "PhareCore", targets: ["PhareCore"]),
         .library(name: "PortalKit", targets: ["PortalKit"]),
+        .library(name: "PhareUI", targets: ["PhareUI"]),
     ],
     dependencies: [
         // Mises à jour automatiques (DMG publiés sur GitHub), version épinglée.
@@ -23,12 +24,19 @@ let package = Package(
             name: "PortalKit",
             path: "Sources/PortalKit"
         ),
-        .executableTarget(
-            name: "Phare",
+        // L'app en bibliothèque : tout sauf le point d'entrée, pour qu'une autre édition puisse la réutiliser.
+        .target(
+            name: "PhareUI",
             dependencies: [
                 "PhareCore", "PortalKit",
                 .product(name: "Sparkle", package: "Sparkle", condition: .when(platforms: [.macOS])),
             ],
+            path: "Sources/PhareUI"
+        ),
+        // Édition classique : le point d'entrée seulement.
+        .executableTarget(
+            name: "Phare",
+            dependencies: ["PhareUI"],
             path: "Sources/Phare",
             // Sparkle.framework est rangé dans Phare.app/Contents/Frameworks.
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]

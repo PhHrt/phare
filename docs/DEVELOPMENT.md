@@ -57,7 +57,8 @@ elle apparaît pour une activité ou au survol du haut de l'écran. Test sur un 
 
 ```
 Sources/
-  Phare/                 l'app Mac (SwiftUI + AppKit)
+  Phare/                 point d'entrée de l'édition classique (`@main`, quelques lignes)
+  PhareUI/               l'app Mac en bibliothèque (SwiftUI + AppKit) : tout sauf le point d'entrée
     App/                 lancement (PhareApp, AppDelegate), mises à jour Sparkle, raccourcis globaux, journal
     Island/              l'île : fenêtre d'encoche (IslandPanel), modèle observable (IslandModel et ses extensions),
                          vue racine, île large en pages (WideViews), éditeur du Général, barre du haut, toasts

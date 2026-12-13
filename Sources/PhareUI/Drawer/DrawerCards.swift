@@ -62,7 +62,8 @@ enum DrawerCards {
             sections: sections.map {
                 DrawerSection(
                     page: $0.page, height: $0.height,
-                    minHeight: $0.page == .library ? DrawerPages.libraryMinimum : $0.height)
+                    minHeight: $0.page == .library ? DrawerPages.libraryMinimum : $0.height,
+                    exclusive: PhareHost.source(for: $0.page) != nil)
             },
             available: availableHeight)
         var result: [DrawerPageContent] = []

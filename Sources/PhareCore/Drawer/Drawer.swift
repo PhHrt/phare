@@ -191,10 +191,13 @@ public struct DrawerSection: Equatable, Sendable {
     public var page: DrawerPageID
     public var height: CGFloat
     public var minHeight: CGFloat
-    public init(page: DrawerPageID, height: CGFloat, minHeight: CGFloat? = nil) {
+    /// Une section exclusive a son écran à elle : elle ne se réunit jamais avec une autre (pages ajoutées par une édition).
+    public var exclusive: Bool
+    public init(page: DrawerPageID, height: CGFloat, minHeight: CGFloat? = nil, exclusive: Bool = false) {
         self.page = page
         self.height = height
         self.minHeight = minHeight ?? height
+        self.exclusive = exclusive
     }
 }
 
@@ -211,9 +214,10 @@ public enum DrawerPages {
         var pages: [[DrawerPageID]] = []
         var page: [DrawerPageID] = []
         var used: CGFloat = 0
+        var alone = false
         for section in sections {
             let needed = used + (page.isEmpty ? 0 : DrawerLayout.spacing) + section.minHeight
-            if page.isEmpty || needed <= available {
+            if page.isEmpty || (needed <= available && !section.exclusive && !alone) {
                 page.append(section.page)
                 used = needed
             } else {
@@ -221,6 +225,7 @@ public enum DrawerPages {
                 page = [section.page]
                 used = section.minHeight
             }
+            alone = section.exclusive
         }
         if !page.isEmpty { pages.append(page) }
         return pages

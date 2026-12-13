@@ -193,6 +193,17 @@ struct DrawerMergeTests {
         .init(page: p, height: h, minHeight: min)
     }
 
+    @Test func exclusiveSectionsKeepTheirOwnScreen() {
+        func ex(_ id: String, _ h: CGFloat) -> DrawerSection {
+            .init(page: DrawerPageID(rawValue: id), height: h, exclusive: true)
+        }
+        let a = DrawerPageID(rawValue: "a"), b = DrawerPageID(rawValue: "b")
+        let pages = DrawerPages.merge(
+            sections: [sec(.overview, 100), ex("a", 50), ex("b", 50), sec(.agents, 80), sec(.library, 80)],
+            available: 900)
+        #expect(pages == [[.overview], [a], [b], [.agents, .library]])
+    }
+
     @Test func frameFitsContentAndCentersOnPointer() {
         let visible = CGRect(x: 0, y: 80, width: 1512, height: 870)  // cadre max : y 92…938
         let f = DrawerGeometry.frame(visibleFrame: visible, side: .right, height: 400, centerY: 500)

@@ -61,19 +61,26 @@ extension IslandModel {
         return min(wideWidth, max(minimumWideWidth, content + 2 * Layout.wideInset))
     }
 
-    /// Une colonne a-t-elle quelque chose à montrer en ce moment ?
+    /// Une colonne a-t-elle quelque chose à montrer en ce moment ? Seulement si sa fonction est placée dans l'île
+    /// (une fonction du tiroir ou masquée ne montre rien ici ; sa colonne reste dans la disposition).
     func isColumnShown(_ c: GeneralLayout.Column) -> Bool {
         switch c.kind {
-        case .music: Prefs.showMusic && nowPlaying != nil
+        case .music: isShownInIsland(.music) && nowPlaying != nil
         case .today:
-            (c.shows(.meeting) && agendaEvent != nil) || (c.shows(.flight) && Prefs.flightWeather && flight != nil)
-        case .reminders: !agendaTasks.isEmpty
-        case .shortcuts: Prefs.shortcutsInIsland && !Prefs.shortcuts.isEmpty
+            isPlaced(.agenda, in: .island)
+                && ((c.shows(.meeting) && agendaEvent != nil)
+                    || (c.shows(.flight) && Prefs.flightWeather && flight != nil))
+        case .reminders: isPlaced(.agenda, in: .island) && !agendaTasks.isEmpty
+        case .shortcuts: isShownInIsland(.shortcuts) && !Prefs.shortcuts.isEmpty
         case .mac:
-            (Prefs.systemStats && !c.contents.isDisjoint(with: [.cpu, .memory, .network]))
-                || (c.shows(.quota) && claudeUsage?.fiveHour != nil)
+            (isShownInIsland(.macStats) && !c.contents.isDisjoint(with: [.cpu, .memory, .network]))
+                || (isPlaced(.agents, in: .island) && c.shows(.quota) && claudeUsage?.fiveHour != nil)
         // Jusqu'à 3 sessions, elles tiennent dans une colonne ; au-delà, elles ont leur page.
-        case .sessions: activityVisible && agentSessions.count <= IslandPages.sessionsInColumn
+        case .sessions:
+            isPlaced(.agents, in: .island) && activityVisible && agentSessions.count <= IslandPages.sessionsInColumn
+        // Rien à montrer tant que l'étagère est vide ou que rien n'a été copié (comme les rappels).
+        case .shelf: isShownInIsland(.shelf) && !shelfItems.isEmpty
+        case .clipboard: isShownInIsland(.clipboard) && !clipboardItems.isEmpty
         }
     }
 
@@ -92,7 +99,8 @@ extension IslandModel {
     var pages: [IslandPage] {
         IslandPages.pages(
             generalCount: generalColumnPages.count, claudeWaiting: pendingPermission != nil && !claudeInline,
-            hasAgents: activityVisible && agentSessions.count > IslandPages.sessionsInColumn)
+            hasAgents: isPlaced(.agents, in: .island) && activityVisible
+                && agentSessions.count > IslandPages.sessionsInColumn)
     }
 
     var currentPage: IslandPage { IslandPages.resolve(page, in: pages) }
@@ -131,11 +139,16 @@ extension IslandModel {
             return title + CGFloat(min(Prefs.shortcuts.count, 3)) * 29
         case .mac:
             // Une jauge par ligne (22 points, 4 d'écart) : processeur, mémoire, quota 5 h, réseau.
-            let stats = Prefs.systemStats ? c.contents.intersection([.cpu, .memory, .network]).count : 0
-            let rows = stats + (c.shows(.quota) && claudeUsage?.fiveHour != nil ? 1 : 0)
+            let stats = isShownInIsland(.macStats) ? c.contents.intersection([.cpu, .memory, .network]).count : 0
+            let quota = isPlaced(.agents, in: .island) && c.shows(.quota) && claudeUsage?.fiveHour != nil
+            let rows = stats + (quota ? 1 : 0)
             return title + CGFloat(rows) * 22 + CGFloat(max(rows - 1, 0)) * 4
         case .sessions:
             return title + CGFloat(min(agentSessions.count, IslandPages.sessionsInColumn)) * 26
+        case .shelf:
+            return FilesColumnSizing.shelf(files: shelfItems.count)
+        case .clipboard:
+            return FilesColumnSizing.clipboard(items: clipboardItems.count)
         }
     }
 
@@ -179,10 +192,10 @@ extension IslandModel {
         case .portal:
             Prefs.portalInIsland
                 && PortalService.shared.recent.map { Date().timeIntervalSince($0.date) < 15 * 60 } ?? false
-        case .agents: activityVisible
+        case .agents: isPlaced(.agents, in: .island) && activityVisible
         case .shortcuts: Prefs.shortcutsInIsland && !Prefs.shortcuts.isEmpty
         case .claudeUsage: claudeUsage != nil
-        case .systemStats: Prefs.systemStats
+        case .systemStats: isShownInIsland(.macStats)
         }
     }
 }

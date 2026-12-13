@@ -22,7 +22,7 @@ public enum IslandPage: Hashable, Sendable {
 /// Colonnes de la page Général. Plusieurs blocs de l'ancienne île partagent une colonne (la réunion et le vol
 /// forment « Aujourd'hui », le quota et les mesures du Mac forment « Mac »).
 public enum GeneralColumn: String, Hashable, Sendable, Identifiable, Codable, CaseIterable {
-    case music, today, reminders, shortcuts, mac, sessions
+    case music, today, reminders, shortcuts, mac, sessions, shelf, clipboard
 
     public var id: String { rawValue }
 
@@ -34,6 +34,22 @@ public enum GeneralColumn: String, Hashable, Sendable, Identifiable, Codable, Ca
         case .shortcuts: String(localized: "Raccourcis")
         case .mac: "Mac"
         case .sessions: String(localized: "Agents")
+        case .shelf: String(localized: "Étagère")
+        case .clipboard: String(localized: "Presse-papiers")
+        }
+    }
+
+    /// La fonction dont dépend la colonne : elle n'apparaît dans l'île que si cette fonction y est placée.
+    /// (Le quota de la colonne Mac relève de la fonction agents : voir `GeneralLayout.Content.feature`.)
+    public var feature: Feature {
+        switch self {
+        case .music: .music
+        case .today, .reminders: .agenda
+        case .shortcuts: .shortcuts
+        case .mac: .macStats
+        case .sessions: .agents
+        case .shelf: .shelf
+        case .clipboard: .clipboard
         }
     }
 

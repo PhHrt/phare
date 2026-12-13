@@ -10,7 +10,7 @@ struct MacColumn: View {
         // Petites jauges rondes l'une sous l'autre, chacune avec sa légende à côté : la colonne reste étroite
         // et occupe la hauteur de la page. Le réseau dit sa qualité en un mot.
         VStack(alignment: .leading, spacing: 4) {
-            if Prefs.systemStats {
+            if model.isShownInIsland(.macStats) {
                 let s = model.systemStats
                 if column.shows(.cpu) {
                     ring(
@@ -23,12 +23,14 @@ struct MacColumn: View {
                         SystemStatsRow.tint(s?.pressure ?? .normal))
                 }
             }
-            if column.shows(.quota), let usage = model.claudeUsage, let w = usage.fiveHour {
+            if model.isPlaced(.agents, in: .island), column.shows(.quota), let usage = model.claudeUsage,
+                let w = usage.fiveHour
+            {
                 ring(
                     "5 h", String(localized: "Quota Claude sur 5 heures"), w.percent / 100,
                     ClaudeUsageRow.tint(w.percent))
             }
-            if Prefs.systemStats, column.shows(.network) {
+            if model.isShownInIsland(.macStats), column.shows(.network) {
                 network(model.systemStats?.network)
             }
         }

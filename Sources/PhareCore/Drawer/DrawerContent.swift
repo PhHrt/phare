@@ -84,6 +84,39 @@ public enum DrawerSizing {
     public static let quotaBar: CGFloat = 23
     public static let quotaSpacing: CGFloat = 10
 
+    // Étagère : une rangée de vignettes (44 + libellé), au plus trois ; le bouton AirDrop est à droite.
+    public static let shelfThumbnailRow: CGFloat = 62
+    public static let shelfVisibleFiles = 3
+
+    // Presse-papiers : trois dernières copies, une ligne chacune.
+    public static let clipboardRow: CGFloat = 22
+    public static let clipboardSpacing: CGFloat = 3
+    public static let clipboardVisibleRows = 3
+
+    // Mode édition de l'Aperçu : tuile « Ajouter une carte » et marge qui laisse la place aux boutons « − ».
+    public static let editAddTile: CGFloat = 40
+    public static let editInset: CGFloat = 6
+
+    /// Carte de l'étagère : une rangée de vignettes, ou la phrase d'invite quand elle est vide.
+    public static func shelfCard(files: Int) -> CGFloat {
+        cardChrome + (files > 0 ? shelfThumbnailRow : emptyRow)
+    }
+
+    /// Carte du presse-papiers : une ligne par copie montrée (trois au plus), ou la phrase d'invite si rien n'est copié.
+    public static func clipboardCard(items: Int) -> CGFloat {
+        let n = min(max(items, 0), clipboardVisibleRows)
+        guard n > 0 else { return cardChrome + emptyRow }
+        return cardChrome + CGFloat(n) * clipboardRow + CGFloat(n - 1) * clipboardSpacing
+    }
+
+    /// Hauteur de l'édition de l'Aperçu : les cartes, la tuile « Ajouter » et les marges, sans dépasser la place
+    /// (au-delà, l'édition défile).
+    public static func overviewEditor(rows: [DrawerRow], availableHeight: CGFloat) -> CGFloat {
+        let natural =
+            DrawerLayout.height(of: rows) + (rows.isEmpty ? 0 : DrawerLayout.spacing) + editAddTile + 2 * editInset
+        return min(natural, max(availableHeight, 0))
+    }
+
     public static func timelineCard(rows: Int) -> CGFloat {
         let n = max(rows, 0)
         guard n > 0 else { return cardChrome + emptyRow }

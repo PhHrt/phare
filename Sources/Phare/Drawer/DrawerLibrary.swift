@@ -3,7 +3,7 @@ import PhareCore
 import SwiftUI
 
 /// Troisième page du tiroir, « Bibliothèque » : une recherche, puis l'étagère (fichiers déposés sur l'île) et
-/// l'historique du presse-papiers. La recherche filtre les deux en direct ; la page défile si elle déborde.
+/// l'historique du presse-papiers, chacun seulement si sa fonction est dans le tiroir et activée. La recherche filtre les deux en direct ; la page défile si elle déborde.
 /// Les fichiers glissés sur la page vont sur l'étagère.
 struct DrawerLibraryView: View {
     @Environment(DrawerModel.self) private var drawer
@@ -25,9 +25,9 @@ struct DrawerLibraryView: View {
             DrawerSearchField()
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: DrawerLayout.spacing) {
-                    if Prefs.shelf { shelfSection }
+                    if island.isShownInLibrary(.shelf) { shelfSection }
                     if let received { receivedSection(received) }
-                    clipboardSection
+                    if island.isShownInLibrary(.clipboard) { clipboardSection }
                 }
                 // Hauteur naturelle du contenu : le tiroir s'y ajuste (recherche et espacement en plus).
                 .onGeometryChange(for: CGFloat.self) {
@@ -39,7 +39,8 @@ struct DrawerLibraryView: View {
             }
         }
         .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in
-            island.acceptShelfDrop(providers)
+            // L'étagère n'est pas ici (île, carte de l'Aperçu) ou est masquée : le dépôt n'a pas lieu sur cette page.
+            island.isShownInLibrary(.shelf) && island.acceptShelfDrop(providers)
         }
         .animation(.easeOut(duration: 0.15), value: dropTargeted)
     }
@@ -124,7 +125,7 @@ struct DrawerLibraryView: View {
                     emptyState(symbol: "magnifyingglass", text: "Aucun résultat.")
                 } else {
                     ForEach(clips) { item in
-                        ClipboardRow(item: item, selected: false) { copy(item) }
+                        ClipboardRow(item: item, selected: false) { island.recopyClipboardItem(item) }
                     }
                 }
             }
@@ -138,12 +139,6 @@ struct DrawerLibraryView: View {
                     .padding(12)
             }
         }
-    }
-
-    private func copy(_ item: ClipboardHistory.Item) {
-        island.copyClipboardItem(item)
-        if Prefs.haptics { Haptics.tap() }
-        island.post(Toast(kind: .copied))
     }
 
     private func emptyState(symbol: String, text: LocalizedStringKey, tint: Color = .secondary) -> some View {

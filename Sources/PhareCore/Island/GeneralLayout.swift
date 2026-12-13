@@ -29,6 +29,15 @@ public struct GeneralLayout: Codable, Equatable, Sendable {
             case .quota: String(localized: "Quota Claude")
             }
         }
+
+        /// La fonction dont dépend ce contenu (le quota relève des agents, pas des mesures du Mac).
+        public var feature: Feature {
+            switch self {
+            case .meeting, .flight: .agenda
+            case .cpu, .memory, .network: .macStats
+            case .quota: .agents
+            }
+        }
     }
 
     public struct Column: Codable, Equatable, Identifiable, Sendable {
@@ -106,6 +115,28 @@ public struct GeneralLayout: Codable, Equatable, Sendable {
     /// Colonnes masquées, qu'on peut ajouter.
     public var hidden: [GeneralColumn] {
         GeneralColumn.allCases.filter { kind in !columns.contains { $0.kind == kind } }
+    }
+
+    /// Les colonnes que porte une fonction dans l'île (la météo vit dans la barre du haut, sans colonne).
+    public static func columns(for feature: Feature) -> [GeneralColumn] {
+        switch feature {
+        case .music: [.music]
+        case .agenda: [.today, .reminders]
+        case .agents: [.sessions]
+        case .macStats: [.mac]
+        case .shortcuts: [.shortcuts]
+        case .shelf: [.shelf]
+        case .clipboard: [.clipboard]
+        case .weather: []
+        }
+    }
+
+    /// Quand une fonction arrive dans l'île, ses colonnes absentes s'ajoutent à la fin de la dernière page.
+    /// Une colonne déjà présente ne bouge pas ; rien n'est jamais retiré.
+    public mutating func addColumns(for feature: Feature) {
+        for kind in Self.columns(for: feature) where !columns.contains(where: { $0.kind == kind }) {
+            add(kind, page: columns.map(\.page).max() ?? 0)
+        }
     }
 
     /// Pages dans l'ordre (les pages vides sont sautées), chacune avec ses colonnes dans l'ordre choisi.
@@ -266,5 +297,25 @@ public struct GeneralLayout: Codable, Equatable, Sendable {
             let decoded = try? JSONDecoder().decode(GeneralLayout.self, from: data)
         else { return nil }
         self = decoded
+    }
+}
+
+/// Hauteurs des colonnes Étagère et Presse-papiers de l'île (titre compris), même contenu que les cartes du tiroir
+/// en plus serré.
+public enum FilesColumnSizing {
+    public static let title: CGFloat = 21
+    /// Vignette de l'étagère (sans nom), trois au plus en rangée.
+    public static let thumbnail: CGFloat = 38
+    public static let thumbnailSpacing: CGFloat = 5
+    public static let visibleFiles = 3
+    public static let clipboardRow: CGFloat = 20
+    public static let clipboardSpacing: CGFloat = 2
+    public static let visibleCopies = 3
+
+    public static func shelf(files: Int) -> CGFloat { title + (files > 0 ? thumbnail : 0) }
+
+    public static func clipboard(items: Int) -> CGFloat {
+        let n = min(max(items, 0), visibleCopies)
+        return title + CGFloat(n) * clipboardRow + CGFloat(max(n - 1, 0)) * clipboardSpacing
     }
 }

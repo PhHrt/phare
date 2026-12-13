@@ -53,16 +53,19 @@ final class DrawerController {
 
     // MARK: Clavier
 
-    /// Suit `model.searching` : la fenêtre prend le clavier tant que la recherche sert, le rend ensuite.
+    /// Suit `model.needsKeyboard` : la fenêtre prend le clavier tant que la recherche ou l'édition en a besoin, le rend ensuite.
     private func followSearch() {
         let searching = withObservationTracking {
-            model.searching
+            model.needsKeyboard
         } onChange: { [weak self] in
             DispatchQueue.main.async { self?.followSearch() }
         }
         if searching {
             guard isOpen, !panel.acceptsKeyboard else {
-                if !isOpen { model.searching = false }
+                if !isOpen {
+                    model.searching = false
+                    model.finishEditing()
+                }
                 return
             }
             // Le clavier va à l'app active : Phare passe au premier plan le temps de la recherche, puis rend la main.
@@ -106,8 +109,9 @@ final class DrawerController {
                     return
                 }
             }
-            // Pas de fermeture pendant une recherche (même pointeur dehors) ; un clic ailleurs ou Échap ferme.
-            if model.searching, !inside {
+            // Pas de fermeture pendant une recherche ni une édition (même pointeur dehors) ; un clic ailleurs ou
+            // Échap (recherche) ferme ; en édition, Échap valide.
+            if model.needsKeyboard, !inside {
                 closeTask?.cancel()
                 closeTask = nil
                 return
@@ -147,6 +151,8 @@ final class DrawerController {
             // Pas par-dessus une app en plein écran (vidéo, présentation). `NSMenu.menuBarVisible()` ne convient
             // pas : pour une app sans barre de menus comme Phare, il répond toujours « cachée ».
             guard !Self.fullScreenAppActive(on: screen) else { return }
+            // Aucune page à montrer (toutes désactivées, ou leurs fonctions ailleurs) : le tiroir ne s'ouvre pas.
+            guard !DrawerCards.availablePages(island: islandModel).isEmpty else { return }
             open(on: screen, side: side, anchorY: p.y)
         } else if dwell.isTiming {
             // Un pointeur immobile n'envoie plus d'événement : on se réveille à l'échéance. Cette minuterie
@@ -181,10 +187,16 @@ final class DrawerController {
         pinned = debug
     }
 
-    /// Après un dépôt de fichier sur l'île : le tiroir s'ouvre sur la Bibliothèque, sur l'écran de l'île et au côté
-    /// choisi. Il reste ouvert jusqu'à ce que le pointeur y soit entré puis sorti, ou 3 s s'il n'y entre pas.
+    /// Après un dépôt de fichier sur l'île : le tiroir s'ouvre là où vit l'étagère (Bibliothèque, ou Aperçu si elle
+    /// y est en carte), sur l'écran de l'île et au côté choisi. Il reste ouvert jusqu'à ce que le pointeur y soit entré puis sorti, ou 3 s s'il n'y entre pas.
     func showLibrary() {
-        model.page = .library
+        // L'étagère reçoit le fichier où qu'elle soit ; le tiroir ne s'ouvre que si elle y vit et si la
+        // Bibliothèque existe (étagère masquée : le dépôt est déjà refusé, rien ne s'ouvre).
+        guard islandModel.isShownInDrawer(.shelf) else { return }
+        let target: DrawerPage = islandModel.isShownInLibrary(.shelf) ? .library : .overview
+        guard DrawerCards.availablePages(island: islandModel).contains(DrawerPageID(rawValue: target.rawValue))
+        else { return }
+        model.page = target
         guard !isOpen, let screen = IslandScreens.current else { return }
         open(on: screen, side: Prefs.drawerSide)
         let now = ProcessInfo.processInfo.systemUptime
@@ -252,6 +264,7 @@ final class DrawerController {
         // Le clavier est rendu (voir `followSearch`) et la recherche repart de zéro à la prochaine ouverture.
         model.searching = false
         model.query = ""
+        model.finishEditing()
         islandModel.drawerOpen = false
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeIn(duration: 0.2)) { model.shown = false }
         hideTask?.cancel()

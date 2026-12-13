@@ -4639,7 +4639,287 @@
         }
       }
     },
-    "♪": {}
+    "♪": {},
+    "Agenda et rappels": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar and reminders"
+          }
+        }
+      }
+    },
+    "Agents de code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coding agents"
+          }
+        }
+      }
+    },
+    "Mesures du Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac stats"
+          }
+        }
+      }
+    },
+    "Île": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Island"
+          }
+        }
+      }
+    },
+    "Dépose des fichiers sur l'encoche": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop files on the notch"
+          }
+        }
+      }
+    },
+    "Modifier l'aperçu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit overview"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Annuler la dernière modification": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo last change"
+          }
+        }
+      }
+    },
+    "Modifier la page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit page"
+          }
+        }
+      }
+    },
+    "Retirer de la page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from page"
+          }
+        }
+      }
+    },
+    "Clic : changer la taille · glisser : déplacer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click: change size · drag: move"
+          }
+        }
+      }
+    },
+    "Ajouter une carte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a card"
+          }
+        }
+      }
+    },
+    "Île et tiroir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Island and drawer"
+          }
+        }
+      }
+    },
+    "Où vit chaque fonction": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where each feature lives"
+          }
+        }
+      }
+    },
+    "Pages du tiroir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drawer pages"
+          }
+        }
+      }
+    },
+    "Cartes de l'Aperçu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overview cards"
+          }
+        }
+      }
+    },
+    "Masqué": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden"
+          }
+        }
+      }
+    },
+    "modulable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "customizable"
+          }
+        }
+      }
+    },
+    "Aucune page : le tiroir est désactivé": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No page: the drawer is off"
+          }
+        }
+      }
+    },
+    "Glisse une page pour changer l'ordre.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag a page to change the order."
+          }
+        }
+      }
+    },
+    "Glisse une carte pour changer l'ordre. Seules les cartes des fonctions du tiroir sont proposées.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag a card to change the order. Only cards of features in the drawer are offered."
+          }
+        }
+      }
+    },
+    "Petite": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Small"
+          }
+        }
+      }
+    },
+    "Changer la taille": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change size"
+          }
+        }
+      }
+    },
+    "Revenir aux réglages par défaut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore default settings"
+          }
+        }
+      }
+    },
+    "Revenir aux réglages par défaut ?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore default settings?"
+          }
+        }
+      }
+    },
+    "Rétablir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore"
+          }
+        }
+      }
+    },
+    "Les emplacements des fonctions, les pages du tiroir et les cartes de l'Aperçu reprennent leur état d'origine. Les interrupteurs et la disposition des colonnes de l'île ne changent pas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feature locations, drawer pages and Overview cards go back to their original state. Feature switches and the island column layout are not changed."
+          }
+        }
+      }
+    },
+    "Une question d'un agent ouvre toujours l'île, où que vive la fonction.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An agent's question always opens the island, wherever the feature lives."
+          }
+        }
+      }
+    }
   },
   "version": "1.0"
 }

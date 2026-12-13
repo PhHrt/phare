@@ -147,6 +147,7 @@ struct MoreMenu: View {
                     }
                     .keyboardShortcut("i", modifiers: [.command, .option])
                 }
+                // Un accès, pas un affichage : présent où que vive le presse-papiers (île ou tiroir), tant qu'il est activé.
                 if Prefs.clipboardHistory {
                     Button("Historique du presse-papiers", systemImage: "doc.on.clipboard") {
                         model.beginTextEntry(.clipboard)

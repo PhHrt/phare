@@ -102,7 +102,7 @@ public struct EdgeDwell: Equatable, Sendable {
 }
 
 /// Taille d'une carte : une des deux colonnes, ou les deux.
-public enum DrawerCardSize: Sendable { case small, wide }
+public enum DrawerCardSize: String, Codable, Sendable { case small, wide }
 
 public struct DrawerCardSpec: Equatable, Sendable {
     public var id: Int

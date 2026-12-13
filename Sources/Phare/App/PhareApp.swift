@@ -142,7 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let cb = ClipboardProvider(model: model)
         cb.start()
         clipboard = cb
-        // ⌥⌘V, de n'importe où : ouvre l'historique du presse-papiers.
+        // ⌥⌘V, de n'importe où : ouvre l'historique du presse-papiers, que la fonction vive dans l'île ou le tiroir.
         if Prefs.clipboardHistory {
             clipboardHotKey = GlobalHotKey(id: 2, keyCode: kVK_ANSI_V, modifiers: cmdKey | optionKey) { [weak self] in
                 self?.model.beginTextEntry(.clipboard)

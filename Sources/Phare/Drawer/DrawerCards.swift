@@ -17,19 +17,41 @@ enum DrawerCards {
         DrawerView.chrome + (pages.indices.contains(current) ? pages[current].height : 0)
     }
 
-    /// Toutes les pages réelles. Sections, dans l'ordre : l'aperçu, les agents (liste complète et quota : si
-    /// l'aperçu montre déjà toutes les sessions, seul le quota reste), la bibliothèque.
+    /// Pages qui existent : activées dans la mise en place, avec leur fonction dans le tiroir et activée.
+    /// Sans aucune page, le tiroir ne s'ouvre pas au bord de l'écran.
+    static func availablePages(island: IslandModel) -> [DrawerPageID] {
+        island.drawerSetup.availablePages(isEnabled: FeatureSwitch.isEnabled)
+    }
+
+    /// Toutes les pages réelles, dans l'ordre choisi. Aperçu : les cartes choisies. Agents : la liste complète et
+    /// le quota, sauf ce que l'aperçu montre déjà. Bibliothèque : étagère et presse-papiers du tiroir.
+    /// Une page désactivée ne calcule rien.
     static func pages(island: IslandModel, now: Date, availableHeight: CGFloat, libraryContent: CGFloat)
         -> [DrawerPageContent]
     {
-        let (overviewCards, allShown) = overview(island, now: now, availableHeight: availableHeight)
-        let sections = [
-            Section(page: .overview, cards: overviewCards),
-            Section(
-                page: .agents,
-                cards: agents(island, now: now, availableHeight: availableHeight, listShownInOverview: allShown)),
-            Section(page: .library, cards: library()),
-        ].filter { !$0.cards.isEmpty }
+        let available = availablePages(island: island)
+        var overview = (cards: [DrawerCard](), agentsListComplete: false, hasQuota: false)
+        if available.contains(.overview) {
+            overview = Self.overview(island, now: now, availableHeight: availableHeight)
+        }
+        var sections: [Section] = []
+        for id in available {
+            switch id {
+            case .overview:
+                sections.append(Section(page: .overview, cards: overview.cards))
+            case .agents:
+                sections.append(
+                    Section(
+                        page: .agents,
+                        cards: agents(
+                            island, now: now, availableHeight: availableHeight,
+                            listShownInOverview: overview.agentsListComplete, quotaShownInOverview: overview.hasQuota)))
+            case .library:
+                sections.append(Section(page: .library, cards: library()))
+            default: break
+            }
+        }
+        sections = sections.filter { !$0.cards.isEmpty }
         let groups = DrawerPages.merge(
             sections: sections.map {
                 DrawerSection(
@@ -64,36 +86,91 @@ enum DrawerCards {
 
     // MARK: Aperçu
 
-    /// Les cartes de l'aperçu, et si la carte des agents montre toutes les sessions.
-    private static func overview(_ island: IslandModel, now: Date, availableHeight: CGFloat) -> ([DrawerCard], Bool) {
+    /// Les cartes de l'Aperçu pour le mode édition : les mêmes que l'Aperçu, chacune avec sa carte d'origine.
+    static func editingCards(island: IslandModel, now: Date, availableHeight: CGFloat) -> [DrawerCard] {
+        overview(island, now: now, availableHeight: availableHeight, editing: true).cards
+    }
+
+    /// Les cartes de l'aperçu, dans l'ordre et à la taille choisis ; si la carte des agents montre toutes les
+    /// sessions ; si le quota y a sa carte.
+    private static func overview(_ island: IslandModel, now: Date, availableHeight: CGFloat, editing: Bool = false)
+        -> (cards: [DrawerCard], agentsListComplete: Bool, hasQuota: Bool)
+    {
         let stats = island.systemStats
         let small = DrawerSizing.smallCard
         var list: [DrawerCard] = []
+        var agentsComplete = false
+        var hasQuota = false
+        var current: DrawerCardKind?
         func add(_ size: DrawerCardSize, _ height: CGFloat, _ content: () -> some View) {
-            list.append(DrawerCard(spec: .init(id: list.count, size: size, height: height), content: content))
+            list.append(
+                DrawerCard(spec: .init(id: list.count, size: size, height: height), kind: current, content: content))
         }
 
-        add(.small, small) {
-            StatCard(
-                label: "Processeur", value: percent(stats?.cpu), detail: nil,
-                ring: stats.map { ($0.cpu, SystemStatsRow.tint($0.cpu)) })
+        for entry in island.drawerSetup.visibleOverviewCards(isEnabled: FeatureSwitch.isEnabled) {
+            current = entry.kind
+            switch entry.kind {
+            case .cpu:
+                add(.small, small) {
+                    StatCard(
+                        label: "Processeur", value: percent(stats?.cpu), detail: nil,
+                        ring: stats.map { ($0.cpu, SystemStatsRow.tint($0.cpu)) })
+                }
+            case .memory:
+                add(.small, small) {
+                    StatCard(
+                        label: "Mémoire", value: percent(stats?.memory),
+                        detail: stats.map { pressureLabel($0.pressure) },
+                        ring: stats.map { ($0.memory, SystemStatsRow.tint($0.pressure)) })
+                }
+            case .battery:
+                add(.small, small) { batteryCard(island.battery) }
+            case .network:
+                add(.small, small) { networkCard(stats?.network) }
+            case .today:
+                let items = DrawerTimeline.items(
+                    events: island.todayEvents, flight: island.flight,
+                    tasks: island.agendaTasks, now: now)
+                add(.wide, DrawerSizing.timelineCard(rows: items.count)) { TodayCard(items: items, now: now) }
+            case .agents:
+                let (shown, hidden, height) = fitAgents(island.allAgentSessions, maxHeight: availableHeight)
+                add(.wide, height) { AgentsCard(sessions: shown, hidden: hidden) }
+                agentsComplete = hidden == 0
+            case .quota:
+                guard let usage = island.claudeUsage, let window = quotaWindows(usage).first else {
+                    // Sans mesure, la carte n'a rien à montrer ; en édition, elle reste là pour pouvoir être retirée.
+                    if editing { add(.small, small) { StatCard(label: "Quota Claude", value: "–", detail: nil) } }
+                    continue
+                }
+                hasQuota = true
+                if entry.size == .small {
+                    add(.small, small) { quotaSmallCard(window.window, now: now) }
+                } else {
+                    let windows = quotaWindows(usage)
+                    add(.wide, DrawerSizing.quotaCard(bars: windows.count)) { QuotaCard(windows: windows, now: now) }
+                }
+            case .shelf:
+                add(.wide, DrawerSizing.shelfCard(files: island.shelfItems.count)) { ShelfOverviewCard() }
+            case .clipboard:
+                add(.wide, DrawerSizing.clipboardCard(items: island.clipboardItems.count)) {
+                    ClipboardOverviewCard(now: now)
+                }
+            }
         }
-        add(.small, small) {
-            StatCard(
-                label: "Mémoire", value: percent(stats?.memory), detail: stats.map { pressureLabel($0.pressure) },
-                ring: stats.map { ($0.memory, SystemStatsRow.tint($0.pressure)) })
-        }
-        add(.small, small) { batteryCard(island.battery) }
-        add(.small, small) { networkCard(stats?.network) }
+        return (list, agentsComplete, hasQuota)
+    }
 
-        let items = DrawerTimeline.items(
-            events: island.todayEvents, flight: island.flight,
-            tasks: island.agendaTasks, now: now)
-        add(.wide, DrawerSizing.timelineCard(rows: items.count)) { TodayCard(items: items, now: now) }
+    /// Les fenêtres de quota connues : 5 heures, 7 jours.
+    private static func quotaWindows(_ usage: ClaudeUsage) -> [(name: String, window: ClaudeUsage.Window)] {
+        [("5 h", usage.fiveHour), ("7 j", usage.sevenDay)].compactMap { name, w in w.map { (name, $0) } }
+    }
 
-        let (shown, hidden, height) = fitAgents(island.allAgentSessions, maxHeight: availableHeight)
-        add(.wide, height) { AgentsCard(sessions: shown, hidden: hidden) }
-        return (list, hidden == 0)
+    /// Le quota en petite carte : la fenêtre de 5 heures (ou la première connue), en jauge ronde.
+    private static func quotaSmallCard(_ w: ClaudeUsage.Window, now: Date) -> some View {
+        StatCard(
+            label: "Quota Claude", value: String(localized: "\(Int(w.percent.rounded())) %"),
+            detail: ClaudeUsage.resetLabel(w.resetsAt, now: now),
+            ring: (w.percent / 100, ClaudeUsageRow.tint(w.percent)))
     }
 
     private static func percent(_ value: Double?) -> String {
@@ -154,10 +231,10 @@ enum DrawerCards {
     }
 
     /// La liste des sessions, sauf si l'aperçu la montre déjà en entier (la même carte deux fois n'apporte rien) ;
-    /// puis le quota.
+    /// puis le quota, sauf si l'aperçu a sa carte.
     private static func agents(
         _ island: IslandModel, now: Date, availableHeight: CGFloat,
-        listShownInOverview: Bool
+        listShownInOverview: Bool, quotaShownInOverview: Bool
     ) -> [DrawerCard] {
         var list: [DrawerCard] = []
         if !listShownInOverview {
@@ -167,10 +244,8 @@ enum DrawerCards {
                     AgentsCard(sessions: shown, hidden: hidden)
                 })
         }
-        if let usage = island.claudeUsage {
-            let windows = [("5 h", usage.fiveHour), ("7 j", usage.sevenDay)].compactMap { name, w in
-                w.map { (name, $0) }
-            }
+        if !quotaShownInOverview, let usage = island.claudeUsage {
+            let windows = quotaWindows(usage)
             if !windows.isEmpty {
                 list.append(
                     DrawerCard(spec: .init(id: 1, size: .wide, height: DrawerSizing.quotaCard(bars: windows.count))) {

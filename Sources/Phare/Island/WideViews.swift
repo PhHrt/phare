@@ -302,6 +302,10 @@ struct GeneralColumnView: View {
             }
         case .mac:
             titled { MacColumn(column: column) }
+        case .shelf:
+            titled { ShelfColumn() }
+        case .clipboard:
+            titled { ClipboardColumn() }
         }
     }
 

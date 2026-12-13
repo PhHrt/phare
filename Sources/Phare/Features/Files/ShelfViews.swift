@@ -48,6 +48,8 @@ struct ShelfTile: View {
     var size: CGFloat = 36
     /// Petite croix au survol pour retirer le fichier de l'étagère (tiroir).
     var showsRemove = false
+    /// Le nom sous la vignette ; sans lui, la vignette seule (colonne étroite de l'île, le nom reste dans l'infobulle).
+    var showsName = true
     @State private var thumbnail: NSImage?
     @State private var hovering = false
 
@@ -58,13 +60,15 @@ struct ShelfTile: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(width: size, height: size)
                 .clipShape(RoundedRectangle(cornerRadius: size * 0.16, style: .continuous))
-            Text(item.name)
-                .font(.system(size: size > 40 ? 10.5 : 9.5))
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .foregroundStyle(.secondary)
+            if showsName {
+                Text(item.name)
+                    .font(.system(size: size > 40 ? 10.5 : 9.5))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .foregroundStyle(.secondary)
+            }
         }
-        .frame(width: size + 26)
+        .frame(width: showsName ? size + 26 : size)
         .overlay(alignment: .topTrailing) {
             if showsRemove, hovering {
                 Button {

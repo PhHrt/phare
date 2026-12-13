@@ -11,6 +11,8 @@ enum Prefs {
         static let haptics = "haptics"
         static let hoverToOpen = "hoverToOpen"
         static let showMenuBarIcon = "showMenuBarIcon"
+        /// Dernier onglet ouvert dans les réglages.
+        static let settingsTab = "settingsTab"
         // Phase 2
         static let lyrics = "lyrics"
         static let lyricsInCompact = "lyricsInCompact"
@@ -61,6 +63,7 @@ enum Prefs {
         static let replaceSystemHUD = "replaceSystemHUD"
         static let onboardingDone = "onboardingDone"
         static let generalLayout = "generalLayout"
+        static let drawerSetup = "drawerSetup"
         static let quickAdd = "quickAdd"
         static let inboxList = "inboxList"
         static let clipboardHistory = "clipboardHistory"
@@ -220,6 +223,15 @@ enum Prefs {
             }
         }
         set { d.set(newValue.serialized, forKey: Key.generalLayout) }
+    }
+
+    /// Où vit chaque fonction (île ou tiroir), pages et cartes du tiroir ; validé à chaque lecture.
+    static var drawerSetup: DrawerSetup {
+        get {
+            if let s = d.string(forKey: Key.drawerSetup), let setup = DrawerSetup(serialized: s) { return setup }
+            return .standard
+        }
+        set { d.set(newValue.serialized, forKey: Key.drawerSetup) }
     }
 
     /// Vrai une fois l'accueil terminé : avant, aucune demande d'autorisation ne part toute seule.

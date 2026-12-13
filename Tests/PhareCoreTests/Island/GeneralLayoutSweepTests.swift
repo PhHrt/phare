@@ -41,7 +41,7 @@ struct GeneralLayoutSweepTests {
                 checked += 1
             }
         }
-        #expect(checked == 63 * 60)
+        #expect(checked == ((1 << kinds.count) - 1) * 60)
     }
 
     func check(

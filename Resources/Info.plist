@@ -29,6 +29,10 @@
 	<string>26.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>PhareYieldsToBundleID</key>
+	<string>io.github.phhrt.lighthouse</string>
+	<key>PhareYieldsToNotification</key>
+	<string>io.github.phhrt.lighthouse.started</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Phare sélectionne l'onglet de Terminal ou d'iTerm2 où tourne la session Claude Code sur laquelle tu cliques.</string>
 	<key>NSAudioCaptureUsageDescription</key>

@@ -34,7 +34,9 @@ final class DrawerController {
     init(sharing island: IslandPanelController, islandModel: IslandModel) {
         self.islandModel = islandModel
         // Même hôte que l'île (taille imposée par la fenêtre, premier clic accepté).
-        let host = DrawerHostingView(rootView: DrawerRoot().environment(model).environment(islandModel))
+        let host = DrawerHostingView(
+            rootView: DrawerRoot().environment(model).environment(islandModel)
+                .environment(\.phareTheme, PhareHost.theme))
         host.glassRect = { [model] in model.glassFrame }
         host.frame = panel.contentRect(forFrameRect: panel.frame)
         host.autoresizingMask = [.width, .height]
@@ -193,8 +195,8 @@ final class DrawerController {
         // L'étagère reçoit le fichier où qu'elle soit ; le tiroir ne s'ouvre que si elle y vit et si la
         // Bibliothèque existe (étagère masquée : le dépôt est déjà refusé, rien ne s'ouvre).
         guard islandModel.isShownInDrawer(.shelf) else { return }
-        let target: DrawerPage = islandModel.isShownInLibrary(.shelf) ? .library : .overview
-        guard DrawerCards.availablePages(island: islandModel).contains(DrawerPageID(rawValue: target.rawValue))
+        let target: DrawerPageID = islandModel.isShownInLibrary(.shelf) ? .library : .overview
+        guard DrawerCards.availablePages(island: islandModel).contains(target)
         else { return }
         model.page = target
         guard !isOpen, let screen = IslandScreens.current else { return }
@@ -216,6 +218,7 @@ final class DrawerController {
         isOpen = true
         // Les mesures (processeur, mémoire, réseau) tournent tant que le tiroir est ouvert.
         islandModel.drawerOpen = true
+        PhareHost.drawerOpened()
         hideTask?.cancel()
         closeTask?.cancel()
         closeTask = nil
@@ -266,6 +269,7 @@ final class DrawerController {
         model.query = ""
         model.finishEditing()
         islandModel.drawerOpen = false
+        PhareHost.drawerClosed()
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeIn(duration: 0.2)) { model.shown = false }
         hideTask?.cancel()
         hideTask = Task { [weak self] in

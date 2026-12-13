@@ -34,14 +34,14 @@ public struct PhareApp: App {
             Button("Réglages…") { delegate.model.openSettingsWindow() }
                 .keyboardShortcut(",")
             Divider()
-            Button("Quitter Phare") { NSApp.terminate(nil) }
+            Button("Quitter \(PhareHost.appName)") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         } label: {
             Image(nsImage: PhareGlyph.image(height: 18))
-                .accessibilityLabel("Phare")
+                .accessibilityLabel(PhareHost.appName)
         }
         Settings {
-            SettingsView().environment(delegate.model)
+            SettingsView().environment(delegate.model).environment(\.phareTheme, PhareHost.theme)
         }
     }
 }
@@ -81,6 +81,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        // Une autre édition de l'app tourne déjà (ou démarre) : celle-ci s'efface, il n'y a qu'un tiroir à la fois.
+        guard EditionHandoff.start() else { return }
         let islandPanel = IslandPanelController(model: model)
         panel = islandPanel
         drawer = DrawerController(sharing: islandPanel, islandModel: model)

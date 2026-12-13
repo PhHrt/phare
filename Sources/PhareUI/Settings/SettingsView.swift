@@ -369,6 +369,7 @@ struct GeneralSettings: View {
 struct SettingsView: View {
     /// Dernier onglet ouvert : la fenêtre s'y rouvre, comme les réglages du Mac.
     @AppStorage(Prefs.Key.settingsTab) private var tab = "general"
+    @Environment(\.phareTheme) private var theme
 
     var body: some View {
         TabView(selection: $tab) {
@@ -379,7 +380,11 @@ struct SettingsView: View {
             Tab("Prompteur", systemImage: "text.aligncenter", value: "prompter") { PrompterSettings() }
             Tab("Portal", systemImage: "iphone.and.arrow.forward", value: "portal") { PortalSettings() }
             Tab("Diagnostics", systemImage: "stethoscope", value: "diagnostics") { DiagnosticsView() }
+            ForEach(PhareHost.configuration.settingsTabs, id: \.id) { extra in
+                Tab(extra.title, systemImage: extra.systemImage, value: extra.id) { extra.content() }
+            }
         }
+        .tint(theme.accent)
         .frame(width: 620, height: 600)
     }
 }

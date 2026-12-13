@@ -13,7 +13,7 @@ final class DrawerModel {
     var mounted = false
     /// Section demandée (par la commande de debug, le dépôt d'un fichier, un point) : la page affichée est celle
     /// qui contient cette section (les sections tiennent ensemble quand elles tiennent).
-    var page: DrawerPage = .overview {
+    var page: DrawerPageID = .overview {
         didSet { if page != oldValue { subpage = 0 } }
     }
     /// Page dans la section (une section dont les cartes ne tiennent pas s'étend sur plusieurs pages).
@@ -133,14 +133,14 @@ struct DrawerView: View {
 /// Une page à l'écran : les rangées de cartes que `DrawerLayout.pack` a fait tenir dans la hauteur. Une page
 /// réunit une ou plusieurs sections ; `group` numérote les pages issues du même groupe de sections.
 struct DrawerPageContent: Identifiable {
-    let sections: [DrawerPage]
+    let sections: [DrawerPageID]
     let group: Int
     let index: Int
     let rows: [DrawerRow]
     let cards: [Int: DrawerCard]
     var id: String { "\(group)-\(index)" }
     /// Titre de la première section.
-    var title: String { sections.first?.title ?? "" }
+    var title: String { sections.first.map { PhareHost.title(of: $0) } ?? "" }
     var height: CGFloat { DrawerLayout.height(of: rows) }
 }
 
@@ -201,7 +201,7 @@ struct DrawerPageView: View {
 
     /// Page à l'écran : la première qui contient la section demandée, plus la sous-page (ramenée à la dernière
     /// si le groupe a raccourci).
-    static func currentIndex(in pages: [DrawerPageContent], section: DrawerPage, subpage: Int) -> Int {
+    static func currentIndex(in pages: [DrawerPageContent], section: DrawerPageID, subpage: Int) -> Int {
         guard let first = pages.firstIndex(where: { $0.sections.contains(section) }) else { return 0 }
         let count = pages.filter { $0.group == pages[first].group }.count
         let start = pages.firstIndex { $0.group == pages[first].group } ?? first
@@ -231,7 +231,7 @@ struct DrawerPageView: View {
             Button("OK") {
                 withAnimation(.easeOut(duration: 0.18)) { model.finishEditing() }
             }
-            .buttonStyle(TintedGlassButtonStyle(tint: .accentColor))
+            .buttonStyle(PrimaryGlassButtonStyle())
             .keyboardShortcut(.cancelAction)
         }
         .padding(.horizontal, 4)
@@ -242,7 +242,7 @@ struct DrawerPageView: View {
     /// En-tête : titre, crayon (Aperçu à l'écran ; à la place de ↶ et OK du mode édition) et points des pages.
     private func header(pages: [DrawerPageContent], current: Int, showsPencil: Bool) -> some View {
         HStack {
-            Text(pages.indices.contains(current) ? pages[current].title : model.page.title)
+            Text(pages.indices.contains(current) ? pages[current].title : PhareHost.title(of: model.page))
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.92))
             Spacer()
@@ -287,14 +287,14 @@ struct DrawerPageView: View {
 }
 
 /// Une carte à poser dans la grille : sa taille et sa hauteur (pour `DrawerLayout`), et son contenu.
-struct DrawerCard: Identifiable {
-    let spec: DrawerCardSpec
+public struct DrawerCard: Identifiable {
+    public let spec: DrawerCardSpec
     let content: AnyView
     /// La carte de l'Aperçu que celle-ci représente (le mode édition en a besoin) ; nil pour les autres.
     let kind: DrawerCardKind?
-    var id: Int { spec.id }
+    public var id: Int { spec.id }
 
-    init<Content: View>(spec: DrawerCardSpec, kind: DrawerCardKind? = nil, @ViewBuilder content: () -> Content) {
+    public init<Content: View>(spec: DrawerCardSpec, kind: DrawerCardKind? = nil, @ViewBuilder content: () -> Content) {
         self.spec = spec
         self.kind = kind
         self.content = AnyView(content())
@@ -360,11 +360,16 @@ extension View {
 }
 
 /// Conteneur d'une carte : coins de 14 pt, verre un peu plus clair, petit libellé gris en haut.
-struct DrawerCardFrame<Content: View>: View {
+public struct DrawerCardFrame<Content: View>: View {
     let label: LocalizedStringKey
     @ViewBuilder var content: Content
 
-    var body: some View {
+    public init(label: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+        self.label = label
+        self.content = content()
+    }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             // Le tiroir est toujours sur verre sombre : un blanc franc à 70 %, plus lisible que le gris secondaire.
             Text(label)
@@ -391,7 +396,7 @@ private struct CardPlate: View {
 }
 
 extension DrawerCardFrame where Content == EmptyView {
-    init(label: LocalizedStringKey) {
+    public init(label: LocalizedStringKey) {
         self.init(label: label) { EmptyView() }
     }
 }

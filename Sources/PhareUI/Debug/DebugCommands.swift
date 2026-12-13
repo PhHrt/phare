@@ -6,10 +6,15 @@ extension AppDelegate {
     // Commandes de debug (`scripts/phare-debug.sh …`). N'importe quel programme du Mac peut poster une
     // notification distribuée : elles ne sont donc actives que si on l'a demandé explicitement avec
     // `defaults write io.github.phhrt.phare debugCommands -bool YES` (jamais dans une version distribuée).
+    /// `<identifiant de l'app>.debug` : `io.github.phhrt.phare.debug` pour Phare, une autre pour chaque édition.
+    static var debugNotificationName: Notification.Name {
+        .init("\(Bundle.main.bundleIdentifier ?? "io.github.phhrt.phare").debug")
+    }
+
     func startDebugCommands() {
         guard UserDefaults.standard.bool(forKey: "debugCommands") else { return }
         DistributedNotificationCenter.default().addObserver(
-            forName: .init("io.github.phhrt.phare.debug"), object: nil,
+            forName: Self.debugNotificationName, object: nil,
             queue: .main
         ) { [weak self] note in
             let command = note.object as? String ?? ""  // lu hors du bloc isolé : Notification n'est pas Sendable
@@ -95,7 +100,7 @@ extension AppDelegate {
             self.model.debugHold.toggle()
             if self.model.debugHold { self.model.isExpanded = true }
             DebugLog.write("hold=\(self.model.debugHold) fenêtre=\(self.panel?.windowNumber ?? 0)")
-        // `drawer-open` / `drawer-close` / `drawer-page:<overview|agents|library>` : le tiroir, pour les captures.
+        // `drawer-open` / `drawer-close` / `drawer-page:<overview|agents|library|…>` : le tiroir, pour les captures.
         case "drawer-open":
             self.drawer?.open(debug: true)
             DebugLog.write("drawer fenêtre=\(self.drawer?.windowNumber ?? 0)")
@@ -104,9 +109,7 @@ extension AppDelegate {
         case _ where command.hasPrefix("drawer-demo:"):
             self.model.setDrawerDemo(command.hasSuffix(":1"))
         case _ where command.hasPrefix("drawer-page:"):
-            if let page = DrawerPage(rawValue: String(command.dropFirst("drawer-page:".count))) {
-                self.drawer?.model.page = page
-            }
+            self.drawer?.model.page = DrawerPageID(rawValue: String(command.dropFirst("drawer-page:".count)))
         // `drawer-edit` : entre dans le mode édition de l'Aperçu ou en sort (captures).
         case "drawer-edit":
             if let drawer = self.drawer?.model {

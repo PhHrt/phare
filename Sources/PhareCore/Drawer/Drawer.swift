@@ -6,7 +6,7 @@ public enum DrawerSide: String, CaseIterable, Sendable {
     case right, left
 }
 
-/// Pages du tiroir.
+/// Les trois pages d'origine du tiroir. Une édition peut en ajouter d'autres (`DrawerPageID` est ouvert).
 public enum DrawerPage: String, CaseIterable, Sendable {
     case overview, agents, library
 
@@ -188,10 +188,10 @@ public enum DrawerLayout {
 /// Une section de contenu du tiroir (Aperçu, Agents, Bibliothèque) : la hauteur qu'elle veut, et celle en dessous
 /// de laquelle elle ne descend pas (la Bibliothèque défile : son minimum est bien plus petit que sa hauteur voulue).
 public struct DrawerSection: Equatable, Sendable {
-    public var page: DrawerPage
+    public var page: DrawerPageID
     public var height: CGFloat
     public var minHeight: CGFloat
-    public init(page: DrawerPage, height: CGFloat, minHeight: CGFloat? = nil) {
+    public init(page: DrawerPageID, height: CGFloat, minHeight: CGFloat? = nil) {
         self.page = page
         self.height = height
         self.minHeight = minHeight ?? height
@@ -207,9 +207,9 @@ public enum DrawerPages {
     /// `available` (avec l'écart entre cartes) ; sinon page suivante. Une section seule garde sa page même si elle
     /// est trop haute (ses cartes se répartissent alors en sous-pages). Chaque section est placée une fois, l'ordre
     /// ne change pas, et il n'y a jamais plus de pages que de sections.
-    public static func merge(sections: [DrawerSection], available: CGFloat) -> [[DrawerPage]] {
-        var pages: [[DrawerPage]] = []
-        var page: [DrawerPage] = []
+    public static func merge(sections: [DrawerSection], available: CGFloat) -> [[DrawerPageID]] {
+        var pages: [[DrawerPageID]] = []
+        var page: [DrawerPageID] = []
         var used: CGFloat = 0
         for section in sections {
             let needed = used + (page.isEmpty ? 0 : DrawerLayout.spacing) + section.minHeight

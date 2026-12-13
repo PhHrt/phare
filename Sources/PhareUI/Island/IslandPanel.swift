@@ -60,7 +60,7 @@ final class IslandPanelController {
 
     init(model: IslandModel) {
         self.model = model
-        let root = IslandView().environment(model)
+        let root = IslandView().environment(model).environment(\.phareTheme, PhareHost.theme)
         panel.contentView = FirstMouseHostingView(rootView: root)
         applyAppearance()
         layout()

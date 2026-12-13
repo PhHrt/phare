@@ -27,7 +27,7 @@ struct IslandDrawerSettings: View {
             NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: RunLoop.main)
         ) { _ in tick += 1 }
         .alert("Revenir aux réglages par défaut ?", isPresented: $confirmReset) {
-            Button("Rétablir", role: .destructive) { island.drawerSetup = .standard }
+            Button("Rétablir", role: .destructive) { island.drawerSetup = PhareHost.standardSetup }
             Button("Annuler", role: .cancel) {}
         } message: {
             Text(
@@ -70,7 +70,7 @@ struct IslandDrawerSettings: View {
             ForEach(island.drawerSetup.pages, id: \.id) { page in
                 HStack(spacing: 10) {
                     Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
-                    Text(DrawerPage(id: page.id)?.title ?? page.id.rawValue)
+                    Text(PhareHost.title(of: page.id))
                     if page.id == .overview {
                         Text("modulable").font(.caption).foregroundStyle(.secondary)
                     }

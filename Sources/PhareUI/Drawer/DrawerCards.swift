@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 enum DrawerCards {
     private struct Section {
-        let page: DrawerPage
+        let page: DrawerPageID
         let cards: [DrawerCard]
         var height: CGFloat { DrawerLayout.height(of: DrawerLayout.rows(of: cards.map(\.spec))) }
     }
@@ -20,7 +20,9 @@ enum DrawerCards {
     /// Pages qui existent : activées dans la mise en place, avec leur fonction dans le tiroir et activée.
     /// Sans aucune page, le tiroir ne s'ouvre pas au bord de l'écran.
     static func availablePages(island: IslandModel) -> [DrawerPageID] {
-        island.drawerSetup.availablePages(isEnabled: FeatureSwitch.isEnabled)
+        island.drawerSetup.availablePages(
+            isEnabled: FeatureSwitch.isEnabled,
+            isExtraAvailable: { PhareHost.source(for: $0).map { !$0.isEmpty } ?? false })
     }
 
     /// Toutes les pages réelles, dans l'ordre choisi. Aperçu : les cartes choisies. Agents : la liste complète et
@@ -48,7 +50,11 @@ enum DrawerCards {
                             listShownInOverview: overview.agentsListComplete, quotaShownInOverview: overview.hasQuota)))
             case .library:
                 sections.append(Section(page: .library, cards: library()))
-            default: break
+            default:
+                if let source = PhareHost.source(for: id) {
+                    sections.append(
+                        Section(page: id, cards: source.cards(availableHeight: availableHeight, now: now)))
+                }
             }
         }
         sections = sections.filter { !$0.cards.isEmpty }
@@ -310,6 +316,7 @@ private struct StatCard: View {
 /// Petite jauge ronde, sans texte.
 /// Le reste de la journée : heure en gras, titre, et ce qui mérite une marque (en cours, avis du vol).
 private struct TodayCard: View {
+    @Environment(\.phareTheme) private var theme
     let items: [DrawerTimelineItem]
     let now: Date
 
@@ -338,7 +345,9 @@ private struct TodayCard: View {
             case .event(let e, let inProgress):
                 Text(e.title).font(.system(size: 12.5)).lineLimit(1)
                 Spacer(minLength: 4)
-                if inProgress { Text("en cours").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.cyan) }
+                if inProgress {
+                    Text("en cours").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(theme.inProgress)
+                }
             case .flight(let f):
                 Text(String(localized: "Vol \(f.aerodrome)")).font(.system(size: 12.5)).lineLimit(1)
                 Spacer(minLength: 4)

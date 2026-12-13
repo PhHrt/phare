@@ -1,7 +1,7 @@
 import Foundation
 
-/// Identifiant d'une page du tiroir. Une chaîne plutôt qu'une énumération : d'autres pages pourront s'ajouter
-/// (Lighthouse) sans casser un réglage enregistré.
+/// Identifiant d'une page du tiroir. Une chaîne plutôt qu'une énumération : une autre édition peut ajouter ses
+/// pages sans casser un réglage enregistré.
 public struct DrawerPageID: RawRepresentable, Hashable, Codable, Sendable {
     public let rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -77,6 +77,11 @@ public struct DrawerSetup: Codable, Equatable, Sendable {
 
     public static let standard = DrawerSetup()
 
+    /// Le réglage d'origine d'une édition qui ajoute ses pages (`extraPages`) : elles passent devant celles de Phare.
+    public static func standard(extraPages: [DrawerPageID]) -> DrawerSetup {
+        DrawerSetup().validated(extraPages: extraPages)
+    }
+
     // MARK: Placements
 
     /// Où vit la fonction : le choix enregistré s'il est permis, sinon le défaut.
@@ -140,9 +145,11 @@ public struct DrawerSetup: Codable, Equatable, Sendable {
     public var enabledPages: [DrawerPageID] { pages.filter(\.enabled).map(\.id) }
 
     /// Pages qui ont de quoi s'afficher : activées, et avec une fonction dans le tiroir et activée (l'Aperçu :
-    /// au moins une carte à dessiner, `drawsCard` dit lesquelles le sont). Sans aucune page, le tiroir ne s'ouvre pas.
+    /// au moins une carte à dessiner, `drawsCard` dit lesquelles le sont). Une page ajoutée par une édition
+    /// s'affiche si `isExtraAvailable` le dit. Sans aucune page, le tiroir ne s'ouvre pas.
     public func availablePages(
-        isEnabled: (Feature) -> Bool, drawsCard: (DrawerCardKind) -> Bool = { _ in true }
+        isEnabled: (Feature) -> Bool, drawsCard: (DrawerCardKind) -> Bool = { _ in true },
+        isExtraAvailable: (DrawerPageID) -> Bool = { _ in false }
     ) -> [DrawerPageID] {
         func inDrawer(_ f: Feature) -> Bool { placement(of: f) == .drawer && isEnabled(f) }
         return enabledPages.filter { id in
@@ -150,7 +157,7 @@ public struct DrawerSetup: Codable, Equatable, Sendable {
             case .overview: visibleOverviewCards(isEnabled: isEnabled).contains { drawsCard($0.kind) }
             case .agents: inDrawer(.agents)
             case .library: Self.libraryFeatures.contains { libraryShows($0, isEnabled: isEnabled) }
-            default: false
+            default: isExtraAvailable(id)
             }
         }
     }
@@ -159,12 +166,16 @@ public struct DrawerSetup: Codable, Equatable, Sendable {
 
     /// Version propre du réglage : pages inconnues ou en double retirées, pages connues manquantes remises à
     /// la fin, cartes en double retirées, tailles interdites ramenées à la taille d'origine, placements interdits retirés.
-    public func validated() -> DrawerSetup {
+    /// `extraPages` : les pages qu'une édition ajoute ; elles sont connues, et celles qui manquent reviennent en tête.
+    public func validated(extraPages: [DrawerPageID] = []) -> DrawerSetup {
         var result = self
         result.version = Self.currentVersion
         result.placements = placements.filter { $0.key.allowedPlacements.contains($0.value) }
         var seenPages = Set<DrawerPageID>()
-        result.pages = pages.filter { DrawerPageID.known.contains($0.id) && seenPages.insert($0.id).inserted }
+        let known = DrawerPageID.known + extraPages.filter { !DrawerPageID.known.contains($0) }
+        result.pages = pages.filter { known.contains($0.id) && seenPages.insert($0.id).inserted }
+        let missingExtras = extraPages.filter { !seenPages.contains($0) && !DrawerPageID.known.contains($0) }
+        result.pages.insert(contentsOf: missingExtras.map { PageEntry(id: $0) }, at: 0)
         for id in DrawerPageID.known where !seenPages.contains(id) { result.pages.append(PageEntry(id: id)) }
         var seenCards = Set<DrawerCardKind>()
         result.overviewCards = overviewCards.filter { seenCards.insert($0.kind).inserted }.map { card in
@@ -219,10 +230,10 @@ public struct DrawerSetup: Codable, Equatable, Sendable {
     }
 
     /// Lit un réglage enregistré (tolérant), puis le valide.
-    public init?(serialized: String) {
+    public init?(serialized: String, extraPages: [DrawerPageID] = []) {
         guard let data = serialized.data(using: .utf8),
             let decoded = try? JSONDecoder().decode(DrawerSetup.self, from: data)
         else { return nil }
-        self = decoded.validated()
+        self = decoded.validated(extraPages: extraPages)
     }
 }

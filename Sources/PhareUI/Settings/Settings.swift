@@ -228,8 +228,11 @@ enum Prefs {
     /// Où vit chaque fonction (île ou tiroir), pages et cartes du tiroir ; validé à chaque lecture.
     static var drawerSetup: DrawerSetup {
         get {
-            if let s = d.string(forKey: Key.drawerSetup), let setup = DrawerSetup(serialized: s) { return setup }
-            return .standard
+            let extras = PhareHost.extraPageIDs
+            if let s = d.string(forKey: Key.drawerSetup), let setup = DrawerSetup(serialized: s, extraPages: extras) {
+                return setup
+            }
+            return DrawerSetup.standard(extraPages: extras)
         }
         set { d.set(newValue.serialized, forKey: Key.drawerSetup) }
     }

@@ -2936,12 +2936,12 @@
         }
       }
     },
-    "Quitter Phare": {
+    "Quitter %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quit Phare"
+            "value": "Quit %@"
           }
         }
       }

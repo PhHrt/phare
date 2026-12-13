@@ -189,7 +189,7 @@ struct DrawerLayoutTests {
 
 @Suite("Tiroir : hauteur et pages fusionnées")
 struct DrawerMergeTests {
-    func sec(_ p: DrawerPage, _ h: CGFloat, min: CGFloat? = nil) -> DrawerSection {
+    func sec(_ p: DrawerPageID, _ h: CGFloat, min: CGFloat? = nil) -> DrawerSection {
         .init(page: p, height: h, minHeight: min)
     }
 
@@ -256,7 +256,7 @@ struct DrawerMergeTests {
         }
         for _ in 0..<3000 {
             let count = next(4)
-            let order = Array(DrawerPage.allCases.prefix(count))
+            let order = Array(DrawerPage.allCases.map(\.id).prefix(count))
             let sections = order.map { p -> DrawerSection in
                 let h = CGFloat(30 + next(700))
                 return p == .library ? sec(p, h, min: min(h, DrawerPages.libraryMinimum)) : sec(p, h)

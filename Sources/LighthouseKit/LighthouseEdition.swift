@@ -15,6 +15,6 @@ public enum LighthouseEdition {
                 PhareSettingsTab(id: "lighthouse", title: "Lighthouse", systemImage: "lighthouse") {
                     AnyView(LighthouseSettings(store: store))
                 }
-            ])
+            ], defaultLanguage: "fr")
     }
 }

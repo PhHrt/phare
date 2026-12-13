@@ -47,11 +47,15 @@ public struct PhareConfiguration {
     public var pageSources: [any DrawerPageSource] = []
     public var theme: PhareTheme = .classic
     public var settingsTabs: [PhareSettingsTab] = []
+    /// Langue de l'app tant que l'utilisateur n'en a pas choisi une dans les réglages (« fr ») ; nil : celle du Mac.
+    /// Chaque app a ses propres préférences : sans cela une nouvelle édition s'afficherait dans la langue du Mac.
+    public var defaultLanguage: String?
 
     public init(
         appName: String = "Phare", pageSources: [any DrawerPageSource] = [], theme: PhareTheme = .classic,
-        settingsTabs: [PhareSettingsTab] = []
+        settingsTabs: [PhareSettingsTab] = [], defaultLanguage: String? = nil
     ) {
+        self.defaultLanguage = defaultLanguage
         self.appName = appName
         self.pageSources = pageSources
         self.theme = theme

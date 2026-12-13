@@ -9,6 +9,9 @@ public struct PhareApp: App {
     @AppStorage(Prefs.Key.showMenuBarIcon) private var showMenuBarIcon = true
 
     public init() {
+        if let language = PhareHost.configuration.defaultLanguage, AppLanguage.current.isEmpty {
+            AppLanguage.current = language
+        }
         LegacyMigration.run()
         Prefs.registerDefaults()
     }
@@ -81,6 +84,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        // La langue par défaut de l'édition vient d'être posée (voir `init`) : macOS ne la prend qu'au lancement
+        // suivant, on se relance une seule fois.
+        if let language = PhareHost.configuration.defaultLanguage,
+            Bundle.main.preferredLocalizations.first != language,
+            !UserDefaults.standard.bool(forKey: "defaultLanguageRelaunched")
+        {
+            UserDefaults.standard.set(true, forKey: "defaultLanguageRelaunched")
+            AppLanguage.relaunch()
+            return
+        }
         // Une autre édition de l'app tourne déjà (ou démarre) : celle-ci s'efface, il n'y a qu'un tiroir à la fois.
         guard EditionHandoff.start() else { return }
         let islandPanel = IslandPanelController(model: model)

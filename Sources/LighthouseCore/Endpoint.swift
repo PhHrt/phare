@@ -5,6 +5,8 @@ import Foundation
 public enum LHEndpoint {
     public static let host = "127.0.0.1"
     public static let port = 8765
+    /// En-tête qui porte le jeton, celui que Portal lit pour toutes ses apps (`web.py`, `X-Portal-Jeton`).
+    public static let tokenHeader = "X-Portal-Jeton"
 
     /// L'URL d'un chemin de l'API (`/api/lh/tiroir`). Nil si le chemin n'est pas un chemin de l'API.
     public static func url(path: String) -> URL? {

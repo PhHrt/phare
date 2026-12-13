@@ -19,6 +19,12 @@ struct FeedTests {
         }
     }
 
+    /// Le jeton voyage dans l'en-tête que lit Portal (`X-Portal-Jeton`), pas dans `Authorization` : un autre nom
+    /// et Portal ne voit aucun jeton (401, « Jeton refusé » à l'écran).
+    @Test func tokenTravelsInPortalHeader() {
+        #expect(LHEndpoint.tokenHeader == "X-Portal-Jeton")
+    }
+
     @Test func onlyApiPathsBuildAnURL() {
         #expect(LHEndpoint.url(path: "/admin") == nil)
         #expect(LHEndpoint.url(path: "api/lh/tiroir") == nil)

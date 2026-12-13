@@ -4,6 +4,16 @@
     "": {},
     " · max %lld°": {},
     " · min %lld°": {},
+    "%@ (suite)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (continued)"
+          }
+        }
+      }
+    },
     "%@ : %lld %%": {
       "localizations": {
         "en": {
@@ -137,6 +147,26 @@
         }
       }
     },
+    "%lld h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h"
+          }
+        }
+      }
+    },
+    "%lld h %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %@"
+          }
+        }
+      }
+    },
     "%lld min": {},
     "%lld mots, environ %lld min à voix haute": {
       "localizations": {
@@ -150,6 +180,16 @@
     },
     "%lld pt": {},
     "%lld s": {},
+    "%lld tâches de mails — %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mail tasks — %@"
+          }
+        }
+      }
+    },
     "%lld°": {},
     "%lld°  %@": {
       "localizations": {
@@ -177,6 +217,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 item"
+          }
+        }
+      }
+    },
+    "14 prochains jours": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next 14 days"
+          }
+        }
+      }
+    },
+    "24 dernières heures": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 24 hours"
+          }
+        }
+      }
+    },
+    "8 caractères": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8 characters"
           }
         }
       }
@@ -298,6 +368,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calendar and Reminders"
+          }
+        }
+      }
+    },
+    "agenda vérifié à %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "calendar checked at %@"
           }
         }
       }
@@ -464,12 +544,52 @@
         }
       }
     },
+    "Appairage à refaire": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing needs redoing"
+          }
+        }
+      }
+    },
+    "Appairer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair"
+          }
+        }
+      }
+    },
     "Appairer l'iPhone": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pair iPhone"
+          }
+        }
+      }
+    },
+    "Appairé": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired"
+          }
+        }
+      }
+    },
+    "Appairé, version de l'API non prise en charge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired, API version not supported"
           }
         }
       }
@@ -540,6 +660,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No conversion"
+          }
+        }
+      }
+    },
+    "Aucune échéance dans les 14 jours.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing due in the next 14 days."
           }
         }
       }
@@ -812,6 +942,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "You're all set"
+          }
+        }
+      }
+    },
+    "Code d'appairage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing code"
+          }
+        }
+      }
+    },
+    "Code refusé : il est faux, expiré ou déjà utilisé.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code refused: it is wrong, expired or already used."
+          }
+        }
+      }
+    },
+    "Contrat de Portal plus récent : détails manquants": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portal's contract is newer: some details are missing"
+          }
+        }
+      }
+    },
+    "Courrier": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mail"
           }
         }
       }
@@ -1127,12 +1297,42 @@
         }
       }
     },
+    "d'ici ce soir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "until tonight"
+          }
+        }
+      }
+    },
+    "dans %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %@"
+          }
+        }
+      }
+    },
     "Dans tes minima": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Within your minimums"
+          }
+        }
+      }
+    },
+    "Demain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow"
           }
         }
       }
@@ -1148,6 +1348,16 @@
       }
     },
     "Diagnostics": {},
+    "dont %lld en retard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld overdue"
+          }
+        }
+      }
+    },
     "Dossier": {
       "localizations": {
         "en": {
@@ -1264,6 +1474,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detected"
+          }
+        }
+      }
+    },
+    "En retard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overdue"
           }
         }
       }
@@ -1459,6 +1679,36 @@
         }
       }
     },
+    "expire aujourd'hui": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "expires today"
+          }
+        }
+      }
+    },
+    "expire dans %lld j": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "expires in %lld d"
+          }
+        }
+      }
+    },
+    "expirée": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "expired"
+          }
+        }
+      }
+    },
     "Faible": {
       "localizations": {
         "en": {
@@ -1485,6 +1735,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Close teleprompter"
+          }
+        }
+      }
+    },
+    "Fiche prête": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheet ready"
           }
         }
       }
@@ -1730,6 +1990,16 @@
         }
       }
     },
+    "Importants": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Important"
+          }
+        }
+      }
+    },
     "Impossible de lire ce fichier.": {
       "localizations": {
         "en": {
@@ -1750,12 +2020,32 @@
         }
       }
     },
+    "Jeton refusé : appairage à refaire": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token refused: pairing needs redoing"
+          }
+        }
+      }
+    },
     "Jouer un son": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Play a sound"
+          }
+        }
+      }
+    },
+    "journée": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "all day"
           }
         }
       }
@@ -1796,6 +2086,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The pairing key can't be accessed: allow Phare in the keychain prompt, then relaunch Phare."
+          }
+        }
+      }
+    },
+    "La suite": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later today"
           }
         }
       }
@@ -1890,6 +2190,26 @@
         }
       }
     },
+    "Le cerveau ne répond pas · Phare continue seul": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The brain is not answering · Phare carries on alone"
+          }
+        }
+      }
+    },
+    "Le code s'affiche dans l'admin de Portal (8 caractères, valable 5 minutes). Lighthouse l'échange contre un jeton, gardé dans le trousseau de ce Mac. Il ne parle qu'à Portal, sur ce Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code is shown in Portal's admin (8 characters, valid for 5 minutes). Lighthouse exchanges it for a token kept in this Mac's keychain. It only talks to Portal, on this Mac."
+          }
+        }
+      }
+    },
     "Le fichier %@ n'est pas lisible : rien n'a été modifié.": {
       "localizations": {
         "en": {
@@ -1940,6 +2260,16 @@
         }
       }
     },
+    "Lecture de Portal…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading Portal…"
+          }
+        }
+      }
+    },
     "Lecture…": {
       "localizations": {
         "en": {
@@ -1976,6 +2306,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sessions from every connected agent show up in the island with their dot. Claude Code and Codex can be answered from the island (permissions; questions and plans for Claude); Gemini CLI only alerts you and takes you back to the terminal. See docs/AGENT-HOOKS.md."
+          }
+        }
+      }
+    },
+    "Lighthouse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lighthouse"
+          }
+        }
+      }
+    },
+    "Lighthouse ne trouve pas Portal sur ce Mac. La page se met à jour dès qu'il répond.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lighthouse cannot find Portal on this Mac. The page updates as soon as it answers."
           }
         }
       }
@@ -2049,6 +2399,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Read on your Mac with EventKit, nothing is sent. All-day events and declined invitations are ignored. “Join” appears when the event has a Meet, Teams, Zoom, Webex, Whereby or FaceTime link."
+          }
+        }
+      }
+    },
+    "maintenant": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "now"
+          }
+        }
+      }
+    },
+    "Masque dans le tiroir les titres des tâches tirées des mails (partage d'écran, présentation).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hides, in the drawer, the titles of tasks drawn from mail (screen sharing, presentations)."
+          }
+        }
+      }
+    },
+    "masquées en mode discret": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hidden in discreet mode"
+          }
+        }
+      }
+    },
+    "masquées pendant le partage d'écran": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hidden while sharing the screen"
           }
         }
       }
@@ -2180,6 +2570,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Focus mode on"
+          }
+        }
+      }
+    },
+    "Mode discret": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discreet mode"
           }
         }
       }
@@ -2344,6 +2744,16 @@
         }
       }
     },
+    "Ni objets ni expéditeurs : seulement les tâches.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No subjects or senders: tasks only."
+          }
+        }
+      }
+    },
     "Non installé": {
       "localizations": {
         "en": {
@@ -2424,12 +2834,32 @@
         }
       }
     },
+    "Oublier": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forget"
+          }
+        }
+      }
+    },
     "Outil": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Tool"
+          }
+        }
+      }
+    },
+    "Ouvre les réglages, onglet Lighthouse, et saisis le code à 8 caractères affiché par Portal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the settings, Lighthouse tab, and enter the 8-character code shown by Portal."
           }
         }
       }
@@ -2546,6 +2976,26 @@
         }
       }
     },
+    "Pars maintenant": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave now"
+          }
+        }
+      }
+    },
+    "Pars à %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave at %@"
+          }
+        }
+      }
+    },
     "Partiellement nuageux": {
       "localizations": {
         "en": {
@@ -2556,12 +3006,32 @@
         }
       }
     },
+    "Pas appairé": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not paired"
+          }
+        }
+      }
+    },
     "Pas de batterie": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No battery"
+          }
+        }
+      }
+    },
+    "Pas encore appairé": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not paired yet"
           }
         }
       }
@@ -2775,6 +3245,46 @@
     },
     "Port (debug)": {},
     "Portal": {},
+    "Portal injoignable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portal unreachable"
+          }
+        }
+      }
+    },
+    "Portal ne reconnaît plus ce Mac. Demande un nouveau code à Portal et saisis-le dans les réglages.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portal no longer recognises this Mac. Ask Portal for a new code and enter it in the settings."
+          }
+        }
+      }
+    },
+    "Portal ne répond pas. Vérifie qu'il tourne sur ce Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portal is not answering. Check that it is running on this Mac."
+          }
+        }
+      }
+    },
+    "Portal ne sert plus la version de l'API que cette version de Lighthouse comprend.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portal no longer serves the API version this Lighthouse understands."
+          }
+        }
+      }
+    },
     "Position": {},
     "Pour afficher une petite lune quand un mode Concentration est actif.": {
       "localizations": {
@@ -2862,6 +3372,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Processor"
+          }
+        }
+      }
+    },
+    "Prochain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
           }
         }
       }
@@ -3346,6 +3866,26 @@
         }
       }
     },
+    "Rien ne t'attend dans tes mails.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is waiting for you in your mail."
+          }
+        }
+      }
+    },
+    "Rien à l'agenda.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing on the calendar."
+          }
+        }
+      }
+    },
     "Rock": {
       "extractionState": "manual"
     },
@@ -3409,6 +3949,16 @@
         }
       }
     },
+    "Réponse inattendue de Portal, ou trousseau inaccessible.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unexpected answer from Portal, or keychain unavailable."
+          }
+        }
+      }
+    },
     "Réseau": {
       "localizations": {
         "en": {
@@ -3459,6 +4009,16 @@
         }
       }
     },
+    "Sans date": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No date"
+          }
+        }
+      }
+    },
     "Sans date : rangée dans l'Inbox · Échap pour annuler": {
       "localizations": {
         "en": {
@@ -3485,6 +4045,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Without the menu bar icon, right-click the island to open settings."
+          }
+        }
+      }
+    },
+    "sans échéance": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no due date"
           }
         }
       }
@@ -3690,6 +4260,16 @@
         }
       }
     },
+    "Temps libre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free time"
+          }
+        }
+      }
+    },
     "Terminal": {},
     "Terminer": {
       "localizations": {
@@ -3707,6 +4287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        }
+      }
+    },
+    "terminé": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "finished"
           }
         }
       }
@@ -3771,6 +4361,16 @@
         }
       }
     },
+    "Tâches tirées des mails": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks drawn from mail"
+          }
+        }
+      }
+    },
     "Une session Claude Code travaille : le Mac ne se met pas en veille · clic pour garder aussi l'écran allumé": {
       "localizations": {
         "en": {
@@ -3791,6 +4391,16 @@
         }
       }
     },
+    "Urgents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urgent"
+          }
+        }
+      }
+    },
     "Utilise %@": {
       "localizations": {
         "en": {
@@ -3807,6 +4417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confirm"
+          }
+        }
+      }
+    },
+    "Validités": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Validities"
           }
         }
       }
@@ -3837,6 +4457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move to page 2"
+          }
+        }
+      }
+    },
+    "Version non prise en charge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version not supported"
           }
         }
       }
@@ -3938,6 +4568,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volume and brightness under the notch"
+          }
+        }
+      }
+    },
+    "vu à %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seen at %@"
           }
         }
       }
@@ -4426,6 +5066,16 @@
         }
       }
     },
+    "À faire": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To do"
+          }
+        }
+      }
+    },
     "À venir": {
       "localizations": {
         "en": {
@@ -4442,6 +5092,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Failed"
+          }
+        }
+      }
+    },
+    "échéance %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "due %@"
+          }
+        }
+      }
+    },
+    "Échéances": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due dates"
           }
         }
       }

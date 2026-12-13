@@ -1,0 +1,178 @@
+import LighthouseCore
+import PhareCore
+import PhareUI
+import SwiftUI
+
+/// Une carte de Lighthouse : le dessin de ce que `LHPlan` a choisi. Les hauteurs viennent de `LHSizing` ; les
+/// lignes posent des hauteurs fixes égales à ces constantes.
+struct LighthouseCardView: View {
+    let card: LHCard
+    @Environment(\.phareTheme) private var theme
+
+    var body: some View {
+        switch card.kind {
+        case .next(let next):
+            DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) { NextView(next: next) }
+        case .list(let items):
+            DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
+                VStack(alignment: .leading, spacing: LHSizing.listSpacing) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { _, item in ItemView(item: item) }
+                }
+            }
+        case .stat(let value, let detail, let tone):
+            DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(value)
+                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    if let detail {
+                        Text(detail)
+                            .font(.system(size: 11))
+                            .foregroundStyle(Faisceau.color(tone, theme: theme))
+                            .lineLimit(1)
+                    }
+                }
+            }
+        case .text(let text):
+            DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
+                Text(text)
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(height: LHSizing.textLine, alignment: .leading)
+            }
+        case .message(let title, let body):
+            DrawerCardFrame(label: LocalizedStringKey(card.label)) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.system(size: 13, weight: .semibold)).frame(height: 16, alignment: .leading)
+                    Text(body)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.white.opacity(0.7))
+                        .lineLimit(3)
+                        .frame(height: 45, alignment: .topLeading)
+                }
+            }
+        case .note(let text):
+            Text(text)
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.38))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
+/// Le prochain rendez-vous : où on en est, l'heure en gros, le titre, le départ.
+private struct NextView: View {
+    let next: LHNext
+    @Environment(\.phareTheme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: LHSizing.nextSpacing) {
+            Text(next.status)
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(Faisceau.color(next.statusTone, theme: theme))
+                .frame(height: LHSizing.statusLine, alignment: .leading)
+            HStack(spacing: 12) {
+                Text(next.time)
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(next.title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                    if let place = next.place {
+                        Text(place).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.58)).lineLimit(1)
+                    }
+                }
+            }
+            .frame(height: LHSizing.mainRow, alignment: .leading)
+            if let leave = next.leave {
+                HStack(spacing: 6) {
+                    Image(systemName: "figure.walk").font(.system(size: 12))
+                    Text(leave).lineLimit(1)
+                }
+                .font(.system(size: 12.5))
+                .foregroundStyle(next.leaveLate ? theme.late : .white.opacity(0.85))
+                .frame(height: LHSizing.leaveRow, alignment: .leading)
+            }
+            if next.sheetReady {
+                Text("Fiche prête")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.white.opacity(0.58))
+                    .frame(height: LHSizing.sheetRow, alignment: .leading)
+            }
+        }
+    }
+}
+
+/// Un élément d'une carte-liste.
+private struct ItemView: View {
+    let item: LHListItem
+    @Environment(\.phareTheme) private var theme
+
+    var body: some View {
+        switch item {
+        case .header(let text, let tone):
+            Text(text)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(tone == .normal ? .white.opacity(0.7) : Faisceau.color(tone, theme: theme))
+                .frame(height: LHSizing.headerLine, alignment: .leading)
+        case .more(let text):
+            Text(text)
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.38))
+                .frame(height: LHSizing.moreLine, alignment: .leading)
+        case .row(let row):
+            if row.stacked {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row.title).font(.system(size: 12.5)).lineLimit(2).frame(
+                        maxWidth: .infinity, alignment: .leading)
+                    if let detail = row.detail {
+                        Text(detail).font(.system(size: 11)).foregroundStyle(
+                            Faisceau.color(row.detailTone, theme: theme))
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(height: LHSizing.stackedRowLine, alignment: .topLeading)
+            } else {
+                HStack(spacing: 8) {
+                    if !row.time.isEmpty {
+                        Text(row.time)
+                            .font(.system(size: 12.5, weight: .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(Faisceau.color(row.timeTone, theme: theme))
+                            .frame(width: 38, alignment: .leading)
+                    }
+                    Text(row.title).font(.system(size: 12.5)).lineLimit(1)
+                    Spacer(minLength: 4)
+                    if let detail = row.detail {
+                        Text(detail)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(Faisceau.color(row.detailTone, theme: theme))
+                            .lineLimit(1)
+                            .layoutPriority(1)
+                    }
+                    if let list = row.list { ListTag(name: list) }
+                }
+                .frame(height: LHSizing.rowLine)
+            }
+        }
+    }
+}
+
+/// Pastille de couleur et nom de la liste d'origine.
+private struct ListTag: View {
+    let name: String
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(Faisceau.listColor(name)).frame(width: 8, height: 8)
+            Text(name).font(.system(size: 11)).foregroundStyle(.white.opacity(0.38)).lineLimit(1)
+        }
+        .frame(maxWidth: 72, alignment: .trailing)
+        .layoutPriority(1)
+    }
+}

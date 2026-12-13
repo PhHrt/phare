@@ -38,7 +38,9 @@ extension LHPlan {
             }
         } else {
             cards.append(
-                LHCard(label: String(localized: "Prochain"), seen: seen, kind: .text(String(localized: "Rien à l'agenda."))))
+                LHCard(
+                    label: String(localized: "Prochain"), seen: seen, kind: .text(String(localized: "Rien à l'agenda."))
+                ))
         }
 
         if let free = snapshot.today.freeMinutes {

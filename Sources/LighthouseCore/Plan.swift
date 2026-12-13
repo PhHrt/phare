@@ -28,10 +28,13 @@ public struct LHRow: Equatable, Sendable {
     public var list: String?
     public var detail: String?
     public var detailTone: LHTone
+    /// Titre sur deux lignes au plus, détail dessous (tâches de mails) ; sinon tout tient sur une ligne.
+    public var stacked: Bool
     public init(
         time: String = "", timeTone: LHTone = .normal, title: String, list: String? = nil, detail: String? = nil,
-        detailTone: LHTone = .faint
+        detailTone: LHTone = .faint, stacked: Bool = false
     ) {
+        self.stacked = stacked
         self.time = time
         self.timeTone = timeTone
         self.title = title
@@ -104,6 +107,7 @@ public enum LHSizing {
     public static let nextSpacing: CGFloat = 6
     public static let headerLine: CGFloat = 16
     public static let rowLine: CGFloat = 22
+    public static let stackedRowLine: CGFloat = 46
     public static let moreLine: CGFloat = 14
     public static let listSpacing: CGFloat = 6
     public static let noteLine: CGFloat = 16
@@ -128,7 +132,7 @@ public enum LHSizing {
     static func itemHeight(_ item: LHListItem) -> CGFloat {
         switch item {
         case .header: headerLine
-        case .row: rowLine
+        case .row(let r): r.stacked ? stackedRowLine : rowLine
         case .more: moreLine
         }
     }
@@ -225,11 +229,14 @@ public enum LHPlan {
                     kind: .message(
                         title: String(localized: "Version non prise en charge"),
                         body: String(
-                            localized: "Portal ne sert plus la version de l'API que cette version de Lighthouse comprend."
+                            localized:
+                                "Portal ne sert plus la version de l'API que cette version de Lighthouse comprend."
                         )))
             ]
         case .loading where c.snapshot == nil:
-            return [LHCard(label: String(localized: "Lighthouse"), kind: .text(String(localized: "Lecture de Portal…")))]
+            return [
+                LHCard(label: String(localized: "Lighthouse"), kind: .text(String(localized: "Lecture de Portal…")))
+            ]
         case .unreachable where c.snapshot == nil, .offline where c.snapshot == nil:
             return [
                 LHCard(
@@ -256,7 +263,7 @@ public enum LHPlan {
         if let s = c.snapshot {
             if let n = Freshness.agendaNote(s, now: c.now, calendar: c.calendar) { notes.append(n) }
             if s.isFromNewerContract {
-                notes.append(String(localized: "Portal parle un contrat plus récent : certains détails manquent"))
+                notes.append(String(localized: "Contrat de Portal plus récent : détails manquants"))
             }
         }
         return notes.map { LHCard(label: "", kind: .note($0)) }

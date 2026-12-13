@@ -87,6 +87,17 @@ struct ContractTests {
         #expect(throws: (any Error).self) { try LHSnapshot.decode(Data("pas du json".utf8)) }
     }
 
+    @Test func shiftingMovesEveryDateTogether() throws {
+        let s = try Fixture.snapshot()
+        let moved = s.shifted(by: 3600)
+        #expect(moved.generatedAt == s.generatedAt?.addingTimeInterval(3600))
+        #expect(moved.today.next?.start == s.today.next?.start?.addingTimeInterval(3600))
+        #expect(moved.today.next?.leaveAt == s.today.next?.leaveAt?.addingTimeInterval(3600))
+        #expect(moved.dues[0].due == s.dues[0].due?.addingTimeInterval(3600))
+        #expect(moved.mail.tasks[0].due == s.mail.tasks[0].due?.addingTimeInterval(3600))
+        #expect(moved.today.dueCount == s.today.dueCount && moved.mail.tasks[0].title == s.mail.tasks[0].title)
+    }
+
     @Test func parsesDatesWithAndWithoutFractions() {
         #expect(ISODate.parse("2030-03-12T16:02:00+01:00") == ISODate.parse("2030-03-12T15:02:00Z"))
         #expect(ISODate.parse("2030-03-12T16:02:00.250+01:00") != nil)

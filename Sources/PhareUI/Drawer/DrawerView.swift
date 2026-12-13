@@ -11,9 +11,10 @@ final class DrawerModel {
     /// Contenu construit seulement pendant que la fenêtre est à l'écran : fermé, le tiroir ne suit plus les données
     /// de l'île (il se recomposait jusqu'à 50 fois par seconde, invisible).
     var mounted = false
+    /// Une édition qui ajoute des pages ouvre d'abord sur la première (sinon : l'Aperçu).
     /// Section demandée (par la commande de debug, le dépôt d'un fichier, un point) : la page affichée est celle
     /// qui contient cette section (les sections tiennent ensemble quand elles tiennent).
-    var page: DrawerPageID = .overview {
+    var page: DrawerPageID = PhareHost.sources.first?.id ?? .overview {
         didSet { if page != oldValue { subpage = 0 } }
     }
     /// Page dans la section (une section dont les cartes ne tiennent pas s'étend sur plusieurs pages).

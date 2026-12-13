@@ -63,9 +63,7 @@ public struct FeedState: Equatable, Sendable {
                 markFailure(now: now)
                 return
             }
-            snapshot = decoded
-            etag = newTag
-            markSeen(now)
+            apply(snapshot: decoded, etag: newTag, now: now)
         case .notModified:
             // Sans photo, un 304 n'a pas de sens (on n'a pas envoyé d'ETag) : on le traite comme une panne.
             guard snapshot != nil else {
@@ -78,6 +76,13 @@ public struct FeedState: Equatable, Sendable {
         case .unreachable, .serverError, .unreadable:
             markFailure(now: now)
         }
+    }
+
+    /// Une photo déjà lue (données de test, ou réponse décodée).
+    public mutating func apply(snapshot: LHSnapshot, etag: String?, now: Date) {
+        self.snapshot = snapshot
+        self.etag = etag
+        markSeen(now)
     }
 
     public mutating func apply(server: LHServerState) {

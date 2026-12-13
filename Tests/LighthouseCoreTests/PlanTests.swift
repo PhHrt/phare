@@ -135,7 +135,8 @@ struct PlanTests {
     }
 
     @Test func offlineDatesEveryCardAndAddsTheNote() throws {
-        let cards = LHPlan.today(ctx(try Fixture.snapshot(), status: .offline(lastSeen: Clock.date("2030-03-12T15:40:00+01:00"))))
+        let cards = LHPlan.today(
+            ctx(try Fixture.snapshot(), status: .offline(lastSeen: Clock.date("2030-03-12T15:40:00+01:00"))))
         #expect(cards.filter { $0.seen != nil }.allSatisfy { $0.seen == "vu à 15:40" })
         #expect(cards.first?.seen == "vu à 15:40")
         #expect(cards.last?.kind == .note("Le cerveau ne répond pas · Phare continue seul"))
@@ -146,7 +147,7 @@ struct PlanTests {
         s.version = 2
         let cards = LHPlan.today(ctx(s, now: Clock.date("2030-03-12T16:40:00+01:00")))
         let notes = cards.compactMap { c -> String? in if case .note(let t) = c.kind { t } else { nil } }
-        #expect(notes == ["agenda vérifié à 15:55", "Portal parle un contrat plus récent : certains détails manquent"])
+        #expect(notes == ["agenda vérifié à 15:55", "Contrat de Portal plus récent : détails manquants"])
     }
 
     // MARK: Échéances
@@ -179,7 +180,10 @@ struct PlanTests {
     @Test func lateListIsCappedAndBeyondTheHorizonIsDropped() {
         var s = LHSnapshot()
         for i in 0..<5 {
-            s.dues.append(LHDue(id: "L\(i)", title: "Retard \(i)", due: Clock.date("2030-03-0\(i + 1)T00:00:00+01:00"), isLate: true))
+            s.dues.append(
+                LHDue(
+                    id: "L\(i)", title: "Retard \(i)", due: Clock.date("2030-03-0\(i + 1)T00:00:00+01:00"), isLate: true
+                ))
         }
         s.dues.append(LHDue(id: "F", title: "Loin", due: Clock.date("2030-04-20T09:00:00+01:00"), hasTime: true))
         s.validities = [LHValidity(name: "Loin", days: 90), LHValidity(name: "Bientôt", days: 5)]
@@ -190,7 +194,14 @@ struct PlanTests {
         }
         #expect(items.count == 1 + 3 + 1)
         #expect(items.last == .more("+ 2 autres"))
-        #expect(!cards.contains { if case .list(let i) = $0.kind { i.contains { if case .row(let r) = $0 { r.title == "Loin" && r.time == "09:00" } else { false } } } else { false } })
+        #expect(
+            !cards.contains {
+                if case .list(let i) = $0.kind {
+                    i.contains { if case .row(let r) = $0 { r.title == "Loin" && r.time == "09:00" } else { false } }
+                } else {
+                    false
+                }
+            })
         guard case .list(let v) = cards[1].kind, v.count == 1, case .row(let r) = v[0] else {
             Issue.record("validités")
             return
@@ -206,7 +217,9 @@ struct PlanTests {
         var s = LHSnapshot()
         for i in 0..<40 {
             s.dues.append(
-                LHDue(id: "D\(i)", title: "Tâche \(i)", due: Clock.date("2030-03-1\(3 + i % 4)T09:00:00+01:00"), hasTime: true))
+                LHDue(
+                    id: "D\(i)", title: "Tâche \(i)", due: Clock.date("2030-03-1\(3 + i % 4)T09:00:00+01:00"),
+                    hasTime: true))
         }
         let cards = LHPlan.dues(ctx(s, height: 400))
         let lists = cards.filter { if case .list = $0.kind { true } else { false } }

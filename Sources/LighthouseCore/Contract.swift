@@ -114,7 +114,8 @@ public struct LHDue: Equatable, Sendable, Decodable, Identifiable {
         let c = try decoder.container(keyedBy: K.self)
         self.init(
             id: c.value(.id_tache, ""), title: c.value(.titre, ""), list: c.value(.liste, ""), due: c.date(.echeance),
-            hasTime: c.value(.heure, false), isLate: c.value(.en_retard, false), hasNoSlot: c.value(.sans_creneau, false))
+            hasTime: c.value(.heure, false), isLate: c.value(.en_retard, false),
+            hasNoSlot: c.value(.sans_creneau, false))
     }
 }
 
@@ -308,5 +309,37 @@ public struct LHServerState: Equatable, Sendable, Decodable {
 
     public static func decode(_ data: Data) throws -> LHServerState {
         try JSONDecoder().decode(LHServerState.self, from: data)
+    }
+}
+
+extension LHSnapshot {
+    /// La même photo, avancée (ou reculée) de `seconds` : toutes les heures bougent ensemble. Sert aux captures
+    /// d'écran avec les données de test, dont les dates sont fixes.
+    public func shifted(by seconds: TimeInterval) -> LHSnapshot {
+        func move(_ d: Date?) -> Date? { d?.addingTimeInterval(seconds) }
+        func move(_ e: LHEvent) -> LHEvent {
+            var e = e
+            e.start = move(e.start)
+            e.end = move(e.end)
+            e.leaveAt = move(e.leaveAt)
+            return e
+        }
+        var s = self
+        s.generatedAt = move(generatedAt)
+        s.freshness = LHFreshness(
+            agenda: move(freshness.agenda), tasks: move(freshness.tasks), mail: move(freshness.mail))
+        s.today.next = today.next.map(move)
+        s.today.following = today.following.map(move)
+        s.dues = dues.map {
+            var d = $0
+            d.due = move(d.due)
+            return d
+        }
+        s.mail.tasks = mail.tasks.map {
+            var t = $0
+            t.due = move(t.due)
+            return t
+        }
+        return s
     }
 }

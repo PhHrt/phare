@@ -76,7 +76,8 @@ extension LHPlan {
                 let days = v.days ?? 0
                 let text =
                     days < 0
-                    ? String(localized: "expirée") : days == 0 ? String(localized: "expire aujourd'hui") : String(localized: "expire dans \(days) j")
+                    ? String(localized: "expirée")
+                    : days == 0 ? String(localized: "expire aujourd'hui") : String(localized: "expire dans \(days) j")
                 return .row(LHRow(title: v.name, detail: text, detailTone: days <= 7 ? .late : .normal))
             }
             cards.append(LHCard(label: String(localized: "Validités"), seen: seen, kind: .list(rows)))

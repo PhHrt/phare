@@ -27,17 +27,19 @@ extension LHPlan {
                 .row(
                     LHRow(
                         title: MailTitle.clean(t.title),
-                        detail: LHFormat.dueNote(t.due, calendar: c.calendar, locale: c.locale)))
+                        detail: LHFormat.dueNote(t.due, calendar: c.calendar, locale: c.locale), stacked: true))
             }
             for (i, part) in LHSizing.chunks(items, maxHeight: c.availableHeight - LHSizing.small).enumerated() {
                 cards.append(
-                    LHCard(label: i == 0 ? label : String(localized: "\(label) (suite)"), seen: seen, kind: .list(part)))
+                    LHCard(label: i == 0 ? label : String(localized: "\(label) (suite)"), seen: seen, kind: .list(part))
+                )
             }
         }
         if hidden > 0 {
             let why =
                 c.privacy.maskReason == .screenSharing
-                ? String(localized: "masquées pendant le partage d'écran") : String(localized: "masquées en mode discret")
+                ? String(localized: "masquées pendant le partage d'écran")
+                : String(localized: "masquées en mode discret")
             cards.append(
                 LHCard(
                     label: label, seen: seen,
@@ -47,7 +49,8 @@ extension LHPlan {
             cards.append(
                 LHCard(label: label, seen: seen, kind: .text(String(localized: "Rien ne t'attend dans tes mails."))))
         } else if !shown.isEmpty {
-            cards.append(LHCard(label: "", kind: .note(String(localized: "Ni objets ni expéditeurs : seulement les tâches."))))
+            cards.append(
+                LHCard(label: "", kind: .note(String(localized: "Ni objets ni expéditeurs : seulement les tâches."))))
         }
         return cards + footerNotes(c)
     }

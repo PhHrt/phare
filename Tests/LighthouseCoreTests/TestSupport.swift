@@ -4,7 +4,8 @@ import Foundation
 
 enum Fixture {
     static func data(_ name: String) throws -> Data {
-        let url = try requireValue(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
+        let url = try requireValue(
+            Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
         return try Data(contentsOf: url)
     }
 

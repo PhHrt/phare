@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "genere_a": "2030-03-12T16:02:00+01:00",
+  "versions_servies": [1],
+  "capacites": ["lire"],
+  "pages": ["aujourdhui", "echeances", "courrier"],
+  "modules": {"taches": true, "mails": true, "aviation": false}
+}

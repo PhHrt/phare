@@ -1,0 +1,264 @@
+import CoreGraphics
+import Foundation
+import PhareCore
+
+/// Pourquoi le contenu sensible est masqué.
+public enum LHMaskReason: Equatable, Sendable {
+    case discreetMode
+    case screenSharing
+}
+
+/// Ce qui peut être montré : pendant un partage d'écran, ou en mode discret, les titres `sensible` sont masqués.
+public struct LHPrivacy: Equatable, Sendable {
+    public var maskReason: LHMaskReason?
+    public init(maskReason: LHMaskReason? = nil) { self.maskReason = maskReason }
+    public static let open = LHPrivacy()
+}
+
+/// Ton d'un texte, traduit en couleur par l'édition (le thème décide de la teinte).
+public enum LHTone: Equatable, Sendable {
+    case normal, faint, soon, late
+}
+
+/// Une ligne d'une carte-liste : heure (ou jour), titre, liste d'origine.
+public struct LHRow: Equatable, Sendable {
+    public var time: String
+    public var timeTone: LHTone
+    public var title: String
+    public var list: String?
+    public var detail: String?
+    public var detailTone: LHTone
+    public init(
+        time: String = "", timeTone: LHTone = .normal, title: String, list: String? = nil, detail: String? = nil,
+        detailTone: LHTone = .faint
+    ) {
+        self.time = time
+        self.timeTone = timeTone
+        self.title = title
+        self.list = list
+        self.detail = detail
+        self.detailTone = detailTone
+    }
+}
+
+/// Un élément d'une carte-liste : un en-tête de groupe, une ligne, ou « + N autres ».
+public enum LHListItem: Equatable, Sendable {
+    case header(String, tone: LHTone)
+    case row(LHRow)
+    case more(String)
+}
+
+/// Le prochain rendez-vous, prêt à dessiner.
+public struct LHNext: Equatable, Sendable {
+    public var status: String
+    public var statusTone: LHTone
+    public var time: String
+    public var title: String
+    public var place: String?
+    public var leave: String?
+    public var leaveLate: Bool
+    public var sheetReady: Bool
+}
+
+/// Ce que dessine une carte.
+public enum LHCardKind: Equatable, Sendable {
+    case next(LHNext)
+    /// Des lignes (rendez-vous à suivre, échéances, validités, tâches de mails).
+    case list([LHListItem])
+    /// Un grand chiffre (ou mot) avec une ligne de détail.
+    case stat(value: String, detail: String?, detailTone: LHTone)
+    /// Une phrase seule.
+    case text(String)
+    /// Un titre et une explication : un état (pas appairé, injoignable…).
+    case message(title: String, body: String)
+    /// Une petite note sans cadre, en pied de page.
+    case note(String)
+}
+
+/// Une carte du tiroir : ce qu'elle montre, sa taille et sa hauteur (calculée du contenu, comme `DrawerSizing`).
+public struct LHCard: Equatable, Sendable {
+    public var label: String
+    /// Mention à droite du libellé (« vu à 15:40 ») quand Portal ne répond plus.
+    public var seen: String?
+    public var kind: LHCardKind
+    public var size: DrawerCardSize
+    public var height: CGFloat
+
+    public init(label: String, seen: String? = nil, kind: LHCardKind, size: DrawerCardSize = .wide) {
+        self.label = label
+        self.seen = seen
+        self.kind = kind
+        self.size = size
+        self.height = LHSizing.height(of: kind, size: size)
+    }
+}
+
+/// Hauteurs des cartes de Lighthouse. Les vues posent des hauteurs fixes égales à ces constantes.
+public enum LHSizing {
+    public static let chrome = DrawerSizing.cardChrome
+    public static let small = DrawerSizing.smallCard
+    public static let statusLine: CGFloat = 16
+    public static let mainRow: CGFloat = 32
+    public static let leaveRow: CGFloat = 18
+    public static let sheetRow: CGFloat = 14
+    public static let nextSpacing: CGFloat = 6
+    public static let headerLine: CGFloat = 16
+    public static let rowLine: CGFloat = 22
+    public static let moreLine: CGFloat = 14
+    public static let listSpacing: CGFloat = 6
+    public static let noteLine: CGFloat = 16
+    public static let messageBody: CGFloat = 16 + 4 + 3 * 15
+    public static let textLine: CGFloat = 22
+
+    static func height(of kind: LHCardKind, size: DrawerCardSize) -> CGFloat {
+        switch kind {
+        case .next(let n):
+            var h = statusLine + nextSpacing + mainRow
+            if n.leave != nil { h += nextSpacing + leaveRow }
+            if n.sheetReady { h += nextSpacing + sheetRow }
+            return chrome + h
+        case .list(let items): return chrome + listHeight(items)
+        case .stat: return small
+        case .text: return chrome + textLine
+        case .message: return chrome + messageBody
+        case .note: return noteLine
+        }
+    }
+
+    static func itemHeight(_ item: LHListItem) -> CGFloat {
+        switch item {
+        case .header: headerLine
+        case .row: rowLine
+        case .more: moreLine
+        }
+    }
+
+    static func listHeight(_ items: [LHListItem]) -> CGFloat {
+        guard !items.isEmpty else { return textLine }
+        return items.reduce(0) { $0 + itemHeight($1) } + listSpacing * CGFloat(items.count - 1)
+    }
+
+    /// Coupe des éléments en tronçons qui tiennent chacun dans une carte de `maxHeight` pt (au moins un élément par
+    /// tronçon). Un en-tête de groupe ne reste jamais seul en bas d'un tronçon.
+    static func chunks(_ items: [LHListItem], maxHeight: CGFloat) -> [[LHListItem]] {
+        let room = max(maxHeight - chrome, rowLine)
+        var result: [[LHListItem]] = []
+        var current: [LHListItem] = []
+        for item in items {
+            if !current.isEmpty, listHeight(current + [item]) > room {
+                var next: [LHListItem] = []
+                if case .header = current.last { next.append(current.removeLast()) }
+                if !current.isEmpty { result.append(current) }
+                current = next
+            }
+            current.append(item)
+        }
+        if !current.isEmpty { result.append(current) }
+        return result
+    }
+}
+
+/// Le choix des cartes de chaque page, à partir de la photo, de l'état de la connexion et de la discrétion.
+/// Pur : l'heure, le calendrier et la langue sont donnés.
+public enum LHPlan {
+    public struct Context: Sendable {
+        public var snapshot: LHSnapshot?
+        public var status: FeedStatus
+        public var privacy: LHPrivacy
+        public var now: Date
+        public var availableHeight: CGFloat
+        public var calendar: Calendar
+        public var locale: Locale
+
+        public init(
+            snapshot: LHSnapshot?, status: FeedStatus, privacy: LHPrivacy = .open, now: Date,
+            availableHeight: CGFloat = 700, calendar: Calendar = .current, locale: Locale = .current
+        ) {
+            self.snapshot = snapshot
+            self.status = status
+            self.privacy = privacy
+            self.now = now
+            self.availableHeight = availableHeight
+            self.calendar = calendar
+            self.locale = locale
+        }
+
+        /// « vu à 15:40 » sur chaque carte quand Portal ne répond plus.
+        var seen: String? {
+            if case .offline(let last) = status { return Freshness.seenAt(last, calendar: calendar) }
+            return nil
+        }
+    }
+
+    // MARK: États sans photo
+
+    /// La carte d'un état qui empêche d'avoir une photo (pas appairé, jeton refusé, contrat, pas de réponse).
+    /// Nil quand une photo existe : les cartes de la page s'affichent, datées si Portal ne répond plus.
+    static func stateCards(_ c: Context) -> [LHCard]? {
+        switch c.status {
+        case .notPaired:
+            return [
+                LHCard(
+                    label: String(localized: "Lighthouse"),
+                    kind: .message(
+                        title: String(localized: "Pas encore appairé"),
+                        body: String(
+                            localized:
+                                "Ouvre les réglages, onglet Lighthouse, et saisis le code à 8 caractères affiché par Portal."
+                        )))
+            ]
+        case .unauthorized:
+            return [
+                LHCard(
+                    label: String(localized: "Lighthouse"),
+                    kind: .message(
+                        title: String(localized: "Appairage à refaire"),
+                        body: String(
+                            localized:
+                                "Portal ne reconnaît plus ce Mac. Demande un nouveau code à Portal et saisis-le dans les réglages."
+                        )))
+            ]
+        case .incompatible:
+            return [
+                LHCard(
+                    label: String(localized: "Lighthouse"),
+                    kind: .message(
+                        title: String(localized: "Version non prise en charge"),
+                        body: String(
+                            localized: "Portal ne sert plus la version de l'API que cette version de Lighthouse comprend."
+                        )))
+            ]
+        case .loading where c.snapshot == nil:
+            return [LHCard(label: String(localized: "Lighthouse"), kind: .text(String(localized: "Lecture de Portal…")))]
+        case .unreachable where c.snapshot == nil, .offline where c.snapshot == nil:
+            return [
+                LHCard(
+                    label: String(localized: "Lighthouse"),
+                    kind: .message(
+                        title: String(localized: "Portal injoignable"),
+                        body: String(
+                            localized:
+                                "Lighthouse ne trouve pas Portal sur ce Mac. La page se met à jour dès qu'il répond."
+                        )))
+            ]
+        default:
+            return nil
+        }
+    }
+
+    /// Notes de pied de page communes : Portal muet, agenda ancien, contrat plus récent.
+    static func footerNotes(_ c: Context) -> [LHCard] {
+        var notes: [String] = []
+        switch c.status {
+        case .offline, .unreachable: notes.append(String(localized: "Le cerveau ne répond pas · Phare continue seul"))
+        default: break
+        }
+        if let s = c.snapshot {
+            if let n = Freshness.agendaNote(s, now: c.now, calendar: c.calendar) { notes.append(n) }
+            if s.isFromNewerContract {
+                notes.append(String(localized: "Portal parle un contrat plus récent : certains détails manquent"))
+            }
+        }
+        return notes.map { LHCard(label: "", kind: .note($0)) }
+    }
+}

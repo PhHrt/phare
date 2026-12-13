@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "genere_a": "2030-03-12T16:02:00+01:00",
+  "fraicheur": {"agenda": "2030-03-12T15:55:00+01:00", "taches": "2030-03-12T16:00:00+01:00", "mails": "2030-03-12T15:40:00+01:00"},
+  "aujourdhui": {
+    "prochain": {
+      "id_evenement": "EV-EXEMPLE-1",
+      "titre": "Cours d'exemple",
+      "debut": "2030-03-12T16:30:00+01:00",
+      "fin": "2030-03-12T18:00:00+01:00",
+      "lieu": "Salle B",
+      "partir_a": "2030-03-12T16:05:00+01:00",
+      "trajet_min": 20,
+      "fiche": false
+    },
+    "suite": [
+      {"id_evenement": "EV-EXEMPLE-2", "titre": "Atelier d'exemple", "debut": "2030-03-12T19:00:00+01:00",
+       "fin": "2030-03-12T20:00:00+01:00", "lieu": ""}
+    ],
+    "temps_libre_min": 150,
+    "dues": 2,
+    "en_retard": 1,
+    "soiree": null,
+    "question": null
+  },
+  "propositions": [],
+  "echeances": [
+    {"id_tache": "T-EXEMPLE-1", "titre": "Quiz d'exemple", "liste": "Études", "echeance": "2030-03-13T09:00:00+01:00",
+     "heure": true, "en_retard": false, "sans_creneau": true},
+    {"id_tache": "T-EXEMPLE-2", "titre": "Rendre le dossier d'exemple", "liste": "Projets",
+     "echeance": "2030-03-11T00:00:00+01:00", "heure": false, "en_retard": true, "sans_creneau": false}
+  ],
+  "validites": [
+    {"nom": "Validité d'exemple", "expire_le": "2030-04-05", "jours": 24}
+  ],
+  "courrier": {
+    "urgents_24h": 1,
+    "importants_24h": 4,
+    "taches": [
+      {"id_tache": "T-EXEMPLE-9", "titre": "📧 Service d'exemple · déposer le document", "liste": "Inbox",
+       "echeance": "2030-03-14T00:00:00+01:00", "lien_mail": "message://%3Cexemple-1%40exemple.invalid%3E",
+       "sensible": true}
+    ]
+  }
+}

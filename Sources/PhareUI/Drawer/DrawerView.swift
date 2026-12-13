@@ -362,20 +362,32 @@ extension View {
 /// Conteneur d'une carte : coins de 14 pt, verre un peu plus clair, petit libellé gris en haut.
 public struct DrawerCardFrame<Content: View>: View {
     let label: LocalizedStringKey
+    let trailing: String?
     @ViewBuilder var content: Content
 
-    public init(label: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+    /// `trailing` : une courte mention à droite du libellé (« vu à 15:40 »).
+    public init(label: LocalizedStringKey, trailing: String? = nil, @ViewBuilder content: () -> Content) {
         self.label = label
+        self.trailing = trailing
         self.content = content()
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             // Le tiroir est toujours sur verre sombre : un blanc franc à 70 %, plus lisible que le gris secondaire.
-            Text(label)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.7))
-                .frame(height: 14)
+            HStack(spacing: 6) {
+                Text(label)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.7))
+                if let trailing {
+                    Spacer(minLength: 4)
+                    Text(trailing)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.white.opacity(0.38))
+                        .lineLimit(1)
+                }
+            }
+            .frame(height: 14)
             content
             Spacer(minLength: 0)
         }

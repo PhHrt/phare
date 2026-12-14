@@ -152,9 +152,15 @@ final class DrawerController {
             dwellTask?.cancel()
             // Pas par-dessus une app en plein écran (vidéo, présentation). `NSMenu.menuBarVisible()` ne convient
             // pas : pour une app sans barre de menus comme Phare, il répond toujours « cachée ».
-            guard !Self.fullScreenAppActive(on: screen) else { return }
+            guard !Self.fullScreenAppActive(on: screen) else {
+                DebugLog.write("tiroir: refusé (app en plein écran)")
+                return
+            }
             // Aucune page à montrer (toutes désactivées, ou leurs fonctions ailleurs) : le tiroir ne s'ouvre pas.
-            guard !DrawerCards.availablePages(island: islandModel).isEmpty else { return }
+            guard !DrawerCards.availablePages(island: islandModel).isEmpty else {
+                DebugLog.write("tiroir: refusé (aucune page)")
+                return
+            }
             open(on: screen, side: side, anchorY: p.y)
         } else if dwell.isTiming {
             // Un pointeur immobile n'envoie plus d'événement : on se réveille à l'échéance. Cette minuterie

@@ -53,15 +53,16 @@ public enum DrawerGeometry {
     }
 }
 
-/// Détecte un pointeur resté collé au bord de l'écran, dans la bande centrale : machine à états à injecter
+/// Détecte un pointeur resté collé au bord de l'écran, sur toute sa hauteur sauf les coins : machine à états à injecter
 /// avec la position, l'écran, le côté et l'heure. Une fois `.open` rendu, elle se tait jusqu'à ce que le
 /// pointeur quitte la zone.
 public struct EdgeDwell: Equatable, Sendable {
     public enum Event: Equatable, Sendable { case open }
 
     public static let edgeDistance: CGFloat = 2
-    public static let bandHeight: CGFloat = 200
+    /// Les 40 pt du haut (barre des menus) et du bas (coin actif, Note rapide par défaut) n'ouvrent rien.
     public static let topExclusion: CGFloat = 40
+    public static let bottomExclusion: CGFloat = 40
     public static let delay: TimeInterval = 0.4
 
     public private(set) var since: TimeInterval?
@@ -85,7 +86,7 @@ public struct EdgeDwell: Equatable, Sendable {
             case .left: pointer.x <= screen.minX + edgeDistance && pointer.x >= screen.minX - 1
             }
         guard nearEdge else { return false }
-        return abs(pointer.y - screen.midY) <= bandHeight / 2 && pointer.y <= screen.maxY - topExclusion
+        return pointer.y >= screen.minY + bottomExclusion && pointer.y <= screen.maxY - topExclusion
     }
 
     public mutating func feed(pointer: CGPoint, screen: CGRect, side: DrawerSide, now: TimeInterval) -> Event? {

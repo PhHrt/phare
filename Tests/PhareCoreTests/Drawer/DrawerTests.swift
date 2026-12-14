@@ -40,10 +40,13 @@ struct EdgeDwellTests {
         #expect(zone(1510, 491))
         #expect(!zone(1509.9, 491))
         #expect(zone(1512, 491))
-        #expect(zone(1511, 591))
-        #expect(!zone(1511, 591.5))
-        #expect(zone(1511, 391))
-        #expect(!zone(1511, 390))
+        // Tout le bord compte, sauf les 40 pt du haut et du bas.
+        #expect(zone(1511, screen.maxY - 40))
+        #expect(!zone(1511, screen.maxY - 39.5))
+        #expect(zone(1511, screen.minY + 40))
+        #expect(!zone(1511, screen.minY + 39.5))
+        #expect(zone(1511, screen.minY + 120))
+        #expect(zone(1511, screen.maxY - 120))
         #expect(zone(2, 491, .left))
         #expect(!zone(3, 491, .left))
         #expect(zone(0, 491, .left))
@@ -51,11 +54,13 @@ struct EdgeDwellTests {
         #expect(!EdgeDwell.inZone(pointer: mid, screen: .zero, side: .right))
     }
 
-    @Test func neverInTheTopForty() {
-        // Écran court : la bande de 200 pt déborde dans les 40 pt du haut, qu'on exclut.
+    @Test func neverInTheCorners() {
+        // Les 40 pt du haut (barre des menus) et du bas (coin actif) n'ouvrent jamais le tiroir.
         let short = CGRect(x: 0, y: 0, width: 800, height: 240)
-        #expect(EdgeDwell.inZone(pointer: CGPoint(x: 799, y: 190), screen: short, side: .right))
+        #expect(EdgeDwell.inZone(pointer: CGPoint(x: 799, y: 200), screen: short, side: .right))
         #expect(!EdgeDwell.inZone(pointer: CGPoint(x: 799, y: 201), screen: short, side: .right))
+        #expect(EdgeDwell.inZone(pointer: CGPoint(x: 799, y: 40), screen: short, side: .right))
+        #expect(!EdgeDwell.inZone(pointer: CGPoint(x: 799, y: 39), screen: short, side: .right))
     }
 
     @Test func worksOnOffsetScreens() {

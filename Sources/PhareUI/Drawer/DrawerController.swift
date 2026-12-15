@@ -167,10 +167,13 @@ final class DrawerController {
                 return
             }
             // Aucune page à montrer (toutes désactivées, ou leurs fonctions ailleurs) : le tiroir ne s'ouvre pas.
-            guard !DrawerCards.availablePages(island: islandModel).isEmpty else {
+            guard let first = DrawerCards.availablePages(island: islandModel).first else {
                 DebugLog.write("tiroir: refusé (aucune page)")
                 return
             }
+            // Ouvert par le bord : toujours sur la première page de l'ordre choisi, pas sur la dernière vue.
+            model.page = first
+            model.subpage = 0
             open(on: screen, side: side, anchorY: p.y)
         } else if dwell.isTiming {
             // Un pointeur immobile n'envoie plus d'événement : on se réveille à l'échéance. Cette minuterie

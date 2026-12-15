@@ -121,11 +121,11 @@ struct DrawerSetupTests {
         #expect(s.overviewCards.map(\.size) == [.small, .small, .wide])
     }
 
-    @Test func extraPagesComeFirstAndSurviveValidation() throws {
+    @Test func extraPagesFollowOverviewAndSurviveValidation() throws {
         let a = DrawerPageID(rawValue: "a"), b = DrawerPageID(rawValue: "b")
-        // Réglage d'origine d'une édition : ses pages devant celles de Phare, dans l'ordre donné.
+        // Réglage d'origine d'une édition : l'Aperçu en tête, puis ses pages dans l'ordre donné, puis le reste.
         let s = DrawerSetup.standard(extraPages: [a, b])
-        #expect(s.pages.map(\.id) == [a, b, .overview, .agents, .library])
+        #expect(s.pages.map(\.id) == [.overview, a, b, .agents, .library])
         // Sans l'édition, ces pages sont inconnues et disparaissent ; avec elle, elles restent où elles sont.
         let json = s.serialized
         #expect(try #require(DrawerSetup(serialized: json)).pages.map(\.id) == [.overview, .agents, .library])
@@ -141,7 +141,7 @@ struct DrawerSetupTests {
         let a = DrawerPageID(rawValue: "a")
         var s = DrawerSetup.standard(extraPages: [a])
         #expect(!s.availablePages(isEnabled: allEnabled).contains(a))
-        #expect(s.availablePages(isEnabled: allEnabled, isExtraAvailable: { $0 == a }).first == a)
+        #expect(s.availablePages(isEnabled: allEnabled, isExtraAvailable: { $0 == a }).contains(a))
         s.setPage(a, enabled: false)
         #expect(!s.availablePages(isEnabled: allEnabled, isExtraAvailable: { _ in true }).contains(a))
     }

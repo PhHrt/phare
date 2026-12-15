@@ -10,17 +10,17 @@ public enum Contract {
 
 extension KeyedDecodingContainer {
     /// La valeur de `key`, ou `fallback` si elle manque ou n'a pas le bon type.
-    fileprivate func value<T: Decodable>(_ key: Key, _ fallback: T) -> T {
+    func value<T: Decodable>(_ key: Key, _ fallback: T) -> T {
         (try? decodeIfPresent(T.self, forKey: key)) ?? fallback
     }
 
     /// Une date ISO 8601 avec fuseau, ou nil.
-    fileprivate func date(_ key: Key) -> Date? {
+    func date(_ key: Key) -> Date? {
         (try? decodeIfPresent(String.self, forKey: key)).flatMap(ISODate.parse)
     }
 
     /// Un tableau dont les éléments illisibles sont écartés un à un.
-    fileprivate func list<T: Decodable>(_ key: Key) -> [T] {
+    func list<T: Decodable>(_ key: Key) -> [T] {
         ((try? decodeIfPresent([Lossy<T>].self, forKey: key)) ?? nil)?.compactMap(\.value) ?? []
     }
 }
@@ -39,6 +39,20 @@ public enum ISODate {
         let fractional = ISO8601DateFormatter()
         fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return fractional.date(from: text)
+    }
+
+    /// L'inverse : une heure ISO 8601 avec fuseau (celui de l'appareil), pour le corps des gestes.
+    public static func format(_ date: Date, timeZone: TimeZone = .current) -> String {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        f.timeZone = timeZone
+        return f.string(from: date)
+    }
+
+    /// Un jour « AAAA-MM-JJ » dans le calendrier donné.
+    public static func day(_ date: Date, calendar: Calendar) -> String {
+        let c = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 }
 
@@ -170,10 +184,14 @@ public struct LHToday: Equatable, Sendable, Decodable {
     public var freeMinutes: Int?
     public var dueCount: Int
     public var lateCount: Int
+    /// « Russe fait ce matin ? » : une question en attente (lot 3), ou nil.
+    public var question: LHQuestion?
 
     public init(
-        next: LHEvent? = nil, following: [LHEvent] = [], freeMinutes: Int? = nil, dueCount: Int = 0, lateCount: Int = 0
+        next: LHEvent? = nil, following: [LHEvent] = [], freeMinutes: Int? = nil, dueCount: Int = 0, lateCount: Int = 0,
+        question: LHQuestion? = nil
     ) {
+        self.question = question
         self.next = next
         self.following = following
         self.freeMinutes = freeMinutes
@@ -181,14 +199,14 @@ public struct LHToday: Equatable, Sendable, Decodable {
         self.lateCount = lateCount
     }
 
-    private enum K: String, CodingKey { case prochain, suite, temps_libre_min, dues, en_retard }
+    private enum K: String, CodingKey { case prochain, suite, temps_libre_min, dues, en_retard, question }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         self.init(
             next: c.value(.prochain, nil as LHEvent?), following: c.list(.suite),
             freeMinutes: c.value(.temps_libre_min, nil as Int?), dueCount: c.value(.dues, 0),
-            lateCount: c.value(.en_retard, 0))
+            lateCount: c.value(.en_retard, 0), question: c.value(.question, nil as LHQuestion?))
     }
 }
 
@@ -242,14 +260,21 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
     public var dues: [LHDue]
     public var validities: [LHValidity]
     public var mail: LHMail
+    /// Les propositions d'habitudes à poser (page « À caser », lot 3) ; vide avec un Portal plus ancien.
+    public var toCast: [LHProposal]
+    /// Le suivi des habitudes (lot 3) ; vide avec un Portal plus ancien.
+    public var habits: [LHHabit]
 
     /// Portal parle un contrat plus récent que celui-ci : les champs connus sont lus, le reste ignoré.
     public var isFromNewerContract: Bool { version > Contract.supportedVersion }
 
     public init(
         version: Int = Contract.supportedVersion, generatedAt: Date? = nil, freshness: LHFreshness = .init(),
-        today: LHToday = .init(), dues: [LHDue] = [], validities: [LHValidity] = [], mail: LHMail = .init()
+        today: LHToday = .init(), dues: [LHDue] = [], validities: [LHValidity] = [], mail: LHMail = .init(),
+        toCast: [LHProposal] = [], habits: [LHHabit] = []
     ) {
+        self.toCast = toCast
+        self.habits = habits
         self.version = version
         self.generatedAt = generatedAt
         self.freshness = freshness
@@ -259,14 +284,17 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
         self.mail = mail
     }
 
-    private enum K: String, CodingKey { case version, genere_a, fraicheur, aujourdhui, echeances, validites, courrier }
+    private enum K: String, CodingKey {
+        case version, genere_a, fraicheur, aujourdhui, echeances, validites, courrier, a_caser, habitudes
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         self.init(
             version: c.value(.version, Contract.supportedVersion), generatedAt: c.date(.genere_a),
             freshness: c.value(.fraicheur, LHFreshness()), today: c.value(.aujourdhui, LHToday()),
-            dues: c.list(.echeances), validities: c.list(.validites), mail: c.value(.courrier, LHMail()))
+            dues: c.list(.echeances), validities: c.list(.validites), mail: c.value(.courrier, LHMail()),
+            toCast: c.list(.a_caser), habits: c.list(.habitudes))
     }
 
     /// Lit une réponse de `/api/lh/tiroir`. Échoue seulement si ce n'est pas un objet JSON.
@@ -281,23 +309,30 @@ public struct LHServerState: Equatable, Sendable, Decodable {
     public var servedVersions: [Int]
     /// Identifiants des pages que Portal sait remplir (« aujourdhui », « echeances », « courrier »). Vide : inconnu.
     public var pages: [String]
+    /// Ce que le jeton sait faire (« lire », « gestes »). Vide : inconnu, donc rien d'écrit.
+    public var capabilities: [String]
 
     public init(
-        version: Int = Contract.supportedVersion, servedVersions: [Int] = [], pages: [String] = []
+        version: Int = Contract.supportedVersion, servedVersions: [Int] = [], pages: [String] = [],
+        capabilities: [String] = []
     ) {
+        self.capabilities = capabilities
         self.version = version
         self.servedVersions = servedVersions
         self.pages = pages
     }
 
-    private enum K: String, CodingKey { case version, versions_servies, pages }
+    private enum K: String, CodingKey { case version, versions_servies, pages, capacites }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         self.init(
             version: c.value(.version, Contract.supportedVersion), servedVersions: c.value(.versions_servies, []),
-            pages: c.value(.pages, []))
+            pages: c.value(.pages, []), capabilities: c.value(.capacites, []))
     }
+
+    /// Le jeton peut faire cela (« gestes » : poser, noter, annuler).
+    public func supports(_ capability: String) -> Bool { capabilities.contains(capability) }
 
     /// Portal sert encore la version que ce code comprend (liste absente : on suppose que oui).
     public var servesSupportedVersion: Bool {
@@ -340,6 +375,7 @@ extension LHSnapshot {
             t.due = move(t.due)
             return t
         }
+        s.toCast = toCast.map { $0.shifted(by: seconds) }
         return s
     }
 }

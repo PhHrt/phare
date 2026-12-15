@@ -21,14 +21,64 @@
     "dues": 2,
     "en_retard": 1,
     "soiree": null,
-    "question": null
+    "question": {"id": "fait:russe@2030-03-12", "texte": "Russe fait ce matin ?", "actions": ["fait", "version_courte", "pas_fait"]}
   },
   "propositions": [],
+  "a_caser": [
+    {
+      "id": "habitude:vol@2030-03-15T09:00",
+      "type": "habitude",
+      "habitude": "vol",
+      "glyphe": "✈️",
+      "titre": "Vol",
+      "phrase": "Pas de vol depuis plus de 2 semaines. Libre vendredi 9 h – 11 h. Pense à réserver.",
+      "raison": "aucune trace depuis plus de 2 semaines · objectif : tous les 10 jours",
+      "conditions": "vent 5 kt, ciel dégagé ou haut, sec",
+      "courte": false,
+      "debut": "2030-03-15T09:00:00+01:00",
+      "fin": "2030-03-15T11:00:00+01:00",
+      "autres_creneaux": [
+        {"debut": "2030-03-15T10:00:00+01:00", "fin": "2030-03-15T12:00:00+01:00"},
+        {"debut": "2030-03-15T11:00:00+01:00", "fin": "2030-03-15T13:00:00+01:00"}
+      ],
+      "actions": ["poser", "autre_heure", "plus_tard", "pas_cette_fois", "pas_utile", "ouvrir"],
+      "score": 1.5,
+      "vedette": true,
+      "sensible": false,
+      "action_externe": {"libelle": "Ouvrir la réservation", "url": "https://reservation.exemple.invalid/avion"}
+    }
+  ],
+  "habitudes": [
+    {
+      "id": "russe",
+      "glyphe": "🇷🇺",
+      "titre": "Russe",
+      "du_jour": true,
+      "etat": "probable",
+      "jours_depuis": 0,
+      "en_retard": false,
+      "serie": {"valeur": 1, "unite": "jours"},
+      "semaine": {
+        "jours": [
+          {"jour": "2030-03-11", "etat": "rien"}, {"jour": "2030-03-12", "etat": "probable"}, {"jour": "2030-03-13", "etat": "a_venir"},
+          {"jour": "2030-03-14", "etat": "a_venir"}, {"jour": "2030-03-15", "etat": "a_venir"}, {"jour": "2030-03-16", "etat": "a_venir"},
+          {"jour": "2030-03-17", "etat": "a_venir"}
+        ],
+        "faits": 1,
+        "vises": 7
+      },
+      "objectif": {"valeur": 30, "cible": 30, "unite": "min", "pas": 5},
+      "pause": null,
+      "actions": ["fait", "version_courte", "pas_fait"]
+    }
+  ],
   "echeances": [
     {"id_tache": "T-EXEMPLE-1", "titre": "Quiz d'exemple", "liste": "Études", "echeance": "2030-03-13T09:00:00+01:00",
-     "heure": true, "en_retard": false, "sans_creneau": true},
+     "heure": true, "en_retard": false, "sans_creneau": true, "sensible": false},
     {"id_tache": "T-EXEMPLE-2", "titre": "Rendre le dossier d'exemple", "liste": "Projets",
-     "echeance": "2030-03-11T00:00:00+01:00", "heure": false, "en_retard": true, "sans_creneau": false}
+     "echeance": "2030-03-11T00:00:00+01:00", "heure": false, "en_retard": true, "sans_creneau": false, "sensible": false},
+    {"id_tache": "T-EXEMPLE-9", "titre": "📧 Déposer le document · Service d'exemple", "liste": "Inbox",
+     "echeance": "2030-03-14T00:00:00+01:00", "heure": false, "en_retard": false, "sans_creneau": true, "sensible": true}
   ],
   "validites": [
     {"nom": "Validité d'exemple", "expire_le": "2030-04-05", "jours": 24}

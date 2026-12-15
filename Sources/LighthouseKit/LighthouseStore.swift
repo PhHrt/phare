@@ -12,9 +12,13 @@ public final class LighthouseStore {
     public static let discreetKey = "lighthouse.discreetMode"
 
     public private(set) var feed = FeedState(paired: true)
+    /// Le message du dernier geste, et le ↶ qui le défait ; il s'efface seul (30 s avec ↶, 5 s sans).
+    public private(set) var feedback: LHFeedback?
     @ObservationIgnored private let client: PortalClient
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var feedbackTimer: Task<Void, Never>?
+    @ObservationIgnored private var sending = false
 
     public init(client: PortalClient = PortalClient(), defaults: UserDefaults = .standard) {
         self.client = client
@@ -71,6 +75,44 @@ public final class LighthouseStore {
         feed.apply(outcome, now: Date())
     }
 
+    // MARK: Gestes
+
+    /// Portal sait recevoir des gestes et répond : sinon les cartes n'affichent aucun bouton d'écriture.
+    public var canAct: Bool { feed.server?.supports("gestes") == true && feed.status == .live }
+
+    /// Envoie un geste, montre ce que Portal en dit (avec ↶ s'il est annulable), puis relit le tiroir. Un seul geste
+    /// à la fois : un second clic pendant l'envoi est ignoré.
+    public func perform(_ gesture: LHGestureRequest) async {
+        guard canAct, !sending else { return }
+        sending = true
+        defer { sending = false }
+        switch await client.perform(gesture) {
+        case .done(let reply):
+            show(LHFeedback(message: reply.message, undoID: reply.isUndoable ? reply.undoID : nil))
+            await refresh()
+        case .conflict(let message, let proposals):
+            feed.replaceProposals(proposals)
+            show(LHFeedback(message: message))
+            await refresh()
+        case .rejected(let message):
+            show(LHFeedback(message: message))
+        case .unauthorized:
+            feed.apply(.unauthorized, now: Date())
+        case .unreachable:
+            show(LHFeedback(message: String(localized: "Portal ne répond pas.")))
+        }
+    }
+
+    private func show(_ new: LHFeedback) {
+        feedbackTimer?.cancel()
+        feedback = new
+        feedbackTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(new.lifetime))
+            guard !Task.isCancelled else { return }
+            self?.feedback = nil
+        }
+    }
+
     // MARK: Appairage
 
     /// Lit le trousseau (hors du fil principal) pour savoir si Lighthouse est appairé, sans toucher au réseau.
@@ -90,6 +132,8 @@ public final class LighthouseStore {
     /// « Oublier » : le jeton quitte le trousseau, la photo quitte la mémoire.
     public func forget() async {
         await client.forget()
+        feedbackTimer?.cancel()
+        feedback = nil
         feed.setPaired(false)
     }
 

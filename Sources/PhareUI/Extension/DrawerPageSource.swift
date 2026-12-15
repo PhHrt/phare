@@ -14,12 +14,15 @@ public protocol DrawerPageSource: AnyObject {
     var isEmpty: Bool { get }
     /// Les cartes de la page. Appelé à chaque composition du tiroir : ne lire que de l'état déjà en mémoire.
     func cards(availableHeight: CGFloat, now: Date) -> [DrawerCard]
+    /// Des cartes que la page ajoute en tête de l'Aperçu de Phare (hors mode édition de l'Aperçu). Aucune par défaut.
+    func overviewCards(availableHeight: CGFloat, now: Date) -> [DrawerCard]
     /// Le tiroir vient de s'ouvrir / de se fermer : c'est le moment de commencer / d'arrêter de rafraîchir.
     func drawerDidOpen()
     func drawerDidClose()
 }
 
 extension DrawerPageSource {
+    public func overviewCards(availableHeight: CGFloat, now: Date) -> [DrawerCard] { [] }
     public func drawerDidOpen() {}
     public func drawerDidClose() {}
 }

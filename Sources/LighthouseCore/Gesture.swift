@@ -1,0 +1,112 @@
+import Foundation
+
+/// Un geste à envoyer à `POST /api/lh/geste`. Chaque geste que Portal accepte est journalisé et annulable ;
+/// la réponse donne l'identifiant à renvoyer avec `annuler`.
+public struct LHGestureRequest: Equatable, Sendable {
+    public var gesture: String
+    public var proposalID: String?
+    public var habit: String?
+    public var slot: LHSlot?
+    /// Un jour au format AAAA-MM-JJ.
+    public var day: String?
+    public var value: Double?
+    public var actionID: String?
+
+    public init(
+        gesture: String, proposalID: String? = nil, habit: String? = nil, slot: LHSlot? = nil, day: String? = nil,
+        value: Double? = nil, actionID: String? = nil
+    ) {
+        self.gesture = gesture
+        self.proposalID = proposalID
+        self.habit = habit
+        self.slot = slot
+        self.day = day
+        self.value = value
+        self.actionID = actionID
+    }
+
+    /// Défait le geste `actionID`.
+    public static func undo(_ actionID: String) -> LHGestureRequest {
+        LHGestureRequest(gesture: "annuler", actionID: actionID)
+    }
+
+    /// Le corps JSON du contrat (`geste`, `id_proposition`, `habitude`, `creneau`, `jour`, `valeur`, `id_action`).
+    public func body() -> Data? {
+        var json: [String: Any] = ["geste": gesture]
+        if let proposalID { json["id_proposition"] = proposalID }
+        if let habit { json["habitude"] = habit }
+        if let day { json["jour"] = day }
+        if let value { json["valeur"] = value }
+        if let actionID { json["id_action"] = actionID }
+        if let start = slot?.start, let end = slot?.end {
+            json["creneau"] = ["debut": ISODate.format(start), "fin": ISODate.format(end)]
+        }
+        return try? JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
+    }
+}
+
+/// Ce que Portal répond à un geste réussi (200).
+public struct LHGestureReply: Equatable, Sendable {
+    public var message: String
+    /// Le geste peut être défait avec `undoID`.
+    public var isUndoable: Bool
+    public var undoID: String?
+}
+
+/// Le résultat d'un geste, lu depuis le statut et le corps de la réponse. Pur : testé sur les exemples du contrat.
+public enum LHGestureResult: Equatable, Sendable {
+    case done(LHGestureReply)
+    /// 409 : le créneau est pris ; Portal joint les propositions à jour.
+    case conflict(message: String, proposals: [LHProposal])
+    /// 400 (ou autre refus lisible) : le message de Portal.
+    case rejected(message: String)
+    /// 401 ou 403 : le jeton n'est plus accepté.
+    case unauthorized
+    /// Pas de réponse de Portal.
+    case unreachable
+
+    public static func parse(status: Int, data: Data) -> LHGestureResult {
+        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        let error = (json?["erreur"] as? String) ?? (json?["message"] as? String)
+        switch status {
+        case 200:
+            let undo = (json?["annuler"] as? [String: Any])?["id_action"] as? String
+            let undoable = (json?["annulable"] as? Bool ?? false) && !(undo ?? "").isEmpty
+            return .done(
+                LHGestureReply(
+                    message: (json?["message"] as? String) ?? "", isUndoable: undoable, undoID: undoable ? undo : nil))
+        case 409:
+            let wrapper = (try? JSONDecoder().decode(NewProposals.self, from: data))?.proposals ?? []
+            return .conflict(message: error ?? String(localized: "Ce créneau vient d'être pris."), proposals: wrapper)
+        case 401, 403:
+            return .unauthorized
+        default:
+            return .rejected(message: error ?? String(localized: "Portal n'a pas pu faire ça."))
+        }
+    }
+
+    private struct NewProposals: Decodable {
+        let proposals: [LHProposal]
+        private enum K: String, CodingKey { case nouvelles }
+        init(from decoder: Decoder) throws {
+            proposals = try decoder.container(keyedBy: K.self).list(.nouvelles)
+        }
+    }
+}
+
+/// Le message montré après un geste, et le ↶ qui le défait (30 s).
+public struct LHFeedback: Equatable, Sendable {
+    /// Combien de temps ↶ reste visible, et combien de temps un message sans ↶ reste affiché.
+    public static let undoSeconds: TimeInterval = 30
+    public static let messageSeconds: TimeInterval = 5
+
+    public var message: String
+    public var undoID: String?
+
+    public init(message: String, undoID: String? = nil) {
+        self.message = message
+        self.undoID = undoID
+    }
+
+    public var lifetime: TimeInterval { undoID == nil ? Self.messageSeconds : Self.undoSeconds }
+}

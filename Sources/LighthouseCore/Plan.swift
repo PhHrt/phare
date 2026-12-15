@@ -76,6 +76,14 @@ public enum LHCardKind: Equatable, Sendable {
     case message(title: String, body: String)
     /// Une petite note sans cadre, en pied de page.
     case note(String)
+    /// Une proposition de la page « À caser ».
+    case proposal(LHProposalCard)
+    /// La liste du jour des habitudes.
+    case habits(LHHabitsCard)
+    /// La question du jour.
+    case question(LHQuestionCard)
+    /// Le message du dernier geste, sans cadre.
+    case feedback(LHFeedbackLine)
 }
 
 /// Une carte du tiroir : ce qu'elle montre, sa taille et sa hauteur (calculée du contenu, comme `DrawerSizing`).
@@ -113,6 +121,20 @@ public enum LHSizing {
     public static let noteLine: CGFloat = 16
     public static let messageBody: CGFloat = 16 + 4 + 3 * 15
     public static let textLine: CGFloat = 22
+    // Propositions, habitudes, question : lignes fixes, comme le reste.
+    public static let proposalTitle: CGFloat = 20
+    public static let proposalLine: CGFloat = 16
+    public static let proposalSmall: CGFloat = 14
+    public static let proposalSpacing: CGFloat = 6
+    public static let buttonRow: CGFloat = 26
+    public static let quietRow: CGFloat = 18
+    public static let habitTitle: CGFloat = 20
+    public static let habitWeek: CGFloat = 14
+    public static let habitGoal: CGFloat = 12
+    public static let habitSpacing: CGFloat = 5
+    public static let habitRowGap: CGFloat = 12
+    public static let questionText: CGFloat = 18
+    public static let feedbackLine: CGFloat = 24
 
     static func height(of kind: LHCardKind, size: DrawerCardSize) -> CGFloat {
         switch kind {
@@ -126,6 +148,10 @@ public enum LHSizing {
         case .text: return chrome + textLine
         case .message: return chrome + messageBody
         case .note: return noteLine
+        case .proposal(let p): return chrome + p.contentHeight
+        case .habits(let h): return chrome + h.contentHeight
+        case .question(let q): return chrome + q.contentHeight
+        case .feedback: return feedbackLine
         }
     }
 
@@ -173,11 +199,18 @@ public enum LHPlan {
         public var availableHeight: CGFloat
         public var calendar: Calendar
         public var locale: Locale
+        /// Portal sait recevoir des gestes (capacité « gestes », connexion vivante) : sinon, pas de boutons d'écriture.
+        public var gestures: Bool
+        /// Le message du dernier geste, et le ↶ qui le défait.
+        public var feedback: LHFeedback?
 
         public init(
             snapshot: LHSnapshot?, status: FeedStatus, privacy: LHPrivacy = .open, now: Date,
-            availableHeight: CGFloat = 700, calendar: Calendar = .current, locale: Locale = .current
+            availableHeight: CGFloat = 700, calendar: Calendar = .current, locale: Locale = .current,
+            gestures: Bool = true, feedback: LHFeedback? = nil
         ) {
+            self.gestures = gestures
+            self.feedback = feedback
             self.snapshot = snapshot
             self.status = status
             self.privacy = privacy

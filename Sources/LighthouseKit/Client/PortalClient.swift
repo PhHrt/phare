@@ -22,8 +22,8 @@ private final class NoRedirects: NSObject, URLSessionTaskDelegate {
 }
 
 /// Le client de l'API locale de Portal. Il ne parle qu'à `127.0.0.1:8765` (`LHEndpoint`) ; le jeton est lu dans
-/// le trousseau ici, hors du fil principal, et ne sort jamais de l'en-tête `LHEndpoint.tokenHeader`. En lecture seule :
-/// deux GET, plus l'échange du code d'appairage.
+/// le trousseau ici, hors du fil principal, et ne sort jamais de l'en-tête `LHEndpoint.tokenHeader`. Deux GET, l'échange
+/// du code d'appairage, et les gestes des habitudes (`POST /api/lh/geste`, que Portal journalise et sait annuler).
 public actor PortalClient {
     private let session: URLSession
     private let tokens: any TokenStore
@@ -68,6 +68,17 @@ public actor PortalClient {
             status == 200
         else { return nil }
         return try? LHServerState.decode(data)
+    }
+
+    /// `POST /api/lh/geste` : un geste sur une proposition ou une habitude. 200 : fait ; 409 : créneau pris, avec les
+    /// propositions à jour ; 400 : un message lisible ; 401 : le jeton n'est plus accepté.
+    public func perform(_ gesture: LHGestureRequest) async -> LHGestureResult {
+        guard let token = tokens.read() else { return .unauthorized }
+        guard let body = gesture.body(),
+            let (status, data, _) = await send(
+                path: "/api/lh/geste", token: token, etag: nil, method: "POST", body: body)
+        else { return .unreachable }
+        return LHGestureResult.parse(status: status, data: data)
     }
 
     /// `POST /api/lh/appairer` : échange le code à 8 caractères contre le jeton, qui va au trousseau.

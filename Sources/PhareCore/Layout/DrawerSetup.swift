@@ -77,9 +77,13 @@ public struct DrawerSetup: Codable, Equatable, Sendable {
 
     public static let standard = DrawerSetup()
 
-    /// Le réglage d'origine d'une édition qui ajoute ses pages (`extraPages`) : elles passent devant celles de Phare.
+    /// Le réglage d'origine d'une édition qui ajoute ses pages (`extraPages`) : l'Aperçu reste en tête (le tiroir
+    /// s'ouvre sur la première page), puis les pages de l'édition, puis le reste de Phare.
     public static func standard(extraPages: [DrawerPageID]) -> DrawerSetup {
-        DrawerSetup().validated(extraPages: extraPages)
+        let extras = extraPages.filter { !DrawerPageID.known.contains($0) }
+        let rest = DrawerPageID.known.filter { $0 != .overview }
+        let pages = ([.overview] + extras + rest).map { PageEntry(id: $0) }
+        return DrawerSetup(pages: pages).validated(extraPages: extraPages)
     }
 
     // MARK: Placements

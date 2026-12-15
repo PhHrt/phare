@@ -71,6 +71,10 @@ struct LighthouseCardView: View {
             }
         case .feedback(let line):
             FeedbackView(line: line, perform: perform)
+        case .timeline(let timeline):
+            DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
+                TimelineView(timeline: timeline)
+            }
         case .note(let text):
             Text(text)
                 .font(.system(size: 11))
@@ -153,29 +157,40 @@ private struct ItemView: View {
                     Spacer(minLength: 0)
                 }
                 .frame(height: LHSizing.stackedRowLine, alignment: .topLeading)
-            } else {
-                HStack(spacing: 8) {
-                    if !row.time.isEmpty {
-                        Text(row.time)
-                            .font(.system(size: 12.5, weight: .bold))
-                            .monospacedDigit()
-                            .foregroundStyle(Faisceau.color(row.timeTone, theme: theme))
-                            .frame(width: 38, alignment: .leading)
-                    }
-                    Text(row.title).font(.system(size: 12.5)).lineLimit(1)
-                    Spacer(minLength: 4)
-                    if let detail = row.detail {
-                        Text(detail)
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(Faisceau.color(row.detailTone, theme: theme))
-                            .lineLimit(1)
-                            .layoutPriority(1)
-                    }
-                    if let list = row.list { ListTag(name: list) }
+            } else if row.opensCalendar {
+                Button {
+                    CalendarOpener.open()
+                } label: {
+                    line(row).contentShape(Rectangle())
                 }
-                .frame(height: LHSizing.rowLine)
+                .buttonStyle(.plain)
+            } else {
+                line(row)
             }
         }
+    }
+
+    private func line(_ row: LHRow) -> some View {
+        HStack(spacing: 8) {
+            if !row.time.isEmpty {
+                Text(row.time)
+                    .font(.system(size: 12.5, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(Faisceau.color(row.timeTone, theme: theme))
+                    .frame(width: 38, alignment: .leading)
+            }
+            Text(row.title).font(.system(size: 12.5)).lineLimit(1)
+            Spacer(minLength: 4)
+            if let detail = row.detail {
+                Text(detail)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Faisceau.color(row.detailTone, theme: theme))
+                    .lineLimit(1)
+                    .layoutPriority(1)
+            }
+            if let list = row.list { ListTag(name: list) }
+        }
+        .frame(height: LHSizing.rowLine)
     }
 }
 

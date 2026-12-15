@@ -56,14 +56,19 @@ class LighthousePage: DrawerPageSource {
     }
 }
 
-/// Aujourd'hui : la page d'ouverture, elle montre toujours quelque chose (au moins l'état de la connexion).
+/// Calendrier : la page d'ouverture. Elle porte aussi l'état de la connexion tant qu'il n'y a pas de photo (pas
+/// appairé, injoignable…) ; elle disparaît avec un Portal qui n'envoie pas encore le calendrier.
 @MainActor
-final class TodayPage: LighthousePage {
-    static let pageID = "aujourdhui"
+final class CalendarPage: LighthousePage {
+    static let pageID = "calendrier"
     init(store: LighthouseStore) {
-        super.init(id: Self.pageID, title: String(localized: "Aujourd'hui"), store: store)
+        super.init(id: Self.pageID, title: String(localized: "Calendrier"), store: store)
     }
-    override func plan(_ context: LHPlan.Context) -> [LHCard] { LHPlan.today(context) }
+    override var isEmpty: Bool {
+        guard let snapshot = store.feed.snapshot else { return false }
+        return snapshot.calendar == nil || !store.feed.serves(page: Self.pageID)
+    }
+    override func plan(_ context: LHPlan.Context) -> [LHCard] { LHPlan.calendar(context) }
 }
 
 @MainActor

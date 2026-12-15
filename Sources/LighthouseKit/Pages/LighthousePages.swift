@@ -20,14 +20,32 @@ class LighthousePage: DrawerPageSource {
 
     func plan(_ context: LHPlan.Context) -> [LHCard] { [] }
 
-    func cards(availableHeight: CGFloat, now: Date) -> [DrawerCard] {
-        let context = LHPlan.Context(
+    private func context(availableHeight: CGFloat, now: Date) -> LHPlan.Context {
+        LHPlan.Context(
             snapshot: store.feed.snapshot, status: store.feed.status, privacy: store.privacy, now: now,
-            availableHeight: availableHeight)
-        return plan(context).enumerated().map { index, card in
-            DrawerCard(spec: .init(id: index, size: card.size, height: card.height)) { LighthouseCardView(card: card) }
+            availableHeight: availableHeight, gestures: store.canAct, feedback: store.feedback)
+    }
+
+    /// Les cartes du plan, dessinées ; leurs boutons envoient leurs gestes au store.
+    func drawn(_ plan: [LHCard]) -> [DrawerCard] {
+        let perform: GestureHandler = { [store] request in Task { await store.perform(request) } }
+        return plan.enumerated().map { index, card in
+            DrawerCard(spec: .init(id: index, size: card.size, height: card.height)) {
+                LighthouseCardView(card: card, perform: perform)
+            }
         }
     }
+
+    func cards(availableHeight: CGFloat, now: Date) -> [DrawerCard] {
+        drawn(plan(context(availableHeight: availableHeight, now: now)))
+    }
+
+    /// Les cartes de l'Aperçu de Phare : seule la page « À caser » en ajoute (une fois, pas une par page).
+    func overviewPlan(availableHeight: CGFloat, now: Date) -> [LHCard] {
+        LHPlan.overview(context(availableHeight: availableHeight, now: now))
+    }
+
+    func overviewCards(availableHeight: CGFloat, now: Date) -> [DrawerCard] { [] }
 
     func drawerDidOpen() { store.drawerDidOpen() }
     func drawerDidClose() { store.drawerDidClose() }
@@ -66,4 +84,23 @@ final class MailPage: LighthousePage {
     }
     override var isEmpty: Bool { needsSnapshot(Self.pageID) }
     override func plan(_ context: LHPlan.Context) -> [LHCard] { LHPlan.mail(context) }
+}
+
+/// À caser : une carte par proposition d'habitude (trois au plus). C'est aussi elle qui ajoute à l'Aperçu de Phare
+/// la question du jour et la carte « Habitudes ».
+@MainActor
+final class CastPage: LighthousePage {
+    static let pageID = "a_caser"
+    init(store: LighthouseStore) {
+        super.init(id: Self.pageID, title: String(localized: "À caser"), store: store)
+    }
+    /// La page n'existe que s'il y a une proposition, ou un message de geste (et son ↶) à montrer.
+    override var isEmpty: Bool {
+        needsSnapshot(Self.pageID) || ((store.feed.snapshot?.toCast.isEmpty ?? true) && store.feedback == nil)
+    }
+    override func plan(_ context: LHPlan.Context) -> [LHCard] { LHPlan.cast(context) }
+
+    override func overviewCards(availableHeight: CGFloat, now: Date) -> [DrawerCard] {
+        drawn(overviewPlan(availableHeight: availableHeight, now: now))
+    }
 }

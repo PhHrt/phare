@@ -164,6 +164,14 @@ enum DrawerCards {
                 }
             }
         }
+        // Cartes qu'une édition ajoute en tête de l'Aperçu (pas en mode édition : on n'en retire pas).
+        let extra =
+            editing ? [] : PhareHost.sources.flatMap { $0.overviewCards(availableHeight: availableHeight, now: now) }
+        if !extra.isEmpty {
+            list =
+                extra.enumerated().map { $1.with(id: $0, height: $1.spec.height) }
+                + list.map { $0.with(id: $0.id + extra.count, height: $0.spec.height) }
+        }
         return (list, agentsComplete, hasQuota)
     }
 

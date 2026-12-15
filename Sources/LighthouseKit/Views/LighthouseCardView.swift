@@ -7,6 +7,8 @@ import SwiftUI
 /// lignes posent des hauteurs fixes égales à ces constantes.
 struct LighthouseCardView: View {
     let card: LHCard
+    /// Envoie un geste à Portal (boutons des propositions, des habitudes, de la question, ↶).
+    var perform: GestureHandler = { _ in }
     @Environment(\.phareTheme) private var theme
 
     var body: some View {
@@ -55,6 +57,20 @@ struct LighthouseCardView: View {
                         .frame(height: 45, alignment: .topLeading)
                 }
             }
+        case .proposal(let p):
+            DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
+                ProposalView(card: p, perform: perform)
+            }
+        case .habits(let h):
+            DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
+                HabitsView(card: h, perform: perform)
+            }
+        case .question(let q):
+            DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
+                QuestionView(card: q, perform: perform)
+            }
+        case .feedback(let line):
+            FeedbackView(line: line, perform: perform)
         case .note(let text):
             Text(text)
                 .font(.system(size: 11))

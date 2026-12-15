@@ -1,0 +1,102 @@
+import Foundation
+import PhareCore
+
+extension LHPlan {
+    /// Au plus ce nombre de propositions sur la page « À caser ».
+    public static let castLimit = 3
+
+    /// Cartes de la page « À caser » : le message du dernier geste, puis au plus trois propositions dans l'ordre reçu
+    /// (la première en grand), ou une phrase quand il n'y en a pas. Sans photo : rien.
+    public static func cast(_ c: Context) -> [LHCard] {
+        guard let snapshot = c.snapshot else { return [] }
+        let seen = c.seen
+        var cards = feedbackCards(c)
+        let masking = c.privacy.maskReason != nil
+        let shown = snapshot.toCast.filter { !(masking && $0.isSensitive) }
+        let hidden = snapshot.toCast.count - shown.count
+        for (i, p) in shown.prefix(castLimit).enumerated() {
+            cards.append(
+                LHCard(
+                    label: i == 0 ? String(localized: "À caser") : String(localized: "Aussi possible"), seen: seen,
+                    kind: .proposal(
+                        proposalCard(p, featured: i == 0, canAct: c.gestures, calendar: c.calendar, locale: c.locale))))
+        }
+        if hidden > 0 {
+            let why =
+                c.privacy.maskReason == .screenSharing
+                ? String(localized: "masquées pendant le partage d'écran")
+                : String(localized: "masquées en mode discret")
+            cards.append(
+                LHCard(
+                    label: String(localized: "À caser"), seen: seen,
+                    kind: .text(String(localized: "\(hidden) propositions — \(why)"))))
+        } else if shown.isEmpty {
+            cards.append(
+                LHCard(
+                    label: String(localized: "À caser"), seen: seen,
+                    kind: .text(String(localized: "Rien à caser : tes habitudes sont à jour."))))
+        }
+        return cards + footerNotes(c)
+    }
+
+    /// Une proposition et ses boutons. Les gestes disparaissent quand Portal ne peut pas les recevoir
+    /// (ancien serveur, hors ligne) ; « Ouvrir » reste, il n'écrit rien.
+    static func proposalCard(
+        _ p: LHProposal, featured: Bool, canAct: Bool, calendar: Calendar = .current, locale: Locale = .current
+    ) -> LHProposalCard {
+        func gesture(_ name: String, label: String, style: LHAction.Style) -> LHAction {
+            LHAction(
+                id: "\(p.id)/\(name)", label: label, style: style,
+                effect: .gesture(LHGestureRequest(gesture: name, proposalID: p.id)))
+        }
+        var main: [LHAction] = []
+        var quiet: [LHAction] = []
+        for name in p.actions {
+            switch name {
+            case "poser" where canAct: main.append(gesture("poser", label: String(localized: "Poser"), style: .primary))
+            case "autre_heure" where canAct:
+                let choices = p.otherSlots.compactMap { slot -> LHChoice? in
+                    guard let label = slotLabel(slot, relativeTo: p.start, calendar: calendar, locale: locale) else {
+                        return nil
+                    }
+                    return LHChoice(
+                        label: label, request: LHGestureRequest(gesture: "poser", proposalID: p.id, slot: slot))
+                }
+                if !choices.isEmpty {
+                    main.append(
+                        LHAction(
+                            id: "\(p.id)/autre_heure", label: String(localized: "Autre heure"), style: .secondary,
+                            effect: .choose(choices)))
+                }
+            case "ouvrir":
+                if let external = p.external, let url = external.safeURL {
+                    main.append(
+                        LHAction(
+                            id: "\(p.id)/ouvrir", label: String(localized: "Ouvrir"), style: .secondary,
+                            effect: .open(url), help: external.label.isEmpty ? nil : external.label))
+                }
+            case "plus_tard" where canAct:
+                quiet.append(gesture("plus_tard", label: String(localized: "Plus tard"), style: .quiet))
+            case "pas_cette_fois" where canAct:
+                quiet.append(gesture("pas_cette_fois", label: String(localized: "Pas cette fois"), style: .quiet))
+            case "pas_utile" where canAct:
+                quiet.append(gesture("pas_utile", label: String(localized: "Pas utile"), style: .quiet))
+            default: break
+            }
+        }
+        return LHProposalCard(
+            glyph: p.glyph, title: p.title, phrase: p.phrase, reason: p.reason, conditions: p.conditions,
+            isFeatured: featured, main: main, quiet: quiet)
+    }
+
+    /// « 10:00 – 12:00 » (créneau du même jour que la proposition), ou « 16 mars · 10:00 – 12:00 » ailleurs.
+    static func slotLabel(
+        _ slot: LHSlot, relativeTo base: Date?, calendar: Calendar = .current, locale: Locale = .current
+    ) -> String? {
+        guard let start = slot.start else { return nil }
+        let range = [start, slot.end].compactMap { $0 }.map { Agenda.clock($0, calendar: calendar) }
+            .joined(separator: " – ")
+        if let base, calendar.isDate(start, inSameDayAs: base) { return range }
+        return "\(LHFormat.weekday(start, calendar: calendar, locale: locale)) · \(range)"
+    }
+}

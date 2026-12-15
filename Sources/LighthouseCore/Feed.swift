@@ -90,6 +90,12 @@ public struct FeedState: Equatable, Sendable {
         if !server.servesSupportedVersion { status = .incompatible }
     }
 
+    /// Un geste a échoué parce que le créneau était pris : Portal joint les propositions à jour, qu'on montre tout
+    /// de suite sans attendre la prochaine lecture.
+    public mutating func replaceProposals(_ proposals: [LHProposal]) {
+        snapshot?.toCast = proposals
+    }
+
     private mutating func markSeen(_ now: Date) {
         lastSeen = now
         status = server.map { $0.servesSupportedVersion } == false ? .incompatible : .live

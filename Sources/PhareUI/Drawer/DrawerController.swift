@@ -45,6 +45,16 @@ final class DrawerController {
         island.onMouseDown = { [weak self] in self?.mouseDown() }
         model.requestClose = { [weak self] in self?.close() }
         islandModel.openLibraryDrawer = { [weak self] in self?.showLibrary() }
+        // La fenêtre reste toujours posée, vide et transparente aux clics quand le tiroir est fermé (comme l'île) :
+        // une fenêtre retirée puis remise réapparaît parfois sur un autre bureau quand des apps sont en plein écran.
+        panel.ignoresMouseEvents = true
+        panel.orderFrontRegardless()
+        // Changement de bureau : on la remet devant, sur le bureau qu'on regarde.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.panel.orderFrontRegardless() }
+        }
         followSearch()
         // La fenêtre perd le clavier d'elle-même (autre app au premier plan) : la recherche est finie.
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main)
@@ -240,7 +250,7 @@ final class DrawerController {
         panel.setFrame(model.fullFrame.insetBy(dx: -margin, dy: -margin), display: false)
         model.mounted = true
         panel.orderFrontRegardless()
-        DebugLog.write("tiroir: ouvert (\(side.rawValue))")
+        DebugLog.write("tiroir: ouvert (\(side.rawValue))\(panel.isOnActiveSpace ? "" : " hors du bureau actif")")
         model.shown = false
         // Une image à l'état « fermé » d'abord, pour que le glissement parte bien du bord.
         let animation: Animation = reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.18)
@@ -281,7 +291,8 @@ final class DrawerController {
         hideTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(260))
             guard !Task.isCancelled, let self, !self.model.shown else { return }
-            self.panel.orderOut(nil)
+            // Jamais `orderOut` : la fenêtre reste posée, vide et transparente aux clics (voir `init`).
+            self.panel.ignoresMouseEvents = true
             self.model.mounted = false
             DebugLog.write("tiroir: fermé")
         }

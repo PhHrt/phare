@@ -20,6 +20,9 @@ final class DrawerController {
     private var dropHoldTask: Task<Void, Never>?
     /// App au premier plan avant une recherche, à qui on rend le clavier ensuite.
     private var previousApp: NSRunningApplication?
+    /// Balayage à deux doigts sur le tiroir ouvert : page suivante ou précédente.
+    private var swipe = IslandSwipe()
+    private var scrollMonitor: Any?
     private var screenFrame: NSRect = .zero
     /// Le verre (hauteur du contenu, centré, gardé dans l'écran) : ce qui compte pour le pointeur et les clics.
     private var drawerFrame: NSRect { model.glassFrame }
@@ -56,6 +59,7 @@ final class DrawerController {
             MainActor.assumeIsolated { self?.panel.orderFrontRegardless() }
         }
         followSearch()
+        followSwipes()
         // La fenêtre perd le clavier d'elle-même (autre app au premier plan) : la recherche est finie.
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main)
         { [weak self] _ in
@@ -99,6 +103,53 @@ final class DrawerController {
             }
             previousApp = nil
         }
+    }
+
+    // MARK: Balayage
+
+    /// Deux doigts vers la gauche ou la droite sur le tiroir ouvert : page suivante ou précédente. Le défilement
+    /// vertical (Bibliothèque) passe tel quel ; seul un balayage horizontal reconnu est consommé.
+    private func followSwipes() {
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
+            guard event.hasPreciseScrollingDeltas else { return event }
+            let phase: IslandSwipe.Phase? =
+                event.phase.contains(.began)
+                ? .began
+                : (event.phase.contains(.ended) || event.phase.contains(.cancelled))
+                    ? .ended
+                    : event.phase.contains(.changed) ? .changed : nil
+            // L'inertie après le lever des doigts n'a pas de phase : elle n'est pas un geste.
+            guard let phase else { return event }
+            let finger = IslandSwipe.fingerDelta(
+                scrollX: event.scrollingDeltaX, scrollY: event.scrollingDeltaY,
+                natural: event.isDirectionInvertedFromDevice)
+            let consumed = MainActor.assumeIsolated { () -> Bool in
+                guard let self, self.isOpen, !self.model.editingOverview,
+                    self.drawerFrame.contains(NSEvent.mouseLocation)
+                else {
+                    self?.swipe.reset()
+                    return false
+                }
+                guard let direction = self.swipe.feed(dx: finger.dx, dy: finger.dy, phase: phase) else { return false }
+                return self.turnPage(direction)
+            }
+            return consumed ? nil : event
+        }
+    }
+
+    /// Passe à la page voisine ; faux si le geste ne change rien (vertical, ou déjà au bout).
+    private func turnPage(_ direction: IslandSwipe.Direction) -> Bool {
+        let pages = DrawerCards.pages(
+            island: islandModel, now: Date(),
+            availableHeight: max(0, model.fullFrame.height - DrawerView.chrome),
+            libraryContent: model.libraryContentHeight)
+        let current = DrawerPageView.currentIndex(in: pages, section: model.page, subpage: model.subpage)
+        guard let target = DrawerPaging.target(current: current, count: pages.count, swipe: direction) else {
+            return false
+        }
+        model.page = pages[target].sections[0]
+        model.subpage = pages[target].index
+        return true
     }
 
     // MARK: Souris

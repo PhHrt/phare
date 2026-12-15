@@ -261,3 +261,19 @@ public struct DropHold: Equatable, Sendable {
         return entered || now - openedAt >= Self.minimum
     }
 }
+
+/// Balayage à deux doigts dans le tiroir : doigts vers la gauche = page suivante, vers la droite = page
+/// précédente (comme sur iPhone). Pas de tour complet : au bout, rien ne bouge.
+public enum DrawerPaging {
+    /// Page à montrer après le geste, ou nil si le geste ne change rien (vertical, ou déjà au bout).
+    public static func target(current: Int, count: Int, swipe: IslandSwipe.Direction) -> Int? {
+        let step: Int
+        switch swipe {
+        case .left: step = 1
+        case .right: step = -1
+        case .up, .down: return nil
+        }
+        let next = current + step
+        return (0..<count).contains(next) ? next : nil
+    }
+}

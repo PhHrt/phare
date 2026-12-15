@@ -294,3 +294,17 @@ struct DrawerMergeTests {
         }
     }
 }
+
+@Suite struct DrawerPagingTests {
+    @Test func swipeLeftGoesForwardRightGoesBack() {
+        #expect(DrawerPaging.target(current: 0, count: 3, swipe: .left) == 1)
+        #expect(DrawerPaging.target(current: 2, count: 3, swipe: .right) == 1)
+    }
+
+    @Test func stopsAtTheEndsAndIgnoresVertical() {
+        #expect(DrawerPaging.target(current: 2, count: 3, swipe: .left) == nil)
+        #expect(DrawerPaging.target(current: 0, count: 3, swipe: .right) == nil)
+        #expect(DrawerPaging.target(current: 1, count: 3, swipe: .up) == nil)
+        #expect(DrawerPaging.target(current: 0, count: 1, swipe: .left) == nil)
+    }
+}

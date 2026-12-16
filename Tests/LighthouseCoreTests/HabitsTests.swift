@@ -220,6 +220,63 @@ struct HabitsTests {
         #expect(LHPlan.cast(ctx(nil)).isEmpty)
     }
 
+    // MARK: À caser : la carte Habitudes en complément
+
+    func todayHabits(_ n: Int) -> [LHHabit] {
+        (1...n).map { LHHabit(id: "h\($0)", title: "H\($0)", isDueToday: true, actions: ["fait"]) }
+    }
+
+    func kinds(_ cards: [LHCard]) -> [String] {
+        cards.map {
+            switch $0.kind {
+            case .proposal: "proposal"
+            case .habits: "habits"
+            case .text: "text"
+            case .feedback: "feedback"
+            default: "autre"
+            }
+        }
+    }
+
+    @Test func castPageCompletesWithHabitsWhenTheyFit() {
+        let snap = LHSnapshot(toCast: [proposal(1)], habits: todayHabits(2))
+        let cards = LHPlan.cast(ctx(snap, height: 460))
+        #expect(kinds(cards) == ["proposal", "habits"])
+        #expect(cards.reduce(CGFloat(0)) { $0 + $1.height } + DrawerLayout.spacing <= 460)
+        // Trop juste pour la carte Habitudes (même une seule ligne) : elle n'est pas ajoutée.
+        #expect(kinds(LHPlan.cast(ctx(snap, height: 260))) == ["proposal"])
+        // Pas d'habitude du jour : rien à ajouter.
+        let none = LHSnapshot(toCast: [proposal(1)], habits: [LHHabit(id: "x", isDueToday: false)])
+        #expect(kinds(LHPlan.cast(ctx(none, height: 460))) == ["proposal"])
+    }
+
+    @Test func castHabitsCardShrinksWithTheRoomLeft() {
+        let snap = LHSnapshot(toCast: [proposal(1)], habits: todayHabits(6))
+        func habitsRows(_ height: CGFloat) -> Int? {
+            for c in LHPlan.cast(ctx(snap, height: height)) {
+                if case .habits(let h) = c.kind { return h.rows.count }
+            }
+            return nil
+        }
+        let tall = habitsRows(1200)
+        let mid = habitsRows(460)
+        #expect(tall == 6 && (mid ?? 0) >= 1 && (mid ?? 9) < 6)
+    }
+
+    @Test func castPageWithoutProposalShowsHabitsAlone() {
+        let snap = LHSnapshot(habits: todayHabits(2))
+        #expect(LHPlan.hasCastContent(snap, hasFeedback: false))
+        #expect(kinds(LHPlan.cast(ctx(snap))) == ["habits"])
+        // Ni proposition, ni habitude du jour, ni message : la page n'existe pas.
+        #expect(!LHPlan.hasCastContent(LHSnapshot(), hasFeedback: false))
+        #expect(
+            !LHPlan.hasCastContent(
+                LHSnapshot(habits: [LHHabit(id: "p", isDueToday: true, isPaused: true)]), hasFeedback: false))
+        #expect(!LHPlan.hasCastContent(nil, hasFeedback: true))
+        #expect(LHPlan.hasCastContent(LHSnapshot(), hasFeedback: true))
+        #expect(LHPlan.hasCastContent(LHSnapshot(toCast: [proposal(1)]), hasFeedback: false))
+    }
+
     @Test func feedbackComesFirstWithUndo() {
         let f = LHFeedback(message: "Vol posé vendredi à 9 h.", undoID: "3f9c2a1b77")
         let cards = LHPlan.cast(ctx(LHSnapshot(), feedback: f))

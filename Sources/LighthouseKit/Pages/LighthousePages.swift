@@ -99,9 +99,10 @@ final class CastPage: LighthousePage {
     init(store: LighthouseStore) {
         super.init(id: Self.pageID, title: String(localized: "À caser"), store: store)
     }
-    /// La page n'existe que s'il y a une proposition, ou un message de geste (et son ↶) à montrer.
+    /// La page n'existe que s'il y a une proposition, un message de geste (et son ↶) ou des habitudes du jour à montrer.
     override var isEmpty: Bool {
-        needsSnapshot(Self.pageID) || ((store.feed.snapshot?.toCast.isEmpty ?? true) && store.feedback == nil)
+        needsSnapshot(Self.pageID)
+            || !LHPlan.hasCastContent(store.feed.snapshot, hasFeedback: store.feedback != nil)
     }
     override func plan(_ context: LHPlan.Context) -> [LHCard] { LHPlan.cast(context) }
 

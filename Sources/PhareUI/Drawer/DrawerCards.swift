@@ -12,10 +12,10 @@ enum DrawerCards {
         var height: CGFloat { DrawerLayout.height(of: DrawerLayout.rows(of: cards.map(\.spec))) }
     }
 
-    /// Hauteur du verre, la même pour toutes les pages : en-tête, marges et la plus haute des pages (plafonnée à la
-    /// place de l'écran, `availableHeight`). Voir `DrawerPages.commonHeight`.
+    /// Hauteur du verre, la même pour toutes les pages : en-tête, marges et la hauteur commune du contenu
+    /// (`DrawerPages.contentHeight` : 460 pt, ou la place de l'écran, `availableHeight`, si elle est plus petite).
     static func glassHeight(pages: [DrawerPageContent], availableHeight: CGFloat) -> CGFloat {
-        DrawerView.chrome + DrawerPages.commonHeight(pageHeights: pages.map(\.height), available: availableHeight)
+        DrawerView.chrome + (pages.isEmpty ? 0 : DrawerPages.contentHeight(available: availableHeight))
     }
 
     /// Pages qui existent : activées dans la mise en place, avec leur fonction dans le tiroir et activée.
@@ -29,9 +29,11 @@ enum DrawerCards {
     /// Toutes les pages réelles, dans l'ordre choisi. Aperçu : les cartes choisies. Agents : la liste complète et
     /// le quota, sauf ce que l'aperçu montre déjà. Bibliothèque : étagère et presse-papiers du tiroir.
     /// Une page désactivée ne calcule rien.
-    static func pages(island: IslandModel, now: Date, availableHeight: CGFloat, libraryContent: CGFloat)
+    /// `screenHeight` : la place de l'écran ; les pages se calculent dans la hauteur commune qui en découle.
+    static func pages(island: IslandModel, now: Date, availableHeight screenHeight: CGFloat, libraryContent: CGFloat)
         -> [DrawerPageContent]
     {
+        let availableHeight = DrawerPages.contentHeight(available: screenHeight)
         let available = availablePages(island: island)
         var overview = (cards: [DrawerCard](), agentsListComplete: false, hasQuota: false)
         if available.contains(.overview) {

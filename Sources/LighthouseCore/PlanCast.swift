@@ -30,13 +30,35 @@ extension LHPlan {
                 LHCard(
                     label: String(localized: "Propositions"), seen: seen,
                     kind: .text(String(localized: "\(hidden) propositions — \(why)"))))
-        } else if shown.isEmpty {
+        }
+        let notes = footerNotes(c)
+        // Complément : la carte « Habitudes », si elle tient sous les propositions dans la hauteur de la page.
+        let habits = habitsComplement(snapshot, c, above: cards + notes, seen: seen)
+        if let habits {
+            cards.append(habits)
+        } else if shown.isEmpty, hidden == 0 {
             cards.append(
                 LHCard(
                     label: String(localized: "Habitudes"), seen: seen,
                     kind: .text(String(localized: "Rien à caser : tes habitudes sont à jour."))))
         }
-        return cards + footerNotes(c)
+        return cards + notes
+    }
+
+    /// La page « À caser » existe-t-elle ? Oui avec une proposition, un message de geste (et son ↶), ou, faute de
+    /// proposition, des habitudes du jour à montrer. Sans photo : non.
+    public static func hasCastContent(_ snapshot: LHSnapshot?, hasFeedback: Bool) -> Bool {
+        guard let snapshot else { return false }
+        return !snapshot.toCast.isEmpty || hasFeedback || !habitsDueToday(snapshot.habits).isEmpty
+    }
+
+    /// La carte « Habitudes » en complément, ou nil : pas d'habitude du jour, ou elle ne tient pas (au moins une
+    /// ligne) dans `c.availableHeight` avec les cartes `above` (et l'écart entre cartes).
+    static func habitsComplement(_ snapshot: LHSnapshot, _ c: Context, above: [LHCard], seen: String?) -> LHCard? {
+        let used = above.reduce(0) { $0 + $1.height + DrawerLayout.spacing }
+        guard let card = habitsCard(snapshot.habits, c, reserved: used) else { return nil }
+        let result = LHCard(label: String(localized: "Habitudes"), seen: seen, kind: .habits(card))
+        return used + result.height <= c.availableHeight ? result : nil
     }
 
     /// Une proposition et ses boutons. Les gestes disparaissent quand Portal ne peut pas les recevoir

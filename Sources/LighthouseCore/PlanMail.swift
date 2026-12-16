@@ -1,4 +1,5 @@
 import Foundation
+import PhareCore
 
 extension LHPlan {
     /// Cartes de la page « Courrier » : deux compteurs sur 24 h, puis les tâches tirées des mails (titres seulement,
@@ -29,11 +30,13 @@ extension LHPlan {
                         title: MailTitle.clean(t.title),
                         detail: LHFormat.dueNote(t.due, calendar: c.calendar, locale: c.locale), stacked: true))
             }
-            for (i, part) in LHSizing.chunks(items, maxHeight: c.availableHeight - LHSizing.small).enumerated() {
-                cards.append(
-                    LHCard(label: i == 0 ? label : String(localized: "\(label) (suite)"), seen: seen, kind: .list(part))
-                )
-            }
+            // Autant de tâches que la place le permet (après les compteurs et ce qui suit), puis « + N autres ».
+            var below: [LHCard] = footerNotes(c)
+            if hidden > 0 { below.append(LHCard(label: label, kind: .text(" "))) }
+            let room =
+                c.availableHeight - LHSizing.small - DrawerLayout.spacing
+                - below.reduce(0) { $0 + DrawerLayout.spacing + $1.height }
+            cards.append(LHCard(label: label, seen: seen, kind: .list(fit(items, maxHeight: room))))
         }
         if hidden > 0 {
             let why =

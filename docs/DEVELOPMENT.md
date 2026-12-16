@@ -63,7 +63,7 @@ de Portal (`127.0.0.1:8765`, lecture seule), et la palette « Faisceau ». Une s
 ```
 PhareCore ← PhareUI ← Phare          (édition classique : le point d'entrée seulement)
 PhareCore ← LighthouseCore           (logique pure : contrat, fraîcheur, choix et hauteurs des cartes)
-LighthouseCore + PhareUI ← LighthouseKit ← Lighthouse    (client, trousseau, pages, réglages ; point d'entrée)
+LighthouseCore + PhareUI ← LighthouseKit ← Lighthouse    (client, jeton, pages, réglages ; point d'entrée)
 ```
 
 - **Sens unique** : Lighthouse dépend de Phare, jamais l'inverse. `scripts/check.sh` échoue si un fichier de `PhareCore`,
@@ -76,7 +76,7 @@ LighthouseCore + PhareUI ← LighthouseKit ← Lighthouse    (client, trousseau,
 - **Contrat** : défini par le dépôt `portal` (`portal/contrat/lh/v1/`) ; `scripts/sync-contrat.sh` en copie les fixtures
   dans `Tests/LighthouseCoreTests/Fixtures/` (elles ne contiennent que des données inventées).
 - **Appairage** : onglet de réglages « Lighthouse », code à 8 caractères donné par l'admin de Portal, échangé par
-  `POST /api/lh/appairer` contre un jeton gardé dans le trousseau (service `io.github.phhrt.lighthouse`).
+  `POST /api/lh/appairer` contre un jeton gardé dans `~/Library/Application Support/io.github.phhrt.lighthouse/jeton` (0600, dossier 0700 ; repris une fois du trousseau pour un appairage antérieur au 16/12).
 - **Sobriété** : une requête à l'ouverture du tiroir (`If-None-Match`), puis une par minute tant qu'il est ouvert ;
   fermé, ni requête ni minuterie. La dernière photo reste en mémoire seulement.
 - **Debug** : `defaults write io.github.phhrt.lighthouse debugCommands -bool YES`, puis
@@ -106,7 +106,7 @@ Sources/
     Settings/            fenêtre de réglages (Prefs, SettingsView et ses onglets)
     Debug/               commandes de debug (inactives par défaut), démo de mise en page
   LighthouseCore/        Lighthouse : logique pure (contrat v1, ETag, fraîcheur, cartes)   Tests/LighthouseCoreTests/
-  LighthouseKit/         Lighthouse : client HTTP local, trousseau, pages du tiroir, réglages
+  LighthouseKit/         Lighthouse : client HTTP local, jeton, pages du tiroir, réglages
   Lighthouse/            point d'entrée de l'édition Lighthouse
   PhareCore/             logique pure, sans UI ni API système, testée par `swift test` ; mêmes dossiers par fonction
   PortalKit/             protocole et transport Portal (TLS-PSK, Bonjour), partagé avec l'app iPhone

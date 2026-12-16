@@ -7,7 +7,7 @@ public enum PairOutcome: Equatable, Sendable {
     /// Portal a refusé le code (faux, expiré, déjà utilisé) ; `message` est le sien, s'il en donne un.
     case refused(message: String?)
     case unreachable
-    /// Portal a répondu sans jeton, ou le trousseau n'a pas pu le garder.
+    /// Portal a répondu sans jeton, ou le fichier du jeton n'a pas pu être écrit.
     case failed
 }
 
@@ -22,14 +22,14 @@ private final class NoRedirects: NSObject, URLSessionTaskDelegate {
 }
 
 /// Le client de l'API locale de Portal. Il ne parle qu'à `127.0.0.1:8765` (`LHEndpoint`) ; le jeton est lu dans
-/// le trousseau ici, hors du fil principal, et ne sort jamais de l'en-tête `LHEndpoint.tokenHeader`. Deux GET, l'échange
+/// son fichier protégé ici, hors du fil principal, et ne sort jamais de l'en-tête `LHEndpoint.tokenHeader`. Deux GET, l'échange
 /// du code d'appairage, et les gestes des habitudes (`POST /api/lh/geste`, que Portal journalise et sait annuler).
 public actor PortalClient {
     private let session: URLSession
     private let tokens: any TokenStore
     private let redirects = NoRedirects()
 
-    public init(tokens: any TokenStore = KeychainTokenStore()) {
+    public init(tokens: any TokenStore = FileTokenStore()) {
         self.tokens = tokens
         let config = URLSessionConfiguration.ephemeral
         config.urlCache = nil
@@ -81,7 +81,7 @@ public actor PortalClient {
         return LHGestureResult.parse(status: status, data: data)
     }
 
-    /// `POST /api/lh/appairer` : échange le code à 8 caractères contre le jeton, qui va au trousseau.
+    /// `POST /api/lh/appairer` : échange le code à 8 caractères contre le jeton, qui va dans son fichier protégé.
     public func pair(code: String) async -> PairOutcome {
         guard let normalized = PairingCode.normalize(code) else { return .refused(message: nil) }
         let body = try? JSONSerialization.data(withJSONObject: ["code": normalized])

@@ -34,7 +34,7 @@ struct LighthouseSettings: View {
                 Text("Portal")
             } footer: {
                 Text(
-                    "Le code s'affiche dans l'admin de Portal (8 caractères, valable 5 minutes). Lighthouse l'échange contre un jeton, gardé dans le trousseau de ce Mac. Il ne parle qu'à Portal, sur ce Mac."
+                    "Le code s'affiche dans l'admin de Portal (8 caractères, valable 5 minutes). Lighthouse l'échange contre un jeton, gardé dans un fichier que vous seul pouvez lire. Il ne parle qu'à Portal, sur ce Mac."
                 )
             }
             Section {
@@ -82,7 +82,7 @@ struct LighthouseSettings: View {
             case .unreachable:
                 message = String(localized: "Portal ne répond pas. Vérifie qu'il tourne sur ce Mac.")
             case .failed:
-                message = String(localized: "Réponse inattendue de Portal, ou trousseau inaccessible.")
+                message = String(localized: "Réponse inattendue de Portal, ou jeton impossible à enregistrer.")
             }
         }
     }

@@ -57,7 +57,7 @@ elle apparaît pour une activité ou au survol du haut de l'écran. Test sur un 
 
 ## Lighthouse (autre édition de la même app)
 
-Lighthouse est Phare avec trois pages de plus dans le tiroir (Aujourd'hui, Échéances, Courrier), lues sur l'API locale
+Lighthouse est Phare avec des pages de plus dans le tiroir (Calendrier, À caser, Échéances, Courrier), lues sur l'API locale
 de Portal (`127.0.0.1:8765`, lecture seule), et la palette « Faisceau ». Une seule base de code, deux apps :
 
 ```
@@ -80,7 +80,7 @@ LighthouseCore + PhareUI ← LighthouseKit ← Lighthouse    (client, trousseau,
 - **Sobriété** : une requête à l'ouverture du tiroir (`If-None-Match`), puis une par minute tant qu'il est ouvert ;
   fermé, ni requête ni minuterie. La dernière photo reste en mémoire seulement.
 - **Debug** : `defaults write io.github.phhrt.lighthouse debugCommands -bool YES`, puis
-  `PHARE_APP_ID=io.github.phhrt.lighthouse scripts/phare-debug.sh drawer-open` et `drawer-page:aujourdhui`
+  `PHARE_APP_ID=io.github.phhrt.lighthouse scripts/phare-debug.sh drawer-open` et `drawer-page:calendrier`
   (`echeances`, `courrier`). Pour des captures sans Portal :
   `defaults write io.github.phhrt.lighthouse lighthouseDemoFile <chemin d'une fixture>` (dates avancées à aujourd'hui).
 

@@ -23,6 +23,16 @@
     "soiree": null,
     "question": {"id": "fait:russe@2030-03-12", "texte": "Russe fait ce matin ?", "actions": ["fait", "version_courte", "pas_fait"]}
   },
+  "calendrier": {
+    "du": "2030-03-12",
+    "au": "2030-03-18",
+    "elements": [
+      {"id": "EV-EXEMPLE-1", "type": "rendez_vous", "titre": "Cours d'exemple", "debut": "2030-03-12T16:30:00+01:00", "fin": "2030-03-12T18:00:00+01:00", "journee_entiere": false, "lieu": "Salle B", "sensible": false},
+      {"id": "EV-EXEMPLE-P1", "type": "bloc", "titre": "🇷🇺 Russe", "debut": "2030-03-12T21:00:00+01:00", "fin": "2030-03-12T21:30:00+01:00", "journee_entiere": false, "lieu": "", "sensible": false},
+      {"id": "TACHE-EXEMPLE-1", "type": "echeance", "titre": "Rendre le devoir d'exemple", "debut": "2030-03-13T12:00:00+01:00", "fin": null, "journee_entiere": false, "lieu": "", "sensible": false},
+      {"id": "EV-EXEMPLE-3", "type": "rendez_vous", "titre": "Vacances d'exemple", "debut": "2030-03-16T00:00:00+01:00", "fin": "2030-03-30T23:59:59+01:00", "journee_entiere": true, "lieu": "", "sensible": false}
+    ]
+  },
   "propositions": [],
   "a_caser": [
     {

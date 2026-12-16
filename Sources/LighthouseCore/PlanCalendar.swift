@@ -1,0 +1,358 @@
+import CoreGraphics
+import Foundation
+import PhareCore
+
+/// Un bloc de la frise : un rendez-vous ou un bloc de Portal, à sa place et à sa taille.
+public struct LHTimeBlock: Equatable, Sendable, Identifiable {
+    public var id: String
+    public var title: String
+    public var place: String?
+    public var timeText: String
+    public var y: CGFloat
+    public var height: CGFloat
+    /// Colonne et nombre de colonnes quand plusieurs blocs se chevauchent.
+    public var column: Int
+    public var columns: Int
+    /// Un bloc posé par Portal (fond plus léger qu'un vrai rendez-vous).
+    public var isPortalBlock: Bool
+    public var opensCalendar: Bool
+}
+
+/// Une échéance à heure fixe : un petit repère sur la ligne de son heure.
+public struct LHTimeMark: Equatable, Sendable, Identifiable {
+    public var id: String
+    public var title: String
+    public var timeText: String
+    public var y: CGFloat
+}
+
+/// Une graduation de la frise (« 16:00 »).
+public struct LHHourTick: Equatable, Sendable {
+    public var text: String
+    public var y: CGFloat
+}
+
+/// La frise du jour : de l'heure courante au dernier élément (au moins 21 h), les journées entières en bandeau.
+public struct LHTimeline: Equatable, Sendable {
+    public var banner: [String]
+    public var ticks: [LHHourTick]
+    public var blocks: [LHTimeBlock]
+    public var marks: [LHTimeMark]
+    /// La ligne « maintenant » (nil sans frise).
+    public var nowY: CGFloat?
+    public var hourHeight: CGFloat
+    public var bodyHeight: CGFloat
+
+    /// Bandeau, écart, puis la frise ; sans frise (que des journées entières), le bandeau seul.
+    public var contentHeight: CGFloat {
+        let bannerHeight = CGFloat(banner.count) * LHSizing.bannerLine
+        guard bodyHeight > 0 else { return bannerHeight }
+        return bannerHeight + (banner.isEmpty ? 0 : LHSizing.bannerGap) + bodyHeight
+    }
+}
+
+extension LHPlan {
+    /// Nombre de jours listés après aujourd'hui.
+    public static let calendarDays = 6
+    /// La frise va au moins jusqu'à cette heure.
+    static let timelineMinEndHour = 21
+    static let hourHeightRange: ClosedRange<CGFloat> = 16...32
+    static let bannerMaxLines = 3
+    static let calendarGap = DrawerLayout.spacing
+
+    // MARK: La page
+
+    /// Cartes de la page « Calendrier » : aujourd'hui en frise, puis les six jours suivants en liste compacte,
+    /// le tout dans `availableHeight`. Sans photo : rien ; avec un Portal qui n'envoie pas le calendrier : rien non plus.
+    public static func calendar(_ c: Context) -> [LHCard] {
+        if let states = stateCards(c) { return states }
+        guard let snapshot = c.snapshot, let feed = snapshot.calendar else { return [] }
+        let seen = c.seen
+        let cal = c.calendar
+        let masking = c.privacy.maskReason != nil
+        let layout = CalendarLayout(now: c.now, calendar: cal)
+        let hidden = masking ? feed.items.filter { $0.isSensitive && layout.appears($0) }.count : 0
+        let items = feed.items.filter { !(masking && $0.isSensitive) }
+
+        var notes = footerNotes(c)
+        if hidden > 0 {
+            let why =
+                c.privacy.maskReason == .screenSharing
+                ? String(localized: "pendant le partage d'écran") : String(localized: "en mode discret")
+            let text =
+                hidden == 1
+                ? String(localized: "1 élément masqué \(why)") : String(localized: "\(hidden) éléments masqués \(why)")
+            notes.insert(LHCard(label: "", kind: .note(text)), at: 0)
+        }
+        let notesHeight = notes.reduce(CGFloat(0)) { $0 + calendarGap + $1.height }
+        let room = c.availableHeight - notesHeight
+
+        let upcoming = upcomingItems(items, layout: layout, c: c)
+        let minList =
+            LHSizing.chrome + LHSizing.headerLine + LHSizing.rowLine + LHSizing.moreLine
+            + 2 * LHSizing.listSpacing
+        let frameRoom = upcoming.isEmpty ? room : room - calendarGap - max(minList, room * 0.4)
+
+        var cards: [LHCard] = []
+        let today = layout.todayItems(items)
+        if let timeline = timeline(today, layout: layout, maxHeight: frameRoom - LHSizing.chrome) {
+            cards.append(LHCard(label: String(localized: "Aujourd'hui"), seen: seen, kind: .timeline(timeline)))
+        } else if upcoming.isEmpty {
+            cards.append(
+                LHCard(
+                    label: String(localized: "Calendrier"), seen: seen,
+                    kind: .text(String(localized: "Rien à l'agenda ces sept jours."))))
+        } else {
+            cards.append(
+                LHCard(
+                    label: String(localized: "Aujourd'hui"), seen: seen,
+                    kind: .text(String(localized: "Rien d'autre aujourd'hui."))))
+        }
+        if !upcoming.isEmpty {
+            let listRoom = room - cards[0].height - calendarGap
+            cards.append(
+                LHCard(
+                    label: String(localized: "À venir"), seen: seen,
+                    kind: .list(fit(upcoming, maxHeight: listRoom))))
+        }
+        return cards + notes
+    }
+
+    // MARK: Frise
+
+    /// La frise d'aujourd'hui, ou nil quand il n'y a rien à montrer (plus rien aujourd'hui).
+    /// `maxHeight` : la place du contenu de la carte ; l'échelle des heures s'y adapte (16 à 32 pt l'heure).
+    static func timeline(_ today: CalendarLayout.Today, layout: CalendarLayout, maxHeight: CGFloat) -> LHTimeline? {
+        var banner = today.allDay.map(\.title)
+        if banner.count > bannerMaxLines {
+            let more = banner.count - (bannerMaxLines - 1)
+            banner = Array(banner.prefix(bannerMaxLines - 1)) + [String(localized: "+ \(more) autres")]
+        }
+        let bannerHeight = CGFloat(banner.count) * LHSizing.bannerLine
+        guard !today.timed.isEmpty else {
+            return banner.isEmpty
+                ? nil
+                : LHTimeline(
+                    banner: banner, ticks: [], blocks: [], marks: [], nowY: nil, hourHeight: 0, bodyHeight: 0)
+        }
+        let cal = layout.calendar
+        let start = layout.windowStart
+        let lastEnd = today.timed.map { layout.visibleEnd($0) }.max() ?? start
+        let evening = cal.date(bySettingHour: timelineMinEndHour, minute: 0, second: 0, of: layout.dayStart) ?? start
+        var end = max(lastEnd, evening, start.addingTimeInterval(2 * 3600))
+        if let hourEnd = cal.dateInterval(of: .hour, for: end), hourEnd.start < end { end = hourEnd.end }
+        end = min(end, layout.dayEnd)
+        let hours = max(Int(((end.timeIntervalSince(start)) / 3600).rounded(.up)), 1)
+
+        let gap = banner.isEmpty ? 0 : LHSizing.bannerGap
+        let fitting = (maxHeight - bannerHeight - gap) / CGFloat(hours)
+        let hourHeight = min(max(fitting, hourHeightRange.lowerBound), hourHeightRange.upperBound)
+        let body = hourHeight * CGFloat(hours)
+        func y(_ d: Date) -> CGFloat { CGFloat(d.timeIntervalSince(start) / 3600) * hourHeight }
+
+        let ticks = (0..<hours).map { i -> LHHourTick in
+            let t = cal.date(byAdding: .hour, value: i, to: start) ?? start
+            return LHHourTick(text: Agenda.clock(t, calendar: cal), y: CGFloat(i) * hourHeight)
+        }
+        let spans = today.timed.filter { $0.kind != .deadline }
+        let placed = columns(of: spans.map { (layout.visibleStart($0), layout.visibleEnd($0)) })
+        let blocks = zip(spans, placed).map { item, slot -> LHTimeBlock in
+            let top = min(y(layout.visibleStart(item)), body - 1)
+            let height = min(max(y(layout.visibleEnd(item)) - top, LHSizing.minBlock), body - top)
+            return LHTimeBlock(
+                id: item.id, title: item.title, place: item.place.isEmpty ? nil : item.place,
+                timeText: Agenda.clock(item.start, calendar: cal), y: top, height: height, column: slot.column,
+                columns: slot.columns, isPortalBlock: item.kind == .block, opensCalendar: true)
+        }
+        let marks = today.timed.filter { $0.kind == .deadline }.map {
+            LHTimeMark(
+                id: $0.id, title: $0.title, timeText: Agenda.clock($0.start, calendar: cal),
+                y: min(y($0.start), body))
+        }
+        return LHTimeline(
+            banner: banner, ticks: ticks, blocks: blocks, marks: marks,
+            nowY: min(max(y(layout.now), 0), body), hourHeight: hourHeight, bodyHeight: body)
+    }
+
+    /// Répartit des intervalles en colonnes : ceux qui se chevauchent (en chaîne) se partagent la largeur.
+    static func columns(of spans: [(Date, Date)]) -> [(column: Int, columns: Int)] {
+        let order = spans.indices.sorted { spans[$0].0 != spans[$1].0 ? spans[$0].0 < spans[$1].0 : $0 < $1 }
+        var result = [(column: Int, columns: Int)](repeating: (0, 1), count: spans.count)
+        var cluster: [Int] = []
+        var clusterEnd = Date.distantPast
+        var columnEnds: [Date] = []
+        func close() {
+            for i in cluster { result[i].columns = columnEnds.count }
+            cluster = []
+            columnEnds = []
+        }
+        for i in order {
+            let (s, e) = spans[i]
+            if !cluster.isEmpty, s >= clusterEnd { close() }
+            let free = columnEnds.firstIndex { $0 <= s } ?? columnEnds.count
+            if free == columnEnds.count { columnEnds.append(e) } else { columnEnds[free] = e }
+            result[i].column = free
+            cluster.append(i)
+            clusterEnd = max(clusterEnd, e)
+        }
+        close()
+        return result
+    }
+
+    // MARK: Les jours suivants
+
+    /// Les jours suivants en en-têtes de jour et lignes ; jour sans rien : omis.
+    static func upcomingItems(_ items: [LHCalendarItem], layout: CalendarLayout, c: Context) -> [LHListItem] {
+        var result: [LHListItem] = []
+        for (day, dayItems) in layout.upcoming(items) {
+            result.append(
+                .header(
+                    LHFormat.shortDayLabel(day, now: c.now, calendar: c.calendar, locale: c.locale), tone: .normal))
+            result += dayItems.map { .row(upcomingRow($0, c)) }
+        }
+        return result
+    }
+
+    static func upcomingRow(_ item: LHCalendarItem, _ c: Context) -> LHRow {
+        if item.isAllDay {
+            let first = c.calendar.startOfDay(for: item.start)
+            let last = item.lastDay(c.calendar)
+            let range =
+                last > first
+                ? "\(LHFormat.shortWeekdayDay(item.start, calendar: c.calendar, locale: c.locale)) → \(LHFormat.dayMonth(last, calendar: c.calendar, locale: c.locale))"
+                : String(localized: "Journée")
+            return LHRow(title: item.title, detail: range, opensCalendar: item.kind != .deadline)
+        }
+        let time = Agenda.clock(item.start, calendar: c.calendar)
+        if item.kind == .deadline {
+            return LHRow(time: time, title: item.title, detail: String(localized: "échéance"), opensCalendar: false)
+        }
+        return LHRow(
+            time: time, title: item.title, detail: item.place.isEmpty ? nil : item.place, opensCalendar: true)
+    }
+
+    /// Ce qui tient dans `maxHeight` ; le reste devient « + N autres » (au moins un jour et sa première ligne).
+    static func fit(_ items: [LHListItem], maxHeight: CGFloat) -> [LHListItem] {
+        let room = max(maxHeight - LHSizing.chrome, 0)
+        if LHSizing.listHeight(items) <= room { return items }
+        func candidate(_ n: Int) -> [LHListItem] {
+            var shown = Array(items.prefix(n))
+            while case .header? = shown.last { shown.removeLast() }
+            let hidden = items[shown.count...].filter { if case .row = $0 { true } else { false } }.count
+            return shown + [.more(String(localized: "+ \(hidden) autres"))]
+        }
+        var n = items.count - 1
+        while n > 2, LHSizing.listHeight(candidate(n)) > room { n -= 1 }
+        return candidate(n)
+    }
+}
+
+/// Les jours et la fenêtre de la page : ce qui est « aujourd'hui », ce qui est « les jours suivants ».
+struct CalendarLayout {
+    let now: Date
+    let calendar: Calendar
+    let dayStart: Date
+    let dayEnd: Date
+    /// Début de la frise : l'heure courante, arrondie à l'heure.
+    let windowStart: Date
+
+    init(now: Date, calendar: Calendar) {
+        self.now = now
+        self.calendar = calendar
+        dayStart = calendar.startOfDay(for: now)
+        dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? now.addingTimeInterval(86400)
+        windowStart = calendar.dateInterval(of: .hour, for: now)?.start ?? now
+    }
+
+    struct Today {
+        var allDay: [LHCalendarItem]
+        var timed: [LHCalendarItem]
+    }
+
+    /// Fin d'un élément d'une heure : une échéance n'a pas de fin, on lui compte une demi-heure.
+    func visibleEnd(_ item: LHCalendarItem) -> Date {
+        min(item.end.map { max($0, item.start) } ?? item.start.addingTimeInterval(1800), dayEnd)
+    }
+
+    func visibleStart(_ item: LHCalendarItem) -> Date { max(item.start, windowStart) }
+
+    private func coversToday(_ item: LHCalendarItem) -> Bool {
+        calendar.startOfDay(for: item.start) <= dayStart && item.lastDay(calendar) >= dayStart
+    }
+
+    /// Aujourd'hui : les journées entières qui couvrent le jour, et ce qui reste d'heures à partir de la frise.
+    func todayItems(_ items: [LHCalendarItem]) -> Today {
+        let allDay = items.filter { $0.isAllDay && coversToday($0) }
+        let timed = items.filter { item in
+            guard !item.isAllDay else { return false }
+            if item.kind == .deadline { return item.start >= windowStart && item.start < dayEnd }
+            return item.start < dayEnd && visibleEnd(item) > windowStart
+        }.sorted { $0.start < $1.start }
+        return Today(allDay: allDay, timed: timed)
+    }
+
+    /// Les jours 1 à 6 après aujourd'hui, avec leurs éléments dans l'ordre : journées entières, puis heures.
+    /// Une journée entière de plusieurs jours n'apparaît qu'une fois, au premier jour visible ; celle qui couvre déjà
+    /// aujourd'hui est dans le bandeau et n'est pas répétée.
+    func upcoming(_ items: [LHCalendarItem]) -> [(Date, [LHCalendarItem])] {
+        var result: [(Date, [LHCalendarItem])] = []
+        for offset in 1...LHPlan.calendarDays {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: dayStart),
+                let next = calendar.date(byAdding: .day, value: 1, to: day)
+            else { continue }
+            let onDay = items.filter { item in
+                if item.isAllDay { return calendar.startOfDay(for: item.start) == day }
+                return item.start >= day && item.start < next
+            }
+            let sorted = onDay.sorted {
+                if $0.isAllDay != $1.isAllDay { return $0.isAllDay }
+                return $0.start < $1.start
+            }
+            if !sorted.isEmpty { result.append((day, sorted)) }
+        }
+        return result
+    }
+
+    /// L'élément se montre quelque part sur la page (sert à compter ce que la discrétion masque).
+    func appears(_ item: LHCalendarItem) -> Bool {
+        let today = todayItems([item])
+        return !today.allDay.isEmpty || !today.timed.isEmpty || !upcoming([item]).isEmpty
+    }
+}
+
+extension LHFormat {
+    /// « Demain », sinon « Ven. 18 ».
+    public static func shortDayLabel(_ day: Date, now: Date, calendar: Calendar = .current, locale: Locale = .current)
+        -> String
+    {
+        let offset =
+            calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: day)).day
+            ?? 0
+        switch offset {
+        case 0: return String(localized: "Aujourd'hui")
+        case 1: return String(localized: "Demain")
+        default: return shortWeekdayDay(day, calendar: calendar, locale: locale)
+        }
+    }
+
+    /// « Ven. 18 ».
+    public static func shortWeekdayDay(_ day: Date, calendar: Calendar = .current, locale: Locale = .current) -> String
+    {
+        formatted(day, template: "EEEd", calendar: calendar, locale: locale)
+    }
+
+    /// « 3 janv. ».
+    public static func dayMonth(_ day: Date, calendar: Calendar = .current, locale: Locale = .current) -> String {
+        formatted(day, template: "dMMM", calendar: calendar, locale: locale)
+    }
+
+    private static func formatted(_ day: Date, template: String, calendar: Calendar, locale: Locale) -> String {
+        let f = DateFormatter()
+        f.calendar = calendar
+        f.timeZone = calendar.timeZone
+        f.locale = locale
+        f.setLocalizedDateFormatFromTemplate(template)
+        let text = f.string(from: day)
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+}

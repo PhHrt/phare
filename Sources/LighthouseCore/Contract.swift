@@ -264,6 +264,8 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
     public var toCast: [LHProposal]
     /// Le suivi des habitudes (lot 3) ; vide avec un Portal plus ancien.
     public var habits: [LHHabit]
+    /// Le calendrier (aujourd'hui et les jours suivants) ; nil avec un Portal plus ancien : la page n'existe alors pas.
+    public var calendar: LHCalendar?
 
     /// Portal parle un contrat plus récent que celui-ci : les champs connus sont lus, le reste ignoré.
     public var isFromNewerContract: Bool { version > Contract.supportedVersion }
@@ -271,8 +273,9 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
     public init(
         version: Int = Contract.supportedVersion, generatedAt: Date? = nil, freshness: LHFreshness = .init(),
         today: LHToday = .init(), dues: [LHDue] = [], validities: [LHValidity] = [], mail: LHMail = .init(),
-        toCast: [LHProposal] = [], habits: [LHHabit] = []
+        toCast: [LHProposal] = [], habits: [LHHabit] = [], calendar: LHCalendar? = nil
     ) {
+        self.calendar = calendar
         self.toCast = toCast
         self.habits = habits
         self.version = version
@@ -285,7 +288,7 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
     }
 
     private enum K: String, CodingKey {
-        case version, genere_a, fraicheur, aujourdhui, echeances, validites, courrier, a_caser, habitudes
+        case version, genere_a, fraicheur, aujourdhui, echeances, validites, courrier, a_caser, habitudes, calendrier
     }
 
     public init(from decoder: Decoder) throws {
@@ -294,7 +297,8 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
             version: c.value(.version, Contract.supportedVersion), generatedAt: c.date(.genere_a),
             freshness: c.value(.fraicheur, LHFreshness()), today: c.value(.aujourdhui, LHToday()),
             dues: c.list(.echeances), validities: c.list(.validites), mail: c.value(.courrier, LHMail()),
-            toCast: c.list(.a_caser), habits: c.list(.habitudes))
+            toCast: c.list(.a_caser), habits: c.list(.habitudes),
+            calendar: c.value(.calendrier, nil as LHCalendar?))
     }
 
     /// Lit une réponse de `/api/lh/tiroir`. Échoue seulement si ce n'est pas un objet JSON.
@@ -307,7 +311,7 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
 public struct LHServerState: Equatable, Sendable, Decodable {
     public var version: Int
     public var servedVersions: [Int]
-    /// Identifiants des pages que Portal sait remplir (« aujourdhui », « echeances », « courrier »). Vide : inconnu.
+    /// Identifiants des pages que Portal sait remplir (« calendrier », « echeances », « courrier »). Vide : inconnu.
     public var pages: [String]
     /// Ce que le jeton sait faire (« lire », « gestes »). Vide : inconnu, donc rien d'écrit.
     public var capabilities: [String]
@@ -376,6 +380,15 @@ extension LHSnapshot {
             return t
         }
         s.toCast = toCast.map { $0.shifted(by: seconds) }
+        s.calendar = calendar.map {
+            LHCalendar(
+                items: $0.items.map {
+                    var i = $0
+                    i.start = i.start.addingTimeInterval(seconds)
+                    i.end = move(i.end)
+                    return i
+                })
+        }
         return s
     }
 }

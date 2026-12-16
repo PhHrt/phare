@@ -67,75 +67,23 @@ struct PlanTests {
         #expect(Freshness.seenAt(Clock.now, calendar: Clock.calendar) == "vu à 16:07")
     }
 
-    // MARK: Aujourd'hui
-
-    @Test func todayFromTheFixture() throws {
-        let cards = LHPlan.today(ctx(try Fixture.snapshot()))
-        guard case .next(let next) = cards[0].kind else {
-            Issue.record("pas de carte Prochain")
-            return
-        }
-        #expect(next.status == "dans 23 min")
-        #expect(next.time == "16:30" && next.title == "Cours d'exemple" && next.place == "Salle B")
-        #expect(next.leave == "Pars maintenant · 20 min" && next.leaveLate)
-        #expect(!next.sheetReady)
-        #expect(cards[0].size == .wide)
-        // La suite, le temps libre et les tâches dues.
-        #expect(cards.count == 4)
-        guard case .list(let rows) = cards[1].kind, rows.count == 1 else {
-            Issue.record("pas de suite")
-            return
-        }
-        #expect(cards[2].kind == .stat(value: "2 h 30", detail: "d'ici ce soir", detailTone: .faint))
-        #expect(cards[3].kind == .stat(value: "2", detail: "dont 1 en retard", detailTone: .late))
-        #expect(cards[2].size == .small && cards[3].size == .small)
-    }
-
-    @Test func aFinishedEventLeavesRoomForTheNext() throws {
-        let s = try Fixture.snapshot()
-        // Après la fin du cours : l'atelier du soir devient le prochain.
-        let cards = LHPlan.today(ctx(s, now: Clock.date("2030-03-12T18:10:00+01:00")))
-        guard case .next(let next) = cards[0].kind else {
-            Issue.record("pas de carte Prochain")
-            return
-        }
-        #expect(next.title == "Atelier d'exemple" && next.time == "19:00")
-        #expect(!cards.contains { if case .list = $0.kind { true } else { false } })
-        // Plus rien : phrase d'agenda vide.
-        let empty = LHPlan.today(ctx(s, now: Clock.date("2030-03-12T21:00:00+01:00")))
-        #expect(empty[0].kind == .text("Rien à l'agenda."))
-    }
-
-    @Test func heightsComeFromTheContent() throws {
-        let s = try Fixture.snapshot()
-        let c = LHPlan.today(ctx(s))
-        let chrome = DrawerSizing.cardChrome
-        #expect(c[0].height == chrome + 16 + 6 + 32 + 6 + 18)  // statut, ligne principale, départ
-        #expect(c[1].height == DrawerSizing.timelineCard(rows: 1))
-        #expect(c[2].height == DrawerSizing.smallCard)
-        var withSheet = s
-        withSheet.today.next?.hasSheet = true
-        withSheet.today.next?.leaveAt = nil
-        #expect(LHPlan.today(ctx(withSheet))[0].height == chrome + 16 + 6 + 32 + 6 + 14)
-    }
-
     // MARK: États
 
     @Test func statesWithoutPhoto() {
         func title(_ status: FeedStatus) -> String? {
-            guard case .message(let t, _)? = LHPlan.today(ctx(nil, status: status)).first?.kind else { return nil }
+            guard case .message(let t, _)? = LHPlan.calendar(ctx(nil, status: status)).first?.kind else { return nil }
             return t
         }
         #expect(title(.notPaired) == "Pas encore appairé")
         #expect(title(.unauthorized) == "Appairage à refaire")
         #expect(title(.unreachable) == "Portal injoignable")
         #expect(title(.incompatible) == "Version non prise en charge")
-        #expect(LHPlan.today(ctx(nil, status: .loading)).first?.kind == .text("Lecture de Portal…"))
+        #expect(LHPlan.calendar(ctx(nil, status: .loading)).first?.kind == .text("Lecture de Portal…"))
         #expect(LHPlan.dues(ctx(nil)).isEmpty && LHPlan.mail(ctx(nil)).isEmpty)
     }
 
     @Test func offlineDatesEveryCardAndAddsTheNote() throws {
-        let cards = LHPlan.today(
+        let cards = LHPlan.calendar(
             ctx(try Fixture.snapshot(), status: .offline(lastSeen: Clock.date("2030-03-12T15:40:00+01:00"))))
         #expect(cards.filter { $0.seen != nil }.allSatisfy { $0.seen == "vu à 15:40" })
         #expect(cards.first?.seen == "vu à 15:40")
@@ -145,7 +93,7 @@ struct PlanTests {
     @Test func staleAgendaAndNewerContractAddNotes() throws {
         var s = try Fixture.snapshot()
         s.version = 2
-        let cards = LHPlan.today(ctx(s, now: Clock.date("2030-03-12T16:40:00+01:00")))
+        let cards = LHPlan.calendar(ctx(s, now: Clock.date("2030-03-12T16:40:00+01:00")))
         let notes = cards.compactMap { c -> String? in if case .note(let t) = c.kind { t } else { nil } }
         #expect(notes == ["agenda vérifié à 15:55", "Contrat de Portal plus récent : détails manquants"])
     }

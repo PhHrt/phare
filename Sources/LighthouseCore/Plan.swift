@@ -30,10 +30,13 @@ public struct LHRow: Equatable, Sendable {
     public var detailTone: LHTone
     /// Titre sur deux lignes au plus, détail dessous (tâches de mails) ; sinon tout tient sur une ligne.
     public var stacked: Bool
+    /// Toucher la ligne ouvre l'app Calendrier.
+    public var opensCalendar: Bool
     public init(
         time: String = "", timeTone: LHTone = .normal, title: String, list: String? = nil, detail: String? = nil,
-        detailTone: LHTone = .faint, stacked: Bool = false
+        detailTone: LHTone = .faint, stacked: Bool = false, opensCalendar: Bool = false
     ) {
+        self.opensCalendar = opensCalendar
         self.stacked = stacked
         self.time = time
         self.timeTone = timeTone
@@ -84,6 +87,8 @@ public enum LHCardKind: Equatable, Sendable {
     case question(LHQuestionCard)
     /// Le message du dernier geste, sans cadre.
     case feedback(LHFeedbackLine)
+    /// La frise d'aujourd'hui (page « Calendrier »).
+    case timeline(LHTimeline)
 }
 
 /// Une carte du tiroir : ce qu'elle montre, sa taille et sa hauteur (calculée du contenu, comme `DrawerSizing`).
@@ -135,6 +140,10 @@ public enum LHSizing {
     public static let habitRowGap: CGFloat = 12
     public static let questionText: CGFloat = 18
     public static let feedbackLine: CGFloat = 24
+    // Frise : une ligne par journée entière, un écart avant l'échelle des heures, une hauteur minimale de bloc.
+    public static let bannerLine: CGFloat = 16
+    public static let bannerGap: CGFloat = 8
+    public static let minBlock: CGFloat = 18
 
     static func height(of kind: LHCardKind, size: DrawerCardSize) -> CGFloat {
         switch kind {
@@ -152,6 +161,7 @@ public enum LHSizing {
         case .habits(let h): return chrome + h.contentHeight
         case .question(let q): return chrome + q.contentHeight
         case .feedback: return feedbackLine
+        case .timeline(let t): return chrome + t.contentHeight
         }
     }
 

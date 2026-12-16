@@ -1,17 +1,68 @@
 import CoreGraphics
 import Foundation
+import PhareCore
 
 extension LHPlan {
-    /// Cartes que l'édition ajoute en tête de l'Aperçu : le message du dernier geste, la question du jour, puis la
-    /// carte « Habitudes » (la liste du jour). Rien sans photo, ni pour un Portal qui n'envoie ni l'un ni l'autre.
+    /// Cartes que l'édition ajoute en tête de l'Aperçu, dans cet ordre : le message du dernier geste, la question du
+    /// jour, « Prochain » (seulement s'il apporte l'heure de départ : sinon la carte « Aujourd'hui » de l'Aperçu de
+    /// Phare montre déjà le rendez-vous), la carte « Habitudes », puis « Temps libre » et « À faire ». Rien sans photo.
     public static func overview(_ c: Context) -> [LHCard] {
         guard let snapshot = c.snapshot, c.status == .live || c.seen != nil else { return [] }
         var cards = feedbackCards(c)
         if let q = snapshot.today.question, let card = questionCard(q, c) {
             cards.append(LHCard(label: String(localized: "Question du jour"), seen: c.seen, kind: .question(card)))
         }
-        if let habits = habitsCard(snapshot.habits, c, reserved: cards.reduce(0) { $0 + $1.height }) {
+        if let next = nextCard(snapshot, c) { cards.append(next) }
+        let stats = statCards(snapshot, c)
+        let reserved = cards.reduce(0) { $0 + $1.height } + (stats.isEmpty ? 0 : LHSizing.small)
+        if let habits = habitsCard(snapshot.habits, c, reserved: reserved) {
             cards.append(LHCard(label: String(localized: "Habitudes"), seen: c.seen, kind: .habits(habits)))
+        }
+        return cards + stats
+    }
+
+    // MARK: Prochain, temps libre, à faire
+
+    /// Le prochain rendez-vous encore à venir (ou en cours), recalculé avec l'heure d'aujourd'hui : un rendez-vous
+    /// fini depuis la photo laisse la place au suivant. Seulement quand Portal donne l'heure de départ.
+    static func nextCard(_ snapshot: LHSnapshot, _ c: Context) -> LHCard? {
+        let upcoming = ([snapshot.today.next].compactMap { $0 } + snapshot.today.following)
+            .filter { $0.start != nil && ($0.end.map { $0 > c.now } ?? true) }
+            .sorted { ($0.start ?? .distantFuture) < ($1.start ?? .distantFuture) }
+        guard let next = upcoming.first, let start = next.start,
+            let leave = LHFormat.leave(next, now: c.now, calendar: c.calendar)
+        else { return nil }
+        return LHCard(
+            label: String(localized: "Prochain"), seen: c.seen,
+            kind: .next(
+                LHNext(
+                    status: LHFormat.untilStart(next, now: c.now), statusTone: .soon,
+                    time: Agenda.clock(start, calendar: c.calendar), title: next.title,
+                    place: next.place.isEmpty ? nil : next.place, leave: leave.text, leaveLate: leave.late,
+                    sheetReady: next.hasSheet)))
+    }
+
+    /// « Temps libre » (quand Portal le sait) et « À faire » (quand il y a quelque chose à faire).
+    static func statCards(_ snapshot: LHSnapshot, _ c: Context) -> [LHCard] {
+        var cards: [LHCard] = []
+        if let free = snapshot.today.freeMinutes {
+            cards.append(
+                LHCard(
+                    label: String(localized: "Temps libre"), seen: c.seen,
+                    kind: .stat(
+                        value: LHFormat.duration(minutes: free), detail: String(localized: "d'ici ce soir"),
+                        detailTone: .faint), size: .small))
+        }
+        let late = snapshot.today.lateCount
+        if snapshot.today.dueCount > 0 {
+            cards.append(
+                LHCard(
+                    label: String(localized: "À faire"), seen: c.seen,
+                    kind: .stat(
+                        value: "\(snapshot.today.dueCount)",
+                        detail: late > 0
+                            ? String(localized: "dont \(late) en retard") : String(localized: "aujourd'hui"),
+                        detailTone: late > 0 ? .late : .faint), size: .small))
         }
         return cards
     }

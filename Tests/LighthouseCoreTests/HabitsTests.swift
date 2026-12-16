@@ -236,15 +236,18 @@ struct HabitsTests {
 
     // MARK: Aperçu : question du jour et habitudes
 
-    @Test func overviewShowsQuestionThenHabits() throws {
+    @Test func overviewShowsQuestionNextHabitsThenStats() throws {
         let cards = LHPlan.overview(ctx(try Fixture.snapshot()))
-        #expect(cards.count == 2)
-        guard case .question(let q) = cards[0].kind, case .habits(let h) = cards[1].kind else {
+        #expect(cards.count == 5)
+        guard case .question(let q) = cards[0].kind, case .next(let next) = cards[1].kind,
+            case .habits(let h) = cards[2].kind
+        else {
             Issue.record("ordre inattendu")
             return
         }
         #expect(q.text == "Russe fait ce matin ?" && q.actions.map(\.label) == ["Fait", "Version courte", "Pas fait"])
         #expect(q.actions[0].effect == .gesture(LHGestureRequest(gesture: "fait", proposalID: "fait:russe@2030-03-12")))
+        #expect(next.leave == "Pars maintenant · 20 min" && next.title == "Cours d'exemple")
         let row = try #require(h.rows.first)
         #expect(row.title == "Russe" && row.stateText == "probable" && row.streak == "1 jour de suite")
         #expect(row.goal == LHGoalBar(fraction: 1, text: "30 / 30 min"))
@@ -252,7 +255,34 @@ struct HabitsTests {
         #expect(row.actions.map(\.label) == ["Fait", "Version courte"])
         #expect(
             row.actions[0].effect == .gesture(LHGestureRequest(gesture: "fait", habit: "russe", day: "2030-03-12")))
-        #expect(cards[1].height == LHSizing.chrome + h.contentHeight)
+        #expect(cards[2].height == LHSizing.chrome + h.contentHeight)
+        #expect(cards[3].kind == .stat(value: "2 h 30", detail: "d'ici ce soir", detailTone: .faint))
+        #expect(cards[4].kind == .stat(value: "2", detail: "dont 1 en retard", detailTone: .late))
+        #expect(cards[3].size == .small && cards[4].size == .small)
+    }
+
+    @Test func overviewFeedbackComesBeforeEverything() throws {
+        let f = LHFeedback(message: "Vol posé.", undoID: "x")
+        let cards = LHPlan.overview(ctx(try Fixture.snapshot(), feedback: f))
+        guard case .feedback = cards[0].kind, case .question = cards[1].kind, case .next = cards[2].kind else {
+            Issue.record("ordre inattendu")
+            return
+        }
+    }
+
+    @Test func nextCardOnlyWhenItBringsTheDepartureTime() throws {
+        var s = try Fixture.snapshot()
+        s.today.next?.leaveAt = nil
+        let cards = LHPlan.overview(ctx(s))
+        #expect(!cards.contains { if case .next = $0.kind { true } else { false } })
+    }
+
+    @Test func toDoStatIsOmittedWhenThereIsNothingToDo() throws {
+        var s = try Fixture.snapshot()
+        s.today.dueCount = 0
+        s.today.lateCount = 0
+        let cards = LHPlan.overview(ctx(s))
+        #expect(cards.filter { $0.label == "À faire" }.isEmpty && cards.contains { $0.label == "Temps libre" })
     }
 
     @Test func overviewIsEmptyForAnOlderServerAndWithoutPhoto() {
@@ -273,8 +303,8 @@ struct HabitsTests {
 
     @Test func overviewWithoutGesturesKeepsHabitsReadOnly() throws {
         let cards = LHPlan.overview(ctx(try Fixture.snapshot(), gestures: false))
-        #expect(cards.count == 1)
-        guard case .habits(let h) = cards[0].kind else {
+        #expect(cards.count == 4)
+        guard case .habits(let h) = cards[1].kind else {
             Issue.record("pas d'habitudes")
             return
         }

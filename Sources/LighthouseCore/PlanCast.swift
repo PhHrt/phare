@@ -17,7 +17,7 @@ extension LHPlan {
         for (i, p) in shown.prefix(castLimit).enumerated() {
             cards.append(
                 LHCard(
-                    label: i == 0 ? String(localized: "À caser") : String(localized: "Aussi possible"), seen: seen,
+                    label: i == 0 ? String(localized: "Proposition") : String(localized: "Aussi possible"), seen: seen,
                     kind: .proposal(
                         proposalCard(p, featured: i == 0, canAct: c.gestures, calendar: c.calendar, locale: c.locale))))
         }
@@ -28,12 +28,12 @@ extension LHPlan {
                 : String(localized: "masquées en mode discret")
             cards.append(
                 LHCard(
-                    label: String(localized: "À caser"), seen: seen,
+                    label: String(localized: "Propositions"), seen: seen,
                     kind: .text(String(localized: "\(hidden) propositions — \(why)"))))
         } else if shown.isEmpty {
             cards.append(
                 LHCard(
-                    label: String(localized: "À caser"), seen: seen,
+                    label: String(localized: "Habitudes"), seen: seen,
                     kind: .text(String(localized: "Rien à caser : tes habitudes sont à jour."))))
         }
         return cards + footerNotes(c)

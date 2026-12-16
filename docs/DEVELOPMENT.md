@@ -81,7 +81,8 @@ LighthouseCore + PhareUI ← LighthouseKit ← Lighthouse    (client, trousseau,
   fermé, ni requête ni minuterie. La dernière photo reste en mémoire seulement.
 - **Debug** : `defaults write io.github.phhrt.lighthouse debugCommands -bool YES`, puis
   `PHARE_APP_ID=io.github.phhrt.lighthouse scripts/phare-debug.sh drawer-open` et `drawer-page:calendrier`
-  (`echeances`, `courrier`). Pour des captures sans Portal :
+  (`echeances`, `courrier`) ; `drawer-snapshot:<dossier absolu>` dessine chaque page du tiroir en PNG
+  (`<n>-<page>.png` + `pages.txt`), sans capture d'écran ni autorisation (dossier vide : `~/Library/Caches/<bundle id>/drawer-snapshots`). Pour des captures sans Portal :
   `defaults write io.github.phhrt.lighthouse lighthouseDemoFile <chemin d'une fixture>` (dates avancées à aujourd'hui).
 
 ## Structure

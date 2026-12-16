@@ -32,22 +32,33 @@ public struct LHHourTick: Equatable, Sendable {
     public var y: CGFloat
 }
 
+/// Une plage d'heures vides resserrée : un repère discret à la place de ses heures.
+public struct LHTimeGap: Equatable, Sendable {
+    public var text: String
+    public var y: CGFloat
+    public var height: CGFloat
+}
+
 /// La frise du jour : de l'heure courante au dernier élément (au moins 21 h), les journées entières en bandeau.
+/// Les plages vides de plus de 2 h sont resserrées (`gaps`) : l'échelle n'est pas linéaire.
 public struct LHTimeline: Equatable, Sendable {
     public var banner: [String]
     public var ticks: [LHHourTick]
+    public var gaps: [LHTimeGap] = []
     public var blocks: [LHTimeBlock]
     public var marks: [LHTimeMark]
     /// La ligne « maintenant » (nil sans frise).
     public var nowY: CGFloat?
     public var hourHeight: CGFloat
+    /// Hauteur de l'échelle : les heures gardées et les plages resserrées (sans la marge du haut).
     public var bodyHeight: CGFloat
 
-    /// Bandeau, écart, puis la frise ; sans frise (que des journées entières), le bandeau seul.
+    /// Bandeau, écart, marge (qui dégage la première heure du libellé de la carte), puis la frise ; sans frise
+    /// (que des journées entières), le bandeau seul.
     public var contentHeight: CGFloat {
         let bannerHeight = CGFloat(banner.count) * LHSizing.bannerLine
         guard bodyHeight > 0 else { return bannerHeight }
-        return bannerHeight + (banner.isEmpty ? 0 : LHSizing.bannerGap) + bodyHeight
+        return bannerHeight + (banner.isEmpty ? 0 : LHSizing.bannerGap) + LHSizing.friezeInset + bodyHeight
     }
 }
 
@@ -56,7 +67,11 @@ extension LHPlan {
     public static let calendarDays = 6
     /// La frise va au moins jusqu'à cette heure.
     static let timelineMinEndHour = 21
-    static let hourHeightRange: ClosedRange<CGFloat> = 16...32
+    static let hourHeightRange: ClosedRange<CGFloat> = 16...36
+    /// Une plage vide de plus de ce nombre d'heures est resserrée.
+    static let collapseAfterHours = 2
+    /// Hauteur d'une plage resserrée.
+    static let gapHeight: CGFloat = 18
     static let bannerMaxLines = 3
     static let calendarGap = DrawerLayout.spacing
 
@@ -100,7 +115,7 @@ extension LHPlan {
         } else if upcoming.isEmpty {
             cards.append(
                 LHCard(
-                    label: String(localized: "Calendrier"), seen: seen,
+                    label: String(localized: "7 prochains jours"), seen: seen,
                     kind: .text(String(localized: "Rien à l'agenda ces sept jours."))))
         } else {
             cards.append(
@@ -126,7 +141,7 @@ extension LHPlan {
         var banner = today.allDay.map(\.title)
         if banner.count > bannerMaxLines {
             let more = banner.count - (bannerMaxLines - 1)
-            banner = Array(banner.prefix(bannerMaxLines - 1)) + [String(localized: "+ \(more) autres")]
+            banner = Array(banner.prefix(bannerMaxLines - 1)) + [DrawerText.more(more)]
         }
         let bannerHeight = CGFloat(banner.count) * LHSizing.bannerLine
         guard !today.timed.isEmpty else {
@@ -144,15 +159,57 @@ extension LHPlan {
         end = min(end, layout.dayEnd)
         let hours = max(Int(((end.timeIntervalSince(start)) / 3600).rounded(.up)), 1)
 
-        let gap = banner.isEmpty ? 0 : LHSizing.bannerGap
-        let fitting = (maxHeight - bannerHeight - gap) / CGFloat(hours)
-        let hourHeight = min(max(fitting, hourHeightRange.lowerBound), hourHeightRange.upperBound)
-        let body = hourHeight * CGFloat(hours)
-        func y(_ d: Date) -> CGFloat { CGFloat(d.timeIntervalSince(start) / 3600) * hourHeight }
+        // Plages vides : tout ce qui sépare deux éléments (ou l'heure de départ et le premier, ou le dernier et la
+        // fin de la frise) et dure plus de 2 heures, même si elle ne commence pas sur une heure pile. L'heure de
+        // départ (la ligne « maintenant ») est toujours gardée.
+        let busy = today.timed.map { item -> (Double, Double) in
+            let from = layout.visibleStart(item).timeIntervalSince(start) / 3600
+            return (from, max(layout.visibleEnd(item).timeIntervalSince(start) / 3600, from))
+        }
+        let found = emptyRuns(busy: busy, hours: hours, longerThan: collapseAfterHours)
+        let runs = found.map(\.range)
+        let collapsedHours = runs.reduce(0) { $0 + $1.count }
+        let keptHours = hours - collapsedHours
 
-        let ticks = (0..<hours).map { i -> LHHourTick in
+        let gap = banner.isEmpty ? 0 : LHSizing.bannerGap
+        let gapsHeight = CGFloat(runs.count) * gapHeight
+        let fitting =
+            (maxHeight - bannerHeight - gap - LHSizing.friezeInset - gapsHeight) / CGFloat(max(keptHours, 1))
+        let hourHeight = min(max(fitting, hourHeightRange.lowerBound), hourHeightRange.upperBound)
+        let body = hourHeight * CGFloat(keptHours) + gapsHeight
+
+        // Début (en y) de chaque heure, puis de la fin : une heure resserrée se partage la hauteur de sa plage.
+        var boundary = [CGFloat](repeating: 0, count: hours + 1)
+        var cursor: CGFloat = 0
+        var i = 0
+        while i < hours {
+            if let run = runs.first(where: { $0.lowerBound == i }) {
+                for k in 0..<run.count { boundary[i + k] = cursor + gapHeight * CGFloat(k) / CGFloat(run.count) }
+                cursor += gapHeight
+                i += run.count
+            } else {
+                boundary[i] = cursor
+                cursor += hourHeight
+                i += 1
+            }
+        }
+        boundary[hours] = body
+        func y(_ d: Date) -> CGFloat {
+            let x = max(d.timeIntervalSince(start) / 3600, 0)
+            let h = min(Int(x), hours - 1)
+            let frac = CGFloat(min(x - Double(h), 1))
+            return boundary[h] + frac * (boundary[h + 1] - boundary[h])
+        }
+
+        let ticks = (0..<hours).compactMap { i -> LHHourTick? in
+            guard !runs.contains(where: { $0.contains(i) }) else { return nil }
             let t = cal.date(byAdding: .hour, value: i, to: start) ?? start
-            return LHHourTick(text: Agenda.clock(t, calendar: cal), y: CGFloat(i) * hourHeight)
+            return LHHourTick(text: Agenda.clock(t, calendar: cal), y: boundary[i])
+        }
+        let gaps = found.map {
+            LHTimeGap(
+                text: String(localized: "\(LHFormat.duration(minutes: Int($0.empty.rounded()) * 60)) libres"),
+                y: boundary[$0.range.lowerBound], height: gapHeight)
         }
         let spans = today.timed.filter { $0.kind != .deadline }
         let placed = columns(of: spans.map { (layout.visibleStart($0), layout.visibleEnd($0)) })
@@ -170,8 +227,29 @@ extension LHPlan {
                 y: min(y($0.start), body))
         }
         return LHTimeline(
-            banner: banner, ticks: ticks, blocks: blocks, marks: marks,
+            banner: banner, ticks: ticks, gaps: gaps, blocks: blocks, marks: marks,
             nowY: min(max(y(layout.now), 0), body), hourHeight: hourHeight, bodyHeight: body)
+    }
+
+    /// Les plages vides de plus de `limit` heures, en heures depuis le début de la frise (`busy` : intervalles pris,
+    /// la première heure toujours prise). Chacune donne les heures pleines qu'elle contient (celles-là se resserrent ;
+    /// les bouts avant et après une heure pile restent à l'échelle) et sa durée réelle.
+    static func emptyRuns(busy: [(Double, Double)], hours: Int, longerThan limit: Int) -> [(
+        range: Range<Int>, empty: Double
+    )] {
+        var result: [(range: Range<Int>, empty: Double)] = []
+        func consider(_ from: Double, _ to: Double) {
+            guard to - from > Double(limit) else { return }
+            let lo = Int((from - 1e-9).rounded(.up)), hi = Int((to + 1e-9).rounded(.down))
+            if hi > lo { result.append((lo..<hi, to - from)) }
+        }
+        var cursor = 1.0
+        for (s, e) in ([(0.0, 1.0)] + busy).sorted(by: { $0.0 < $1.0 }) {
+            if s > cursor { consider(cursor, s) }
+            cursor = max(cursor, e)
+        }
+        consider(cursor, Double(hours))
+        return result
     }
 
     /// Répartit des intervalles en colonnes : ceux qui se chevauchent (en chaîne) se partagent la largeur.
@@ -239,7 +317,7 @@ extension LHPlan {
             var shown = Array(items.prefix(n))
             while case .header? = shown.last { shown.removeLast() }
             let hidden = items[shown.count...].filter { if case .row = $0 { true } else { false } }.count
-            return shown + [.more(String(localized: "+ \(hidden) autres"))]
+            return shown + [.more(DrawerText.more(hidden))]
         }
         var n = items.count - 1
         while n > 2, LHSizing.listHeight(candidate(n)) > room { n -= 1 }

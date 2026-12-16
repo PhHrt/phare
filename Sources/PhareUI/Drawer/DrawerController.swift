@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 final class DrawerController {
     let model = DrawerModel()
-    private let panel = DrawerPanel()
+    let panel = DrawerPanel()
     private var dwell = EdgeDwell()
     private var dwellTask: Task<Void, Never>?
     private var closeTask: Task<Void, Never>?
@@ -32,7 +32,7 @@ final class DrawerController {
     private var isOpen = false
 
     /// Les données de l'app (agenda, agents, mesures…) : le tiroir les lit, il n'a pas de provider à lui.
-    private let islandModel: IslandModel
+    let islandModel: IslandModel
 
     init(sharing island: IslandPanelController, islandModel: IslandModel) {
         self.islandModel = islandModel
@@ -314,14 +314,13 @@ final class DrawerController {
         }
     }
 
-    /// Hauteur du verre pour la page affichée, avec les données d'aujourd'hui (même calcul que la vue).
+    /// Hauteur du verre (commune à toutes les pages), avec les données d'aujourd'hui (même calcul que la vue).
     private func currentGlassHeight() -> CGFloat {
+        let available = max(0, model.fullFrame.height - DrawerView.chrome)
         let pages = DrawerCards.pages(
-            island: islandModel, now: Date(),
-            availableHeight: max(0, model.fullFrame.height - DrawerView.chrome),
+            island: islandModel, now: Date(), availableHeight: available,
             libraryContent: model.libraryContentHeight)
-        let current = DrawerPageView.currentIndex(in: pages, section: model.page, subpage: model.subpage)
-        return DrawerCards.glassHeight(pages: pages, current: current)
+        return DrawerCards.glassHeight(pages: pages, availableHeight: available)
     }
 
     func close() {

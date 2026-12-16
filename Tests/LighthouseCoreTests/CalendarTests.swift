@@ -98,18 +98,23 @@ struct CalendarTests {
     @Test func friezeFromTheHourToTheLastItem() throws {
         let cards = LHPlan.calendar(ctx(try Fixture.snapshot()))
         let t = try timeline(cards)
-        // 16:07 → la frise commence à 16:00 ; le bloc de Portal finit à 21:30 → jusqu'à 22:00 : 6 heures.
-        #expect(t.ticks.map(\.text) == ["16:00", "17:00", "18:00", "19:00", "20:00", "21:00"])
-        #expect(t.bodyHeight == t.hourHeight * 6)
-        #expect(t.banner.isEmpty && t.marks.isEmpty)
+        // 16:07 → la frise commence à 16:00 ; le bloc de Portal finit à 21:30 → jusqu'à 22:00 : 6 heures, dont 18 h,
+        // 19 h et 20 h (vides, plus de 2 h) resserrées en une plage.
+        #expect(t.ticks.map(\.text) == ["16:00", "17:00", "21:00"])
+        #expect(t.gaps.count == 1 && t.gaps[0].height == LHPlan.gapHeight)
         let h = t.hourHeight
+        #expect(abs(t.bodyHeight - (3 * h + LHPlan.gapHeight)) < 0.001)
+        #expect(t.banner.isEmpty && t.marks.isEmpty)
         let course = t.blocks[0], russe = t.blocks[1]
         #expect(course.title == "Cours d'exemple" && !course.isPortalBlock && course.opensCalendar)
         #expect(abs(course.y - 0.5 * h) < 0.001 && abs(course.height - 1.5 * h) < 0.001)
         #expect(course.place == "Salle B" && course.timeText == "16:30")
-        #expect(russe.isPortalBlock && abs(russe.y - 5 * h) < 0.001 && russe.height == max(LHSizing.minBlock, 0.5 * h))
+        // 21:00 vient juste après la plage resserrée.
+        #expect(russe.isPortalBlock && abs(russe.y - (2 * h + LHPlan.gapHeight)) < 0.001)
+        #expect(russe.height == max(LHSizing.minBlock, 0.5 * h))
         #expect(abs((t.nowY ?? 0) - 7.0 / 60 * h) < 0.001)
-        #expect(cards[0].height == LHSizing.chrome + t.bodyHeight && cards[0].label == "Aujourd'hui")
+        #expect(cards[0].height == LHSizing.chrome + t.contentHeight && cards[0].label == "Aujourd'hui")
+        #expect(t.contentHeight == LHSizing.friezeInset + t.bodyHeight)
     }
 
     @Test func friezeEndsAtLeastAtNinePmAndAtMostAtMidnight() throws {
@@ -117,7 +122,10 @@ struct CalendarTests {
             ctx(
                 snapshot([item("a", "2030-03-12T10:30:00+01:00", "2030-03-12T11:00:00+01:00")]),
                 now: Clock.date("2030-03-12T10:07:00+01:00")))
-        #expect(try timeline(morning).ticks.count == 11)  // 10:00 … 20:00, jusqu'à 21:00
+        // 10:00 … 20:00, jusqu'à 21:00 : seule la première heure est gardée, les 10 autres sont resserrées.
+        let m = try timeline(morning)
+        #expect(m.ticks.map(\.text) == ["10:00"] && m.gaps.count == 1)
+        #expect(m.gaps[0].text == "10 h libres" && abs(m.gaps[0].y - m.hourHeight) < 0.001)
 
         let night = LHPlan.calendar(
             ctx(
@@ -274,7 +282,71 @@ struct CalendarTests {
         let s = snapshot([item("a", "2030-03-12T16:30:00+01:00", "2030-03-12T17:30:00+01:00")])
         let tall = try timeline(LHPlan.calendar(ctx(s, height: 700)))
         let short = try timeline(LHPlan.calendar(ctx(s, height: 100)))
-        #expect(tall.hourHeight == 32 && short.hourHeight == 16)
+        #expect(tall.hourHeight == 36 && short.hourHeight == 16)
+    }
+
+    // MARK: Plages vides resserrées
+
+    @Test func emptyRunsLongerThanTwoHoursAreCollapsedAnywhere() {
+        func runs(_ busy: [(Double, Double)], hours: Int = 12) -> [Range<Int>] {
+            LHPlan.emptyRuns(busy: busy, hours: hours, longerThan: 2).map(\.range)
+        }
+        #expect(runs([(3, 4)], hours: 6).isEmpty)  // deux trous de 2 h : gardés
+        #expect(runs([(3, 4), (6.5, 7)], hours: 8) == [4..<6])  // 2 h 30 entre les deux
+        #expect(runs([(4, 5)], hours: 5) == [1..<4])  // entre l'heure de départ et le premier élément
+        #expect(runs([(1, 2)], hours: 6) == [2..<6])  // jusqu'à la fin de la frise
+        #expect(runs([(1, 1.5), (5, 6)], hours: 6) == [2..<5])  // 1 h 30 → 5 h : 3 h 30 d'écart
+        // Ne commence pas sur une heure pile : 12 h 40 → 15 h 42 (3 h 02) ; seules les heures pleines se resserrent.
+        let found = LHPlan.emptyRuns(busy: [(1, 2.67), (5.7, 6.5)], hours: 7, longerThan: 2)
+        #expect(found.map(\.range) == [3..<5] && abs(found[0].empty - 3.03) < 0.001)
+    }
+
+    @Test func aGapBetweenTwoItemsIsCollapsedEvenOffTheHour() throws {
+        // Maintenant 10 h 07 ; cours jusqu'à 12 h 40 ; Russe à 15 h 42 : 3 h 02 vides entre les deux.
+        let s = snapshot([
+            item("a", "2030-03-12T11:12:00+01:00", "2030-03-12T12:40:00+01:00"),
+            item("b", .block, "2030-03-12T15:42:00+01:00", "2030-03-12T16:15:00+01:00"),
+        ])
+        let t = try timeline(LHPlan.calendar(ctx(s, now: Clock.date("2030-03-12T10:07:00+01:00"))))
+        #expect(t.ticks.map(\.text) == ["10:00", "11:00", "12:00", "15:00", "16:00"])
+        #expect(t.gaps.map(\.text) == ["3 h libres", "5 h libres"])
+        #expect(t.blocks.allSatisfy { $0.y >= 0 && $0.y + $0.height <= t.bodyHeight + 0.001 })
+    }
+
+    @Test func aCollapsedRunKeepsEveryItemInPlaceAndTheScaleMonotone() throws {
+        let s = snapshot([
+            item("a", "2030-03-12T16:30:00+01:00", "2030-03-12T17:30:00+01:00"),
+            item("b", .deadline, "2030-03-12T21:00:00+01:00"),
+            item("c", "2030-03-12T21:00:00+01:00", "2030-03-12T22:00:00+01:00"),
+        ])
+        let t = try timeline(LHPlan.calendar(ctx(s)))
+        // 18 h, 19 h, 20 h vides : resserrées ; 21 h occupée (échéance et rendez-vous) : gardée.
+        #expect(t.ticks.map(\.text) == ["16:00", "17:00", "21:00"])
+        let ys = t.ticks.map(\.y)
+        #expect(ys == ys.sorted() && abs(ys[2] - (ys[1] + t.hourHeight + LHPlan.gapHeight)) < 0.001)
+        #expect(t.gaps[0].y == ys[1] + t.hourHeight)
+        for block in t.blocks { #expect(block.y >= 0 && block.y + block.height <= t.bodyHeight + 0.001) }
+        #expect(abs(t.marks[0].y - ys[2]) < 0.001 && abs(t.blocks[1].y - ys[2]) < 0.001)
+    }
+
+    @Test func aBusyDayIsNotCollapsed() throws {
+        let s = snapshot([item("a", "2030-03-12T16:30:00+01:00", "2030-03-12T21:30:00+01:00")])
+        let t = try timeline(LHPlan.calendar(ctx(s)))
+        #expect(t.gaps.isEmpty && t.ticks.count == 6 && t.bodyHeight == 6 * t.hourHeight)
+    }
+
+    @Test func friezeLeavesRoomAboveTheFirstHour() throws {
+        let t = try timeline(LHPlan.calendar(ctx(try Fixture.snapshot())))
+        #expect(LHSizing.friezeInset >= 8 && t.ticks[0].y == 0)
+        #expect(t.contentHeight - t.bodyHeight == LHSizing.friezeInset)
+    }
+
+    // MARK: Textes
+
+    @Test func moreAgreesInNumber() {
+        #expect(DrawerText.more(1) == "+ 1 autre")
+        #expect(DrawerText.more(2) == "+ 2 autres")
+        #expect(DrawerText.more(12) == "+ 12 autres")
     }
 
     // MARK: Discrétion

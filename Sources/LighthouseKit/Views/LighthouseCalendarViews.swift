@@ -34,7 +34,7 @@ struct TimelineView: View {
                 }
                 .padding(.bottom, timeline.bodyHeight > 0 ? LHSizing.bannerGap : 0)
             }
-            if timeline.bodyHeight > 0 { frieze }
+            if timeline.bodyHeight > 0 { frieze.padding(.top, LHSizing.friezeInset) }
         }
     }
 
@@ -51,6 +51,9 @@ struct TimelineView: View {
                     Rectangle().fill(.white.opacity(0.07)).frame(width: width, height: 1)
                         .offset(x: Self.gutter, y: tick.y)
                 }
+                ForEach(Array(timeline.gaps.enumerated()), id: \.offset) { _, gap in
+                    gapView(gap, width: width)
+                }
                 ForEach(timeline.blocks) { block in
                     blockView(block, width: width)
                 }
@@ -65,6 +68,22 @@ struct TimelineView: View {
             }
         }
         .frame(height: timeline.bodyHeight)
+    }
+
+    /// Plage d'heures vides resserrée : sa durée, puis un filet pointillé.
+    private func gapView(_ gap: LHTimeGap, width: CGFloat) -> some View {
+        HStack(spacing: 6) {
+            Text(gap.text)
+                .font(.system(size: 9.5))
+                .foregroundStyle(.white.opacity(0.4))
+                .lineLimit(1)
+                .fixedSize()
+            Line()
+                .stroke(.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
+                .frame(height: 1)
+        }
+        .frame(width: width, height: gap.height)
+        .offset(x: Self.gutter, y: gap.y)
     }
 
     @ViewBuilder
@@ -113,5 +132,15 @@ struct TimelineView: View {
         .background(.black.opacity(0.55), in: Capsule())
         .fixedSize()
         .offset(x: Self.gutter + 4, y: mark.y - 7)
+    }
+}
+
+/// Un trait horizontal (pour le pointillé).
+private struct Line: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        return p
     }
 }

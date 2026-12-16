@@ -2280,7 +2280,7 @@
         }
       }
     },
-    "Le code s'affiche dans l'admin de Portal (8 caractères, valable 5 minutes). Lighthouse l'échange contre un jeton, gardé dans le trousseau de ce Mac. Il ne parle qu'à Portal, sur ce Mac.": {
+    "Le code s'affiche dans l'admin de Portal (8 caractères, valable 5 minutes). Lighthouse l'échange contre un jeton, gardé dans un fichier que vous seul pouvez lire. Il ne parle qu'à Portal, sur ce Mac.": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4089,7 +4089,7 @@
         }
       }
     },
-    "Réponse inattendue de Portal, ou trousseau inaccessible.": {
+    "Réponse inattendue de Portal, ou jeton impossible à enregistrer.": {
       "localizations": {
         "en": {
           "stringUnit": {

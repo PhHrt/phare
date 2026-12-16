@@ -115,7 +115,7 @@ public final class LighthouseStore {
 
     // MARK: Appairage
 
-    /// Lit le trousseau (hors du fil principal) pour savoir si Lighthouse est appairé, sans toucher au réseau.
+    /// Lit le jeton (hors du fil principal) pour savoir si Lighthouse est appairé, sans toucher au réseau.
     public func syncPairing() async {
         feed.setPaired(await client.hasToken())
     }
@@ -129,7 +129,7 @@ public final class LighthouseStore {
         return outcome
     }
 
-    /// « Oublier » : le jeton quitte le trousseau, la photo quitte la mémoire.
+    /// « Oublier » : le jeton est effacé, la photo quitte la mémoire.
     public func forget() async {
         await client.forget()
         feedbackTimer?.cancel()

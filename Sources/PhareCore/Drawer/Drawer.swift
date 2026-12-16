@@ -232,6 +232,14 @@ public enum DrawerPages {
         return pages
     }
 
+    /// Hauteur du contenu commune à toutes les pages : celle de la plus haute, jamais plus que la place de l'écran.
+    /// Les pages « élastiques » (Calendrier, Aperçu qui coupe ses cartes) s'adaptent à `available` (la place de
+    /// l'écran), pas à cette hauteur : elle ne les fait donc jamais grandir, et passer d'une page à l'autre ne la
+    /// change pas. Chaque page reste ancrée en haut ; ce qui reste en bas est vide.
+    public static func commonHeight(pageHeights: [CGFloat], available: CGFloat) -> CGFloat {
+        min(pageHeights.max() ?? 0, max(available, 0))
+    }
+
     /// Hauteur de la Bibliothèque dans `room` pt : celle de son contenu, au moins `libraryMinimum`, jamais plus que la place.
     public static func libraryHeight(content: CGFloat, room: CGFloat) -> CGFloat {
         max(1, min(max(content, libraryMinimum), room))
@@ -275,5 +283,13 @@ public enum DrawerPaging {
         }
         let next = current + step
         return (0..<count).contains(next) ? next : nil
+    }
+}
+
+/// Petits textes du tiroir qui s'accordent.
+public enum DrawerText {
+    /// « + 1 autre », « + 2 autres » : ce qui est replié sous une liste.
+    public static func more(_ count: Int) -> String {
+        count == 1 ? String(localized: "+ 1 autre") : String(localized: "+ \(count) autres")
     }
 }

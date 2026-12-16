@@ -167,7 +167,7 @@ struct DrawerPageView: View {
         let height =
             editing
             ? DrawerView.chrome + DrawerSizing.overviewEditor(rows: editRows, availableHeight: availableHeight)
-            : DrawerCards.glassHeight(pages: pages, current: current)
+            : DrawerCards.glassHeight(pages: pages, availableHeight: availableHeight)
         let showsPencil = !editing && pages.indices.contains(current) && pages[current].sections.contains(.overview)
         VStack(spacing: 0) {
             if editing {

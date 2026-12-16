@@ -257,6 +257,22 @@ struct DrawerMergeTests {
         #expect(DrawerPages.merge(sections: [], available: 600).isEmpty)
     }
 
+    @Test func commonHeightIsTheTallestPageCappedByTheScreen() {
+        #expect(DrawerPages.commonHeight(pageHeights: [250, 560, 300], available: 700) == 560)
+        // Plafonnée à la place de l'écran.
+        #expect(DrawerPages.commonHeight(pageHeights: [250, 900], available: 700) == 700)
+        // Ne dépend pas de la page affichée : seule la liste des hauteurs compte, dans n'importe quel ordre.
+        #expect(
+            DrawerPages.commonHeight(pageHeights: [300, 560, 250], available: 700)
+                == DrawerPages.commonHeight(pageHeights: [560, 250, 300], available: 700))
+        #expect(DrawerPages.commonHeight(pageHeights: [], available: 700) == 0)
+        #expect(DrawerPages.commonHeight(pageHeights: [200], available: -5) == 0)
+    }
+
+    @Test func moreAgrees() {
+        #expect(DrawerText.more(1) == "+ 1 autre" && DrawerText.more(3) == "+ 3 autres")
+    }
+
     @Test func libraryHeightBounds() {
         #expect(DrawerPages.libraryHeight(content: 100, room: 700) == 260)
         #expect(DrawerPages.libraryHeight(content: 400, room: 700) == 400)

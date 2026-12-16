@@ -48,9 +48,6 @@ extension LHPlan {
         if mail.tasks.isEmpty {
             cards.append(
                 LHCard(label: label, seen: seen, kind: .text(String(localized: "Rien ne t'attend dans tes mails."))))
-        } else if !shown.isEmpty {
-            cards.append(
-                LHCard(label: "", kind: .note(String(localized: "Ni objets ni expéditeurs : seulement les tâches."))))
         }
         return cards + footerNotes(c)
     }

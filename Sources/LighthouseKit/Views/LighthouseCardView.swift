@@ -173,20 +173,26 @@ private struct ItemView: View {
     private func line(_ row: LHRow) -> some View {
         HStack(spacing: 8) {
             if !row.time.isEmpty {
+                // Une heure en gras ; un mot (« journée ») plus petit, comme un libellé secondaire, pour tenir
+                // dans la même colonne étroite.
+                let word = row.time.count > 5
                 Text(row.time)
-                    .font(.system(size: 12.5, weight: .bold))
+                    .font(.system(size: word ? 10.5 : 12.5, weight: word ? .regular : .bold))
                     .monospacedDigit()
                     .foregroundStyle(Faisceau.color(row.timeTone, theme: theme))
+                    .lineLimit(1)
                     .frame(width: 38, alignment: .leading)
             }
-            Text(row.title).font(.system(size: 12.5)).lineLimit(1)
+            // Le titre passe avant un détail long (lieu, adresse) : c'est lui qu'on lit. Les mentions courtes (nom de
+            // liste, « échéance ») gardent leur place entière.
+            Text(row.title).font(.system(size: 12.5)).lineLimit(1).layoutPriority(2)
             Spacer(minLength: 4)
             if let detail = row.detail {
                 Text(detail)
                     .font(.system(size: 10.5))
                     .foregroundStyle(Faisceau.color(row.detailTone, theme: theme))
                     .lineLimit(1)
-                    .layoutPriority(1)
+                    .layoutPriority(detail.count <= 10 ? 3 : 0)
             }
             if let list = row.list { ListTag(name: list) }
         }
@@ -194,16 +200,14 @@ private struct ItemView: View {
     }
 }
 
-/// Pastille de couleur et nom de la liste d'origine.
+/// Pastille de couleur de la liste d'origine, seule (le nom est dans l'infobulle) : la place va au titre.
 private struct ListTag: View {
     let name: String
 
     var body: some View {
-        HStack(spacing: 5) {
-            Circle().fill(Faisceau.listColor(name)).frame(width: 8, height: 8)
-            Text(name).font(.system(size: 11)).foregroundStyle(.white.opacity(0.38)).lineLimit(1)
-        }
-        .frame(maxWidth: 72, alignment: .trailing)
-        .layoutPriority(1)
+        Circle().fill(Faisceau.listColor(name)).frame(width: 8, height: 8)
+            .layoutPriority(3)
+            .help(name)
+            .accessibilityLabel(name)
     }
 }

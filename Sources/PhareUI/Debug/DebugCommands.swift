@@ -105,6 +105,10 @@ extension AppDelegate {
             self.drawer?.open(debug: true)
             DebugLog.write("drawer fenêtre=\(self.drawer?.windowNumber ?? 0)")
         case "drawer-close": self.drawer?.close()
+        // `drawer-snapshot:<dossier>` : chaque page du tiroir en PNG, sans capture d'écran (dossier vide : le cache).
+        case _ where command.hasPrefix("drawer-snapshot:"):
+            let folder = String(command.dropFirst("drawer-snapshot:".count))
+            Task { await self.drawer?.snapshotPages(to: folder) }
         // `drawer-demo:1` remplit le tiroir de contenu fictif, `drawer-demo:0` rend l'état réel.
         case _ where command.hasPrefix("drawer-demo:"):
             self.model.setDrawerDemo(command.hasSuffix(":1"))

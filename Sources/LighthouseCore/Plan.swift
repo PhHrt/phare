@@ -144,6 +144,8 @@ public enum LHSizing {
     public static let bannerLine: CGFloat = 16
     public static let bannerGap: CGFloat = 8
     public static let minBlock: CGFloat = 18
+    /// Marge au-dessus de la première heure de la frise (son libellé « 10:00 » dépasse de la ligne).
+    public static let friezeInset: CGFloat = 10
 
     static func height(of kind: LHCardKind, size: DrawerCardSize) -> CGFloat {
         switch kind {

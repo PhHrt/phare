@@ -196,7 +196,7 @@ struct PlanTests {
         }
         #expect(r.title == "Service d'exemple · déposer le document")
         #expect(r.detail == "échéance jeu. 14")
-        #expect(cards.last?.kind == .note("Ni objets ni expéditeurs : seulement les tâches."))
+        #expect(!cards.contains { if case .note = $0.kind { true } else { false } })
     }
 
     @Test func sensitiveTitlesAreMaskedWhenAsked() throws {

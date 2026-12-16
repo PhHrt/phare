@@ -12,9 +12,10 @@ enum DrawerCards {
         var height: CGFloat { DrawerLayout.height(of: DrawerLayout.rows(of: cards.map(\.spec))) }
     }
 
-    /// Hauteur du verre pour la page affichée : en-tête, cartes et marges.
-    static func glassHeight(pages: [DrawerPageContent], current: Int) -> CGFloat {
-        DrawerView.chrome + (pages.indices.contains(current) ? pages[current].height : 0)
+    /// Hauteur du verre, la même pour toutes les pages : en-tête, marges et la plus haute des pages (plafonnée à la
+    /// place de l'écran, `availableHeight`). Voir `DrawerPages.commonHeight`.
+    static func glassHeight(pages: [DrawerPageContent], availableHeight: CGFloat) -> CGFloat {
+        DrawerView.chrome + DrawerPages.commonHeight(pageHeights: pages.map(\.height), available: availableHeight)
     }
 
     /// Pages qui existent : activées dans la mise en place, avec leur fonction dans le tiroir et activée.
@@ -256,7 +257,7 @@ enum DrawerCards {
             let (shown, hidden, height) = fitAgents(island.allAgentSessions, maxHeight: availableHeight)
             list.append(
                 DrawerCard(spec: .init(id: 0, size: .wide, height: height)) {
-                    AgentsCard(sessions: shown, hidden: hidden)
+                    AgentsCard(sessions: shown, hidden: hidden, label: "Sessions")
                 })
         }
         if !quotaShownInOverview, let usage = island.claudeUsage {
@@ -377,9 +378,11 @@ private struct AgentsCard: View {
     @Environment(IslandModel.self) private var island
     let sessions: [AgentSession]
     let hidden: Int
+    /// « Agents » dans l'Aperçu ; sur la page Agents, qui porte déjà ce nom, la carte s'appelle autrement.
+    var label: LocalizedStringKey = "Agents"
 
     var body: some View {
-        DrawerCardFrame(label: "Agents") {
+        DrawerCardFrame(label: label) {
             if sessions.isEmpty {
                 Text("Aucun agent en cours")
                     .font(.system(size: 12.5))
@@ -397,7 +400,7 @@ private struct AgentsCard: View {
                         .help(AgentActivityRow.help(for: session))
                     }
                     if hidden > 0 {
-                        Text(String(localized: "+ \(hidden) autres"))
+                        Text(DrawerText.more(hidden))
                             .font(.system(size: 11))
                             .foregroundStyle(.tertiary)
                             .frame(height: DrawerSizing.moreLine)

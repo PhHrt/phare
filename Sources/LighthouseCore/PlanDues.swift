@@ -35,7 +35,7 @@ extension LHPlan {
                         LHRow(
                             time: day, timeTone: .late, title: d.title, list: ListName.display(d.list))))
             }
-            if late.count > lateShown { items.append(.more(String(localized: "+ \(late.count - lateShown) autres"))) }
+            if late.count > lateShown { items.append(.more(DrawerText.more(late.count - lateShown))) }
         }
         var lastDay: Date?
         for d in coming {

@@ -2864,16 +2864,6 @@
         }
       }
     },
-    "Ni objets ni expéditeurs : seulement les tâches.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No subjects or senders: tasks only."
-          }
-        }
-      }
-    },
     "Non installé": {
       "localizations": {
         "en": {
@@ -5786,6 +5776,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "An agent's question always opens the island, wherever the feature lives."
+          }
+        }
+      }
+    },
+    "+ 1 autre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ 1 more"
           }
         }
       }

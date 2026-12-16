@@ -117,7 +117,7 @@ extension LHPlan {
         while shown > 1, !fits(shown) { shown -= 1 }
         let hidden = rows.count - shown
         return LHHabitsCard(
-            rows: Array(rows.prefix(shown)), more: hidden > 0 ? String(localized: "+ \(hidden) autres") : nil)
+            rows: Array(rows.prefix(shown)), more: hidden > 0 ? DrawerText.more(hidden) : nil)
     }
 
     static func habitRow(_ h: LHHabit, _ c: Context) -> LHHabitRow {

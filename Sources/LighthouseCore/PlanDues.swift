@@ -6,10 +6,9 @@ extension LHPlan {
     public static let dueHorizonDays = 14
     /// Validités montrées : celles qui expirent dans ce nombre de jours.
     public static let validityHorizonDays = 30
-    /// Nombre d'échéances en retard détaillées (les plus anciennes) ; les autres sont comptées.
-    public static let lateShown = 3
 
-    /// Cartes de la page « Échéances » : en retard, puis les 14 jours groupés par jour, puis les validités.
+    /// Cartes de la page « Échéances » : en retard, puis les 14 jours groupés par jour, puis les validités. Autant de
+    /// lignes que la hauteur de la page le permet (les plus proches d'abord), le reste devient « + N autres ».
     /// Sans photo : rien (la page n'existe pas encore).
     public static func dues(_ c: Context) -> [LHCard] {
         guard let snapshot = c.snapshot else { return [] }
@@ -28,14 +27,13 @@ extension LHPlan {
         var items: [LHListItem] = []
         if !late.isEmpty {
             items.append(.header(String(localized: "En retard"), tone: .late))
-            for d in late.prefix(lateShown) {
+            for d in late {
                 let day = d.due.map { LHFormat.weekday($0, calendar: cal, locale: c.locale) } ?? ""
                 items.append(
                     .row(
                         LHRow(
                             time: day, timeTone: .late, title: d.title, list: ListName.display(d.list))))
             }
-            if late.count > lateShown { items.append(.more(DrawerText.more(late.count - lateShown))) }
         }
         var lastDay: Date?
         for d in coming {
@@ -55,22 +53,13 @@ extension LHPlan {
                         list: ListName.display(d.list))))
         }
 
-        var cards: [LHCard] = []
-        let label = String(localized: "14 prochains jours")
-        if items.isEmpty {
-            cards.append(
-                LHCard(label: label, seen: seen, kind: .text(String(localized: "Aucune échéance dans les 14 jours."))))
-        } else {
-            let parts = LHSizing.chunks(items, maxHeight: c.availableHeight)
-            for (i, part) in parts.enumerated() {
-                cards.append(
-                    LHCard(
-                        label: i == 0 ? label : String(localized: "\(label) (suite)"), seen: seen, kind: .list(part)))
-            }
-        }
+        let notes = footerNotes(c)
+        let room = c.availableHeight - notes.reduce(0) { $0 + DrawerLayout.spacing + $1.height }
 
+        // Les validités d'abord : leur hauteur est retirée de la place de la liste principale.
         let soon = snapshot.validities.filter { ($0.days ?? Int.max) <= validityHorizonDays }
             .sorted { ($0.days ?? 0) < ($1.days ?? 0) }
+        var validities: LHCard?
         if !soon.isEmpty {
             let rows = soon.map { v -> LHListItem in
                 let days = v.days ?? 0
@@ -80,11 +69,23 @@ extension LHPlan {
                     : days == 0 ? String(localized: "expire aujourd'hui") : String(localized: "expire dans \(days) j")
                 return .row(LHRow(title: v.name, detail: text, detailTone: days <= 7 ? .late : .normal))
             }
-            cards.append(LHCard(label: String(localized: "Validités"), seen: seen, kind: .list(rows)))
+            validities = LHCard(
+                label: String(localized: "Validités"), seen: seen,
+                kind: .list(fit(rows, maxHeight: room - DrawerLayout.spacing - minListHeight)))
         }
-        return cards + footerNotes(c)
-    }
+        let mainRoom = room - (validities.map { DrawerLayout.spacing + $0.height } ?? 0)
 
+        var cards: [LHCard] = []
+        let label = String(localized: "14 prochains jours")
+        if items.isEmpty {
+            cards.append(
+                LHCard(label: label, seen: seen, kind: .text(String(localized: "Aucune échéance dans les 14 jours."))))
+        } else {
+            cards.append(LHCard(label: label, seen: seen, kind: .list(fit(items, maxHeight: mainRoom))))
+        }
+        if let validities { cards.append(validities) }
+        return cards + notes
+    }
 }
 
 /// Noms de listes (Rappels) tels qu'on les montre : sans le symbole ou l'emoji de tête.

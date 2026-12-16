@@ -106,7 +106,7 @@ extension LHPlan {
     /// La liste du jour, en autant de lignes que la place le permet (`reserved` : ce que les cartes au-dessus
     /// prennent déjà) ; au moins une.
     static func habitsCard(_ habits: [LHHabit], _ c: Context, reserved: CGFloat = 0) -> LHHabitsCard? {
-        let today = habits.filter { $0.isDueToday && !$0.isPaused && $0.state != "pause" }
+        let today = habitsDueToday(habits)
         guard !today.isEmpty else { return nil }
         let rows = today.map { habitRow($0, c) }
         let room = max(c.availableHeight - reserved - LHSizing.chrome - LHSizing.habitRowGap, 0)
@@ -118,6 +118,11 @@ extension LHPlan {
         let hidden = rows.count - shown
         return LHHabitsCard(
             rows: Array(rows.prefix(shown)), more: hidden > 0 ? DrawerText.more(hidden) : nil)
+    }
+
+    /// Les habitudes du jour : à faire aujourd'hui, ni en pause.
+    static func habitsDueToday(_ habits: [LHHabit]) -> [LHHabit] {
+        habits.filter { $0.isDueToday && !$0.isPaused && $0.state != "pause" }
     }
 
     static func habitRow(_ h: LHHabit, _ c: Context) -> LHHabitRow {

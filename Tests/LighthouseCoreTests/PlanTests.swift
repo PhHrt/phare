@@ -125,7 +125,7 @@ struct PlanTests {
         #expect(cards[0].height == DrawerSizing.cardChrome + LHSizing.listHeight(items))
     }
 
-    @Test func lateListIsCappedAndBeyondTheHorizonIsDropped() {
+    func lateSnapshot() -> LHSnapshot {
         var s = LHSnapshot()
         for i in 0..<5 {
             s.dues.append(
@@ -135,13 +135,17 @@ struct PlanTests {
         }
         s.dues.append(LHDue(id: "F", title: "Loin", due: Clock.date("2030-04-20T09:00:00+01:00"), hasTime: true))
         s.validities = [LHValidity(name: "Loin", days: 90), LHValidity(name: "Bientôt", days: 5)]
-        let cards = LHPlan.dues(ctx(s))
+        return s
+    }
+
+    @Test func lateListShowsEveryLateDueWhenThereIsRoomAndBeyondTheHorizonIsDropped() {
+        let cards = LHPlan.dues(ctx(lateSnapshot()))
         guard case .list(let items) = cards[0].kind else {
             Issue.record("pas de liste")
             return
         }
-        #expect(items.count == 1 + 3 + 1)
-        #expect(items.last == .more("+ 2 autres"))
+        // Un en-tête et les cinq retards, sans « + N autres » : la place le permet.
+        #expect(items.count == 1 + 5)
         #expect(
             !cards.contains {
                 if case .list(let i) = $0.kind {
@@ -157,11 +161,28 @@ struct PlanTests {
         #expect(r.title == "Bientôt" && r.detail == "expire dans 5 j" && r.detailTone == .late)
     }
 
+    @Test func lateListIsCutByTheHeightNotByAConstant() {
+        // 5 retards + validités : de moins en moins de lignes à mesure que la page raccourcit, jamais plus haut qu'elle.
+        var counts: [Int] = []
+        for height in [460, 300, 200] as [CGFloat] {
+            let cards = LHPlan.dues(ctx(lateSnapshot(), height: height))
+            guard case .list(let items) = cards[0].kind else {
+                Issue.record("pas de liste")
+                return
+            }
+            counts.append(items.filter { if case .row = $0 { true } else { false } }.count)
+            let total = cards.reduce(CGFloat(0)) { $0 + $1.height } + DrawerLayout.spacing * CGFloat(cards.count - 1)
+            #expect(total <= height)
+            if counts.last! < 5 { #expect(items.last == .more(DrawerText.more(5 - counts.last!))) }
+        }
+        #expect(counts[0] == 5 && counts[0] >= counts[1] && counts[1] > counts[2])
+    }
+
     @Test func emptyDues() {
         #expect(LHPlan.dues(ctx(LHSnapshot()))[0].kind == .text("Aucune échéance dans les 14 jours."))
     }
 
-    @Test func longListsSplitIntoPagesThatFit() {
+    @Test func longListsFitTheHeightWithMoreLine() {
         var s = LHSnapshot()
         for i in 0..<40 {
             s.dues.append(
@@ -170,18 +191,15 @@ struct PlanTests {
                     hasTime: true))
         }
         let cards = LHPlan.dues(ctx(s, height: 400))
-        let lists = cards.filter { if case .list = $0.kind { true } else { false } }
-        #expect(lists.count > 1)
-        #expect(lists.allSatisfy { $0.height <= 400 })
-        #expect(lists[1].label == "14 prochains jours (suite)")
-        // Rien ne se perd ni ne se répète, et aucun en-tête de jour ne reste seul en bas d'une carte.
-        var rows = 0
-        for c in lists {
-            guard case .list(let items) = c.kind else { continue }
-            rows += items.filter { if case .row = $0 { true } else { false } }.count
-            if case .header? = items.last { Issue.record("en-tête orphelin") }
+        #expect(cards.count == 1 && cards[0].height <= 400)
+        guard case .list(let items) = cards[0].kind, case .more(let more)? = items.last else {
+            Issue.record("pas de « + N autres »")
+            return
         }
-        #expect(rows == 40)
+        let rows = items.filter { if case .row = $0 { true } else { false } }.count
+        // Rien ne se perd : les lignes montrées et le compte annoncé font les 40 ; aucun en-tête orphelin.
+        #expect(more == DrawerText.more(40 - rows) && rows > 5)
+        if case .header? = items.dropLast().last { Issue.record("en-tête orphelin") }
     }
 
     // MARK: Courrier
@@ -215,6 +233,36 @@ struct PlanTests {
         open.mail.tasks.append(LHMailTask(id: "N", title: "📧 Tâche neutre", isSensitive: false))
         let cards = LHPlan.mail(ctx(open, privacy: LHPrivacy(maskReason: .discreetMode)))
         #expect("\(cards)".contains("Tâche neutre") && !"\(cards)".contains("déposer le document"))
+    }
+
+    @Test func mailTasksFollowTheHeight() {
+        var s = LHSnapshot()
+        s.mail.tasks = (0..<20).map { LHMailTask(id: "T\($0)", title: "📧 Tâche \($0)", isSensitive: false) }
+        var shown: [Int] = []
+        for height in [460, 300] as [CGFloat] {
+            let cards = LHPlan.mail(ctx(s, height: height))
+            let total = DrawerLayout.height(
+                of: DrawerLayout.rows(
+                    of: cards.enumerated().map { DrawerCardSpec(id: $0, size: $1.size, height: $1.height) }))
+            #expect(total <= height)
+            guard let list = cards.last(where: { if case .list = $0.kind { true } else { false } }),
+                case .list(let items) = list.kind, case .more(let more)? = items.last
+            else {
+                Issue.record("pas de « + N autres »")
+                return
+            }
+            let rows = items.filter { if case .row = $0 { true } else { false } }.count
+            #expect(more == DrawerText.more(20 - rows))
+            shown.append(rows)
+        }
+        #expect(shown[0] > shown[1] && shown[1] >= 2)
+        // Assez de place : tout est montré, sans « + N autres ».
+        let all = LHPlan.mail(ctx(s, height: 1200))
+        guard case .list(let items) = all[2].kind else {
+            Issue.record("pas de liste")
+            return
+        }
+        #expect(items.count == 20)
     }
 
     @Test func emptyMail() {

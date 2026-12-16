@@ -179,25 +179,6 @@ public enum LHSizing {
         guard !items.isEmpty else { return textLine }
         return items.reduce(0) { $0 + itemHeight($1) } + listSpacing * CGFloat(items.count - 1)
     }
-
-    /// Coupe des éléments en tronçons qui tiennent chacun dans une carte de `maxHeight` pt (au moins un élément par
-    /// tronçon). Un en-tête de groupe ne reste jamais seul en bas d'un tronçon.
-    static func chunks(_ items: [LHListItem], maxHeight: CGFloat) -> [[LHListItem]] {
-        let room = max(maxHeight - chrome, rowLine)
-        var result: [[LHListItem]] = []
-        var current: [LHListItem] = []
-        for item in items {
-            if !current.isEmpty, listHeight(current + [item]) > room {
-                var next: [LHListItem] = []
-                if case .header = current.last { next.append(current.removeLast()) }
-                if !current.isEmpty { result.append(current) }
-                current = next
-            }
-            current.append(item)
-        }
-        if !current.isEmpty { result.append(current) }
-        return result
-    }
 }
 
 /// Le choix des cartes de chaque page, à partir de la photo, de l'état de la connexion et de la discrétion.

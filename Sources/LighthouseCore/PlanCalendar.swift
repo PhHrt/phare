@@ -74,6 +74,9 @@ extension LHPlan {
     static let gapHeight: CGFloat = 18
     static let bannerMaxLines = 3
     static let calendarGap = DrawerLayout.spacing
+    /// Hauteur d'une carte-liste réduite à un en-tête, une ligne et « + N autres ».
+    static let minListHeight =
+        LHSizing.chrome + LHSizing.headerLine + LHSizing.rowLine + LHSizing.moreLine + 2 * LHSizing.listSpacing
 
     // MARK: La page
 
@@ -103,9 +106,7 @@ extension LHPlan {
         let room = c.availableHeight - notesHeight
 
         let upcoming = upcomingItems(items, layout: layout, c: c)
-        let minList =
-            LHSizing.chrome + LHSizing.headerLine + LHSizing.rowLine + LHSizing.moreLine
-            + 2 * LHSizing.listSpacing
+        let minList = minListHeight
         let frameRoom = upcoming.isEmpty ? room : room - calendarGap - max(minList, room * 0.4)
 
         var cards: [LHCard] = []

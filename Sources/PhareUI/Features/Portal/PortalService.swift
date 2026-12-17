@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import PhareCore
 import PortalKit
 import QuickLookThumbnailing
 import Security
@@ -16,7 +17,7 @@ struct PortalItem: Equatable, Identifiable {
     let date = Date()
 }
 
-/// Côté Mac de Portal : clé d'appairage (trousseau), serveur, rangement et annonce des réceptions.
+/// Côté Mac de Portal : clé d'appairage (fichier protégé), serveur, rangement et annonce des réceptions.
 @MainActor
 @Observable
 final class PortalService {
@@ -44,15 +45,15 @@ final class PortalService {
     nonisolated static var macName: String { Host.current().localizedName ?? "Mac" }
 
     private init() {
-        // Le trousseau peut afficher une demande d'accès (clé créée par Island) : jamais sur le fil principal,
+        // La reprise d'une clé du trousseau peut afficher une demande d'accès : jamais sur le fil principal,
         // sinon toute l'app reste figée tant qu'on n'y a pas répondu.
         DispatchQueue.global(qos: .userInitiated).async {
             let loaded: PortalPairing?
-            switch Keychain.loadPairing() {
+            switch PairingStore.loadPairing() {
             case .found(let p): loaded = p
             case .notFound:
                 let p = PortalPairing.generate(macName: PortalService.macName)
-                Keychain.save(p)
+                PairingStore.save(p)
                 loaded = p
             case .denied:
                 // Accès refusé : surtout pas de nouvelle clé, l'iPhone déjà appairé ne pourrait plus envoyer.
@@ -123,7 +124,7 @@ final class PortalService {
     /// Nouvelle clé : l'iPhone devra rescanner le QR code.
     func regenerateKey() {
         let fresh = PortalPairing.generate(macName: Self.macName)
-        Keychain.save(fresh)
+        PairingStore.save(fresh)
         pairing = fresh
         stop()
         applyPreference()
@@ -248,9 +249,14 @@ final class PortalService {
     }
 }
 
-/// Stockage de la clé d'appairage dans le trousseau macOS.
-enum Keychain {
-    /// Clé rangée au nom de Phare : lue sans demande. L'ancienne (créée par Island) n'est lue qu'une fois, puis recopiée.
+/// Stockage de la clé d'appairage : un fichier protégé (0600), commun à toutes les apps du socle comme la boîte
+/// d'envoi. Choisi à la place du trousseau le 2026-12-17 : le trousseau redemandait l'accès à chaque nouvelle version.
+/// Les anciennes clés du trousseau (Phare, puis Island) ne sont lues qu'une fois, recopiées dans le fichier, puis
+/// effacées : l'iPhone déjà appairé continue de marcher.
+enum PairingStore {
+    static let file = ProtectedFile(
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/Phare/portal/appairage"))
     private static let service = "io.github.phhrt.phare.portal"
     private static let legacyService = "dev.island.portal"
     private static let account = "pairing"
@@ -258,14 +264,26 @@ enum Keychain {
     enum Lookup { case found(PortalPairing), notFound, denied }
 
     static func loadPairing() -> Lookup {
-        switch read(service) {
-        case .found(let p): return .found(p)
-        case .denied: return .denied
-        case .notFound:
-            let legacy = read(legacyService)
-            if case .found(let p) = legacy { save(p) }
-            return legacy
+        if let s = file.read(), let url = URL(string: s), let p = PortalPairing(url: url) { return .found(p) }
+        for keychain in [service, legacyService] {
+            switch read(keychain) {
+            case .found(let p):
+                // Reprise : la clé quitte le trousseau seulement si le fichier est bien écrit.
+                if save(p) {
+                    delete(service)
+                    delete(legacyService)
+                }
+                return .found(p)
+            case .denied: return .denied
+            case .notFound: continue
+            }
         }
+        return .notFound
+    }
+
+    @discardableResult
+    static func save(_ p: PortalPairing) -> Bool {
+        file.write(p.url.absoluteString)
     }
 
     private static func read(_ service: String) -> Lookup {
@@ -282,15 +300,11 @@ enum Keychain {
         return .found(p)
     }
 
-    static func save(_ p: PortalPairing) {
-        let base: [String: Any] = [
+    private static func delete(_ service: String) {
+        let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
-        SecItemDelete(base as CFDictionary)
-        var add = base
-        add[kSecValueData as String] = Data(p.url.absoluteString.utf8)
-        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(add as CFDictionary, nil)
+        SecItemDelete(query as CFDictionary)
     }
 }

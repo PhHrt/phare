@@ -43,7 +43,9 @@ elle apparaît pour une activité ou au survol du haut de l'écran. Test sur un 
 - App iPhone dans `PortalApp/` : `cd PortalApp && xcodegen && open IslandPortal.xcodeproj`. Pour l'installer sur
   ton iPhone, choisis ton équipe dans Signing & Capabilities (un compte gratuit expire au bout de 7 jours).
 - Appairage : Phare → Réglages → Portal, scanner le QR code (ou coller le lien sur simulateur).
-- Réseau local uniquement, TLS avec la clé du QR code (stockée dans le trousseau des deux côtés).
+- Réseau local uniquement, TLS avec la clé du QR code : sur le Mac dans
+  `~/Library/Application Support/Phare/portal/appairage` (0600, dossier 0700, commun à Phare et Lighthouse ; reprise
+  une fois du trousseau le 17/12), sur l'iPhone dans son trousseau.
 - Du Mac vers l'iPhone : le Mac met les envois en attente (`~/Library/Application Support/Phare/portal/outbox/`),
   l'app Portal les récupère à son ouverture (message `fetch`, accusé de réception par envoi). Les fichiers arrivent
   dans Fichiers > Sur mon iPhone > Portal > Reçus du Mac ; le texte est copié. Debug : `phare-debug.sh "phone-send:<chemin>"`.

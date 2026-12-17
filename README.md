@@ -64,8 +64,8 @@ Phare ne collecte rien et n'a pas de serveur. Les seules connexions réseau :
 | Open-Meteo | Coordonnées de la ville choisie | Toutes les 15 min pour la météo ; désactivable |
 | Ton iPhone (réseau local) | Fichiers que tu envoies avec Portal | Chiffré (TLS, clé échangée par QR code) |
 
-Les paroles sont mises en cache sur le Mac. Les clés d'appairage Portal restent dans le trousseau du Mac et de
-l'iPhone. L'onglet Diagnostics affiche un rapport que l'on peut copier ; il n'est envoyé nulle part.
+Les paroles sont mises en cache sur le Mac. Les clés d'appairage Portal restent sur le Mac (fichier lisible par l'utilisateur seul) et dans le
+trousseau de l'iPhone. L'onglet Diagnostics affiche un rapport que l'on peut copier ; il n'est envoyé nulle part.
 
 ## Développement
 

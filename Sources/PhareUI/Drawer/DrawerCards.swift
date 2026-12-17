@@ -117,8 +117,25 @@ enum DrawerCards {
                 DrawerCard(spec: .init(id: list.count, size: size, height: height), kind: current, content: content))
         }
 
-        for entry in island.drawerSetup.visibleOverviewCards(isEnabled: FeatureSwitch.isEnabled) {
+        let visible = island.drawerSetup.visibleOverviewCards(isEnabled: FeatureSwitch.isEnabled)
+        // Deux cartes système ou plus : une seule rangée, à la place de la première (sauf en édition).
+        let systemRow = SystemGrouping.items(visible.map(\.kind), editing: editing).compactMap {
+            item -> [DrawerCardKind]? in
+            if case .system(let kinds) = item { kinds } else { nil }
+        }.first
+        var systemPlaced = false
+        for entry in visible {
             current = entry.kind
+            if let systemRow, SystemGrouping.kinds.contains(entry.kind) {
+                if !systemPlaced {
+                    systemPlaced = true
+                    current = nil
+                    add(.wide, SystemGrouping.rowHeight) {
+                        SystemRowCard(metrics: systemRow.map { systemMetric($0, island: island, stats: stats) })
+                    }
+                }
+                continue
+            }
             switch entry.kind {
             case .cpu:
                 add(.small, small) {
@@ -189,6 +206,38 @@ enum DrawerCards {
             label: "Quota Claude", value: String(localized: "\(Int(w.percent.rounded())) %"),
             detail: ClaudeUsage.resetLabel(w.resetsAt, now: now),
             ring: (w.percent / 100, ClaudeUsageRow.tint(w.percent)))
+    }
+
+    /// Une métrique de la rangée « Système » : mêmes valeurs et mêmes couleurs d'état que les petites cartes.
+    private static func systemMetric(_ kind: DrawerCardKind, island: IslandModel, stats: SystemStats?)
+        -> SystemMetric
+    {
+        switch kind {
+        case .cpu:
+            return SystemMetric(
+                label: "CPU", value: percent(stats?.cpu), ring: stats.map { ($0.cpu, SystemStatsRow.tint($0.cpu)) },
+                symbol: "cpu")
+        case .memory:
+            return SystemMetric(
+                label: "Mémoire", value: percent(stats?.memory),
+                ring: stats.map { ($0.memory, SystemStatsRow.tint($0.pressure)) }, symbol: "memorychip")
+        case .battery:
+            guard let b = island.battery else {
+                return SystemMetric(label: "Batterie", value: "–", symbol: "battery.0")
+            }
+            let tint: Color? = b.pluggedIn ? nil : b.percent <= 10 ? .red : b.percent <= 20 ? .orange : nil
+            return SystemMetric(
+                label: "Batterie", value: String(localized: "\(b.percent) %"), valueTint: tint,
+                symbol: b.isCharging ? "battery.100.bolt" : "battery.100", symbolTint: b.isCharging ? .green : tint,
+                symbolLevel: Double(b.percent) / 100)
+        default:
+            guard let q = stats?.network else { return SystemMetric(label: "Réseau", value: "–", symbol: "wifi") }
+            let tint: Color? = q == .offline ? .red : q == .poor ? .orange : nil
+            let symbol = networkSymbol(q)
+            return SystemMetric(
+                label: "Réseau", value: q.label, valueTint: tint, symbol: symbol.name, symbolTint: tint,
+                symbolLevel: symbol.variable)
+        }
     }
 
     private static func percent(_ value: Double?) -> String {
@@ -322,6 +371,69 @@ private struct StatCard: View {
                     .padding(12)
             }
         }
+    }
+}
+
+/// Une colonne de la rangée « Système ».
+private struct SystemMetric {
+    let label: LocalizedStringKey
+    let value: String
+    var valueTint: Color?
+    var ring: (value: Double, tint: Color)?
+    var symbol: String
+    var symbolTint: Color?
+    var symbolLevel: Double?
+
+    init(
+        label: LocalizedStringKey, value: String, valueTint: Color? = nil, ring: (value: Double, tint: Color)? = nil,
+        symbol: String, symbolTint: Color? = nil, symbolLevel: Double? = nil
+    ) {
+        self.label = label
+        self.value = value
+        self.valueTint = valueTint
+        self.ring = ring
+        self.symbol = symbol
+        self.symbolTint = symbolTint
+        self.symbolLevel = symbolLevel
+    }
+}
+
+/// Carte large « Système » : processeur, mémoire, batterie et réseau en mini-colonnes (anneau ou icône, valeur, libellé).
+private struct SystemRowCard: View {
+    let metrics: [SystemMetric]
+
+    var body: some View {
+        DrawerCardFrame(label: "Système") {
+            HStack(alignment: .top, spacing: 6) {
+                ForEach(Array(metrics.enumerated()), id: \.offset) { _, m in column(m) }
+            }
+        }
+    }
+
+    private func column(_ m: SystemMetric) -> some View {
+        VStack(spacing: 2) {
+            Group {
+                if let ring = m.ring {
+                    RingGauge(value: ring.value, tint: ring.tint, lineWidth: 2.5)
+                } else {
+                    Image(systemName: m.symbol, variableValue: m.symbolLevel)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(m.symbolTint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
+                }
+            }
+            .frame(width: 20, height: 20)
+            Text(m.value)
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(m.valueTint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(m.label)
+                .font(.system(size: 10.5))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 

@@ -220,8 +220,8 @@ struct PlanTests {
     @Test func sensitiveTitlesAreMaskedWhenAsked() throws {
         let s = try Fixture.snapshot()
         for (reason, text) in [
-            (LHMaskReason.screenSharing, "1 tâches de mails — masquées pendant le partage d'écran"),
-            (.discreetMode, "1 tâches de mails — masquées en mode discret"),
+            (LHMaskReason.screenSharing, "1 tâche de mails — masquée pendant le partage d'écran"),
+            (.discreetMode, "1 tâche de mails — masquée en mode discret"),
         ] {
             let cards = LHPlan.mail(ctx(s, privacy: LHPrivacy(maskReason: reason)))
             #expect(cards.contains { $0.kind == .text(text) })

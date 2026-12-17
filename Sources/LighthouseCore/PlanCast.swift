@@ -22,14 +22,22 @@ extension LHPlan {
                         proposalCard(p, featured: i == 0, canAct: c.gestures, calendar: c.calendar, locale: c.locale))))
         }
         if hidden > 0 {
+            // Le nombre accorde le nom et « masquée(s) » (« 1 proposition », « 2 propositions »).
+            let screen = c.privacy.maskReason == .screenSharing
             let why =
-                c.privacy.maskReason == .screenSharing
+                screen
                 ? String(localized: "masquées pendant le partage d'écran")
                 : String(localized: "masquées en mode discret")
+            let note =
+                hidden > 1
+                ? String(localized: "\(hidden) propositions — \(why)")
+                : screen
+                    ? String(localized: "1 proposition — masquée pendant le partage d'écran")
+                    : String(localized: "1 proposition — masquée en mode discret")
             cards.append(
                 LHCard(
                     label: String(localized: "Propositions"), seen: seen,
-                    kind: .text(String(localized: "\(hidden) propositions — \(why)"))))
+                    kind: .text(note)))
         }
         let notes = footerNotes(c)
         // Complément : la carte « Habitudes », si elle tient sous les propositions dans la hauteur de la page.

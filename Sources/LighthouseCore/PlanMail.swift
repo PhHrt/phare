@@ -39,14 +39,22 @@ extension LHPlan {
             cards.append(LHCard(label: label, seen: seen, kind: .list(fit(items, maxHeight: room))))
         }
         if hidden > 0 {
+            // Le nombre accorde le nom et « masquée(s) » (« 1 tâche de mails », « 2 tâches de mails »).
+            let screen = c.privacy.maskReason == .screenSharing
             let why =
-                c.privacy.maskReason == .screenSharing
+                screen
                 ? String(localized: "masquées pendant le partage d'écran")
                 : String(localized: "masquées en mode discret")
+            let note =
+                hidden > 1
+                ? String(localized: "\(hidden) tâches de mails — \(why)")
+                : screen
+                    ? String(localized: "1 tâche de mails — masquée pendant le partage d'écran")
+                    : String(localized: "1 tâche de mails — masquée en mode discret")
             cards.append(
                 LHCard(
                     label: label, seen: seen,
-                    kind: .text(String(localized: "\(hidden) tâches de mails — \(why)"))))
+                    kind: .text(note)))
         }
         if mail.tasks.isEmpty {
             cards.append(

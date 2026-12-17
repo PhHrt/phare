@@ -5789,6 +5789,56 @@
           }
         }
       }
+    },
+    "1 tâche de mails — masquée pendant le partage d'écran": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 mail task — hidden while sharing the screen"
+          }
+        }
+      }
+    },
+    "1 tâche de mails — masquée en mode discret": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 mail task — hidden in discreet mode"
+          }
+        }
+      }
+    },
+    "1 proposition — masquée pendant le partage d'écran": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 proposal — hidden while sharing the screen"
+          }
+        }
+      }
+    },
+    "1 proposition — masquée en mode discret": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 proposal — hidden in discreet mode"
+          }
+        }
+      }
+    },
+    "%lld propositions — %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld proposals — %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -215,8 +215,11 @@ struct HabitsTests {
         #expect(masked.count == 2)
         #expect(
             masked.contains {
-                if case .text(let t) = $0.kind { t.contains("masquées pendant le partage") } else { false }
+                $0.kind == .text("1 proposition — masquée pendant le partage d'écran")
             })
+        let two = LHSnapshot(toCast: [proposal(1, sensitive: true), proposal(2, sensitive: true), proposal(3)])
+        let maskedTwo = LHPlan.cast(ctx(two, privacy: LHPrivacy(maskReason: .discreetMode)))
+        #expect(maskedTwo.contains { $0.kind == .text("2 propositions — masquées en mode discret") })
         #expect(LHPlan.cast(ctx(nil)).isEmpty)
     }
 

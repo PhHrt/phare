@@ -389,8 +389,9 @@ public struct DrawerCardFrame<Content: View>: View {
                 }
             }
             .frame(height: 14)
+            // Pas d'espaceur en bas : il ajouterait l'écart de la pile (6 pt) à la hauteur prévue, et la carte,
+            // trop haute, déborderait de sa place. Le cadre ci-dessous la cale déjà en haut.
             content
-            Spacer(minLength: 0)
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -18,6 +18,8 @@ extension DrawerController {
             DebugLog.write("tiroir: capture impossible (\(error.localizedDescription))")
             return
         }
+        usageMuted = true
+        defer { usageMuted = false }
         let wasOpen = model.mounted
         let originalPage = model.page
         let originalSub = model.subpage

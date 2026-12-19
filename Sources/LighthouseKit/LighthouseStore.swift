@@ -75,6 +75,16 @@ public final class LighthouseStore {
         feed.apply(outcome, now: Date())
     }
 
+    // MARK: Usage
+
+    /// Signale à Portal une ouverture ou une page vue (des nombres), si Portal l'annonce et que l'app est appairée.
+    /// Sans attente, sans file, sans nouvelle tentative.
+    public func reportUsage(_ event: LHUsageEvent) {
+        guard LHUsageEvent.shouldSend(server: feed.server, paired: isPaired) else { return }
+        let client = client
+        Task { await client.reportUsage(event) }
+    }
+
     // MARK: Gestes
 
     /// Portal sait recevoir des gestes et répond : sinon les cartes n'affichent aucun bouton d'écriture.

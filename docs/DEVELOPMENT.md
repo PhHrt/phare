@@ -68,6 +68,9 @@ PhareCore ← LighthouseCore           (logique pure : contrat, fraîcheur, choi
 LighthouseCore + PhareUI ← LighthouseKit ← Lighthouse    (client, jeton, pages, réglages ; point d'entrée)
 ```
 
+- **Usage** : le socle émet `PhareHost.onDrawerEvent` (ouverture du tiroir ; page restée affichée ≥ 1 s, sans l'édition de l'Aperçu
+  ni les captures de débogage). Lighthouse le relaie à Portal (`POST /api/lh/usage`, nombres seulement : « ouverture » ou
+  l'id d'une page de la liste fermée), seulement si `GET /api/lh/etat` annonce la capacité `usage`.
 - **Sens unique** : Lighthouse dépend de Phare, jamais l'inverse. `scripts/check.sh` échoue si un fichier de `PhareCore`,
   `PhareUI` ou `Phare` contient le mot « Lighthouse ». Phare ne connaît que le point d'extension générique :
   `DrawerPageSource` (une page du tiroir ajoutée par une édition), `PhareTheme` (palette) et `PhareHost.configuration`,

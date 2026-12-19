@@ -71,6 +71,10 @@ public struct PhareConfiguration {
 public enum PhareHost {
     nonisolated(unsafe) public static var configuration = PhareConfiguration()
 
+    /// Point d'extension : reçoit chaque ouverture du tiroir et chaque page restée affichée au moins 1 s (jamais
+    /// de contenu). Rien en édition de l'Aperçu ni pendant une capture de débogage. À poser au lancement.
+    @MainActor public static var onDrawerEvent: ((DrawerEvent) -> Void)?
+
     static var appName: String { configuration.appName }
     static var theme: PhareTheme { configuration.theme }
     static var sources: [any DrawerPageSource] { configuration.pageSources }

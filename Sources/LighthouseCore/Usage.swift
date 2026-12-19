@@ -30,8 +30,16 @@ public enum LHUsageEvent: Equatable, Sendable {
         return try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
     }
 
-    /// Envoyer seulement si l'app est appairée et que Portal a annoncé la capacité (un vieux Portal : rien).
-    public static func shouldSend(server: LHServerState?, paired: Bool) -> Bool {
-        paired && server?.supports(capability) == true
+    /// Que faire d'un événement : l'envoyer (appairée, et Portal a annoncé la capacité), le garder le temps que l'état de Portal arrive (première ouverture après
+    /// le lancement), ou le jeter (pas appairé, ou Portal ne sait pas compter).
+    public enum Decision: Equatable, Sendable { case send, hold, drop }
+
+    public static func decide(server: LHServerState?, paired: Bool) -> Decision {
+        guard paired else { return .drop }
+        guard let server else { return .hold }
+        return server.supports(capability) ? .send : .drop
     }
+
+    /// Événements gardés au plus en attendant l'état de Portal : au-delà, les plus anciens sont oubliés.
+    public static let maxPending = 20
 }

@@ -25,10 +25,15 @@ struct UsageTests {
 
     @Test func sendsOnlyWhenPairedAndAnnounced() throws {
         let with = try LHServerState.decode(Fixture.data("etat"))
-        #expect(LHUsageEvent.shouldSend(server: with, paired: true))
-        #expect(!LHUsageEvent.shouldSend(server: with, paired: false))
-        #expect(!LHUsageEvent.shouldSend(server: nil, paired: true))
+        #expect(LHUsageEvent.decide(server: with, paired: true) == .send)
+        #expect(LHUsageEvent.decide(server: with, paired: false) == .drop)
         let old = LHServerState(version: 1, servedVersions: [1], pages: [], capabilities: ["lire", "gestes"])
-        #expect(!LHUsageEvent.shouldSend(server: old, paired: true))
+        #expect(LHUsageEvent.decide(server: old, paired: true) == .drop)
+    }
+
+    /// Première ouverture après le lancement : l'état de Portal n'est pas encore là, l'événement attend.
+    @Test func waitsForPortalStateBeforeDeciding() {
+        #expect(LHUsageEvent.decide(server: nil, paired: true) == .hold)
+        #expect(LHUsageEvent.decide(server: nil, paired: false) == .drop)
     }
 }

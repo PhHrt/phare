@@ -19,6 +19,11 @@ public final class LighthouseStore {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var feedbackTimer: Task<Void, Never>?
     @ObservationIgnored private var sending = false
+    /// Usage signalé avant que l'état de Portal soit connu (première ouverture après le lancement).
+    @ObservationIgnored private var pendingUsage: [LHUsageEvent] = []
+    /// Relire l'état de Portal (capacités) à la prochaine demande : à chaque ouverture du tiroir, pour suivre une mise
+    /// à jour de Portal sans relancer l'app.
+    @ObservationIgnored private var stateStale = true
 
     public init(client: PortalClient = PortalClient(), defaults: UserDefaults = .standard) {
         self.client = client
@@ -43,6 +48,7 @@ public final class LighthouseStore {
     /// Le tiroir s'ouvre : une demande tout de suite (avec `If-None-Match`), puis une par minute.
     public func drawerDidOpen() {
         guard loop == nil else { return }
+        stateStale = true
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.refresh()
@@ -70,7 +76,11 @@ public final class LighthouseStore {
             return
         }
         feed.setPaired(true)
-        if feed.server == nil, let state = await client.fetchState() { feed.apply(server: state) }
+        if feed.server == nil || stateStale, let state = await client.fetchState() {
+            stateStale = false
+            feed.apply(server: state)
+            flushPendingUsage()
+        }
         guard let outcome = await client.fetchDrawer(ifNoneMatch: feed.ifNoneMatch), !Task.isCancelled else { return }
         feed.apply(outcome, now: Date())
     }
@@ -78,9 +88,24 @@ public final class LighthouseStore {
     // MARK: Usage
 
     /// Signale à Portal une ouverture ou une page vue (des nombres), si Portal l'annonce et que l'app est appairée.
-    /// Sans attente, sans file, sans nouvelle tentative.
+    /// Avant que l'état de Portal soit connu, l'événement attend (20 au plus) ; ensuite, sans file ni nouvelle tentative.
     public func reportUsage(_ event: LHUsageEvent) {
-        guard LHUsageEvent.shouldSend(server: feed.server, paired: isPaired) else { return }
+        switch LHUsageEvent.decide(server: feed.server, paired: isPaired) {
+        case .send: send(event)
+        case .hold: pendingUsage = Array((pendingUsage + [event]).suffix(LHUsageEvent.maxPending))
+        case .drop: break
+        }
+    }
+
+    /// L'état de Portal vient d'arriver : les événements en attente partent s'il sait compter, sinon ils sont oubliés.
+    private func flushPendingUsage() {
+        let pending = pendingUsage
+        pendingUsage = []
+        guard LHUsageEvent.decide(server: feed.server, paired: isPaired) == .send else { return }
+        pending.forEach(send)
+    }
+
+    private func send(_ event: LHUsageEvent) {
         let client = client
         Task { await client.reportUsage(event) }
     }

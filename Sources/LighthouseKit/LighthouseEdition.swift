@@ -9,6 +9,9 @@ public enum LighthouseEdition {
     @MainActor
     public static func configuration() -> PhareConfiguration {
         let store = LighthouseStore()
+        // Une lecture dès le lancement : sinon la première ouverture du tiroir s'affichait vide, le temps que les
+        // données de Portal arrivent (ensuite, le tiroir se rafraîchit à chaque ouverture, comme avant).
+        Task { @MainActor in await store.refresh() }
         PhareHost.onDrawerEvent = { event in
             switch event {
             case .opened: store.reportUsage(.opened)

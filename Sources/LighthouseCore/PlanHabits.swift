@@ -55,14 +55,16 @@ extension LHPlan {
         }
         let late = snapshot.today.lateCount
         if snapshot.today.dueCount > 0 {
-            cards.append(
-                LHCard(
-                    label: String(localized: "À faire"), seen: c.seen,
-                    kind: .stat(
-                        value: "\(snapshot.today.dueCount)",
-                        detail: late > 0
-                            ? String(localized: "dont \(late) en retard") : String(localized: "aujourd'hui"),
-                        detailTone: late > 0 ? .late : .faint), size: .small))
+            var todo = LHCard(
+                label: String(localized: "À faire"), seen: c.seen,
+                kind: .stat(
+                    value: "\(snapshot.today.dueCount)",
+                    detail: late > 0
+                        ? String(localized: "dont \(late) en retard") : String(localized: "aujourd'hui"),
+                    detailTone: late > 0 ? .late : .faint), size: .small)
+            // La carte mène à la page des échéances (si Portal la sert).
+            todo.opensPage = LHPlan.duesPageID
+            cards.append(todo)
         }
         return cards
     }

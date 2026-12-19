@@ -14,6 +14,8 @@ public final class LighthouseStore {
     public private(set) var feed = FeedState(paired: true)
     /// Le message du dernier geste, et le ↶ qui le défait ; il s'efface seul (30 s avec ↶, 5 s sans).
     public private(set) var feedback: LHFeedback?
+    /// Tâches cochées à l'instant : leur rond est rempli avant la confirmation de Portal, jusqu'au rafraîchissement.
+    public private(set) var completing: Set<String> = []
     @ObservationIgnored private let client: PortalClient
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
@@ -115,12 +117,19 @@ public final class LighthouseStore {
     /// Portal sait recevoir des gestes et répond : sinon les cartes n'affichent aucun bouton d'écriture.
     public var canAct: Bool { feed.server?.supports("gestes") == true && feed.status == .live }
 
+    /// Portal sait cocher et reporter des tâches (capacité « taches ») : sinon, ni rond ni menu sur les lignes.
+    public var canActOnTasks: Bool { feed.server?.supports("taches") == true && feed.status == .live }
+
     /// Envoie un geste, montre ce que Portal en dit (avec ↶ s'il est annulable), puis relit le tiroir. Un seul geste
     /// à la fois : un second clic pendant l'envoi est ignoré.
     public func perform(_ gesture: LHGestureRequest) async {
-        guard canAct, !sending else { return }
+        guard canAct || canActOnTasks, !sending else { return }
         sending = true
         defer { sending = false }
+        // Cocher : le rond se remplit tout de suite ; la ligne disparaît au rafraîchissement suivant.
+        let ticked = gesture.gesture == "terminer" ? gesture.taskID : nil
+        if let ticked { completing.insert(ticked) }
+        defer { if let ticked { completing.remove(ticked) } }
         switch await client.perform(gesture) {
         case .done(let reply):
             show(LHFeedback(message: reply.message, undoID: reply.isUndoable ? reply.undoID : nil))

@@ -75,6 +75,12 @@ public enum PhareHost {
     /// de contenu). Rien en édition de l'Aperçu ni pendant une capture de débogage. À poser au lancement.
     @MainActor public static var onDrawerEvent: ((DrawerEvent) -> Void)?
 
+    /// Point d'extension : change la page du tiroir (une carte d'une édition qui en mène à une autre). Branché sur le
+    /// tiroir par son contrôleur ; sans effet si la page n'est pas disponible ou si le tiroir n'existe pas encore.
+    @MainActor public static var drawerPageRequest: ((DrawerPageID) -> Void)?
+
+    @MainActor public static func showDrawerPage(_ id: DrawerPageID) { drawerPageRequest?(id) }
+
     static var appName: String { configuration.appName }
     static var theme: PhareTheme { configuration.theme }
     static var sources: [any DrawerPageSource] { configuration.pageSources }

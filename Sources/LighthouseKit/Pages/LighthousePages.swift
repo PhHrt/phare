@@ -23,15 +23,17 @@ class LighthousePage: DrawerPageSource {
     private func context(availableHeight: CGFloat, now: Date) -> LHPlan.Context {
         LHPlan.Context(
             snapshot: store.feed.snapshot, status: store.feed.status, privacy: store.privacy, now: now,
-            availableHeight: availableHeight, gestures: store.canAct, feedback: store.feedback)
+            availableHeight: availableHeight, gestures: store.canAct, feedback: store.feedback,
+            tasks: store.canActOnTasks, completing: store.completing)
     }
 
     /// Les cartes du plan, dessinées ; leurs boutons envoient leurs gestes au store.
     func drawn(_ plan: [LHCard]) -> [DrawerCard] {
         let perform: GestureHandler = { [store] request in Task { await store.perform(request) } }
+        let open: PageHandler = { PhareHost.showDrawerPage(DrawerPageID(rawValue: $0)) }
         return plan.enumerated().map { index, card in
             DrawerCard(spec: .init(id: index, size: card.size, height: card.height)) {
-                LighthouseCardView(card: card, perform: perform)
+                LighthouseCardView(card: card, perform: perform, openPage: open)
             }
         }
     }
@@ -73,7 +75,7 @@ final class CalendarPage: LighthousePage {
 
 @MainActor
 final class DuesPage: LighthousePage {
-    static let pageID = "echeances"
+    static let pageID = LHPlan.duesPageID
     init(store: LighthouseStore) {
         super.init(id: Self.pageID, title: String(localized: "Échéances"), store: store)
     }

@@ -5,7 +5,9 @@ extension LHPlan {
     /// Cartes de la page « Courrier » : deux compteurs sur 24 h, puis les tâches tirées des mails (titres seulement,
     /// jamais d'objet ni d'expéditeur). Les titres `sensible` sont remplacés par leur nombre quand il faut masquer.
     /// Sans photo : rien.
-    public static func mail(_ c: Context) -> [LHCard] {
+    public static func mail(_ c: Context) -> [LHCard] { withFeedback(c, mailCards) }
+
+    private static func mailCards(_ c: Context) -> [LHCard] {
         guard let snapshot = c.snapshot else { return [] }
         let seen = c.seen
         let mail = snapshot.mail
@@ -28,7 +30,8 @@ extension LHPlan {
                 .row(
                     LHRow(
                         title: MailTitle.clean(t.title),
-                        detail: LHFormat.dueNote(t.due, calendar: c.calendar, locale: c.locale), stacked: true))
+                        detail: LHFormat.dueNote(t.due, calendar: c.calendar, locale: c.locale), stacked: true,
+                        task: taskRef(id: t.id, mailLink: t.mailLink, fromMail: true, c)))
             }
             // Autant de tâches que la place le permet (après les compteurs et ce qui suit), puis « + N autres ».
             var below: [LHCard] = footerNotes(c)

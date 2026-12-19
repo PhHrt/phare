@@ -10,7 +10,15 @@ extension LHPlan {
     /// Cartes de la page « Échéances » : en retard, puis les 14 jours groupés par jour, puis les validités. Autant de
     /// lignes que la hauteur de la page le permet (les plus proches d'abord), le reste devient « + N autres ».
     /// Sans photo : rien (la page n'existe pas encore).
-    public static func dues(_ c: Context) -> [LHCard] {
+    public static func dues(_ c: Context) -> [LHCard] { withFeedback(c, duesCards) }
+
+    /// Une échéance en ligne : le rond (cocher), le clic (ouvrir le mail ou le rappel) et le menu passent par `task`.
+    private static func duesTask(_ d: LHDue, _ c: Context) -> LHTaskRef? {
+        taskRef(
+            id: d.id, mailLink: d.mailLink, fromMail: d.mailLink != nil || d.title.hasPrefix("📧"), c)
+    }
+
+    private static func duesCards(_ c: Context) -> [LHCard] {
         guard let snapshot = c.snapshot else { return [] }
         let cal = c.calendar
         let seen = c.seen
@@ -32,7 +40,8 @@ extension LHPlan {
                 items.append(
                     .row(
                         LHRow(
-                            time: day, timeTone: .late, title: d.title, list: ListName.display(d.list))))
+                            time: day, timeTone: .late, title: d.title, list: ListName.display(d.list),
+                            task: duesTask(d, c))))
             }
         }
         var lastDay: Date?
@@ -50,7 +59,7 @@ extension LHPlan {
                 .row(
                     LHRow(
                         time: time, timeTone: d.hasTime ? .normal : .faint, title: d.title,
-                        list: ListName.display(d.list))))
+                        list: ListName.display(d.list), task: duesTask(d, c))))
         }
 
         let notes = footerNotes(c)

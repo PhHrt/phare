@@ -20,6 +20,33 @@ public enum LHTone: Equatable, Sendable {
     case normal, faint, soon, late
 }
 
+/// La tâche (Rappels) qu'une ligne représente : de quoi la cocher, la reporter, l'ouvrir.
+public struct LHTaskRef: Equatable, Sendable {
+    public var id: String
+    /// Adresse du mail d'origine (`message://…`) ; nil si la tâche n'en vient pas, ou si elle est masquée.
+    public var mailLink: String?
+    /// Tirée d'un mail : « Pas pertinent » est proposé.
+    public var fromMail: Bool
+    /// Portal sait cocher et reporter : le rond et le menu s'affichent.
+    public var actionable: Bool
+    /// Cochée à l'instant (le rond se remplit avant que Portal ait confirmé).
+    public var done: Bool
+    /// Toucher la ligne l'ouvre (jamais une tâche de mail masquée : son titre est caché).
+    public var canOpen: Bool
+
+    public init(
+        id: String, mailLink: String? = nil, fromMail: Bool = false, actionable: Bool = false, done: Bool = false,
+        canOpen: Bool = true
+    ) {
+        self.id = id
+        self.mailLink = mailLink
+        self.fromMail = fromMail
+        self.actionable = actionable
+        self.done = done
+        self.canOpen = canOpen
+    }
+}
+
 /// Une ligne d'une carte-liste : heure (ou jour), titre, liste d'origine.
 public struct LHRow: Equatable, Sendable {
     public var time: String
@@ -32,10 +59,14 @@ public struct LHRow: Equatable, Sendable {
     public var stacked: Bool
     /// Toucher la ligne ouvre l'app Calendrier.
     public var opensCalendar: Bool
+    /// La tâche derrière la ligne (échéance, tâche de mail) ; nil pour un rendez-vous.
+    public var task: LHTaskRef?
     public init(
         time: String = "", timeTone: LHTone = .normal, title: String, list: String? = nil, detail: String? = nil,
-        detailTone: LHTone = .faint, stacked: Bool = false, opensCalendar: Bool = false
+        detailTone: LHTone = .faint, stacked: Bool = false, opensCalendar: Bool = false,
+        task: LHTaskRef? = nil
     ) {
+        self.task = task
         self.opensCalendar = opensCalendar
         self.stacked = stacked
         self.time = time
@@ -99,6 +130,8 @@ public struct LHCard: Equatable, Sendable {
     public var kind: LHCardKind
     public var size: DrawerCardSize
     public var height: CGFloat
+    /// Toucher la carte emmène sur cette page du tiroir (identifiant de page).
+    public var opensPage: String?
 
     public init(label: String, seen: String? = nil, kind: LHCardKind, size: DrawerCardSize = .wide) {
         self.label = label
@@ -184,6 +217,9 @@ public enum LHSizing {
 /// Le choix des cartes de chaque page, à partir de la photo, de l'état de la connexion et de la discrétion.
 /// Pur : l'heure, le calendrier et la langue sont donnés.
 public enum LHPlan {
+    /// L'identifiant de la page « Échéances » (le contrat) : l'Aperçu y mène.
+    public static let duesPageID = "echeances"
+
     public struct Context: Sendable {
         public var snapshot: LHSnapshot?
         public var status: FeedStatus
@@ -196,12 +232,18 @@ public enum LHPlan {
         public var gestures: Bool
         /// Le message du dernier geste, et le ↶ qui le défait.
         public var feedback: LHFeedback?
+        /// Portal sait cocher et reporter les tâches (capacité « taches », connexion vivante).
+        public var tasks: Bool
+        /// Tâches cochées à l'instant, pas encore confirmées : leur rond est déjà rempli.
+        public var completing: Set<String>
 
         public init(
             snapshot: LHSnapshot?, status: FeedStatus, privacy: LHPrivacy = .open, now: Date,
             availableHeight: CGFloat = 700, calendar: Calendar = .current, locale: Locale = .current,
-            gestures: Bool = true, feedback: LHFeedback? = nil
+            gestures: Bool = true, feedback: LHFeedback? = nil, tasks: Bool = true, completing: Set<String> = []
         ) {
+            self.tasks = tasks
+            self.completing = completing
             self.gestures = gestures
             self.feedback = feedback
             self.snapshot = snapshot
@@ -218,6 +260,27 @@ public enum LHPlan {
             if case .offline(let last) = status { return Freshness.seenAt(last, calendar: calendar) }
             return nil
         }
+    }
+
+    // MARK: Tâches
+
+    /// La cible d'une ligne de tâche ; nil sans identifiant. `mailLink` n'est gardé que s'il est lisible et que rien
+    /// n'est masqué.
+    static func taskRef(id: String, mailLink: String?, fromMail: Bool, _ c: Context) -> LHTaskRef? {
+        guard !id.isEmpty else { return nil }
+        let masked = c.privacy.maskReason != nil
+        return LHTaskRef(
+            id: id, mailLink: masked ? nil : mailLink, fromMail: fromMail, actionable: c.tasks,
+            done: c.completing.contains(id), canOpen: !(fromMail && masked))
+    }
+
+    /// Le message du dernier geste (et son ↶) en tête d'une page, qui rend sa place au reste. Sans cartes, rien.
+    static func withFeedback(_ c: Context, _ build: (Context) -> [LHCard]) -> [LHCard] {
+        guard let line = feedbackCards(c).first else { return build(c) }
+        var inner = c
+        inner.availableHeight -= line.height + DrawerLayout.spacing
+        let cards = build(inner)
+        return cards.isEmpty ? [] : [line] + cards
     }
 
     // MARK: États sans photo

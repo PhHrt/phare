@@ -108,11 +108,14 @@ public struct LHDue: Equatable, Sendable, Decodable, Identifiable {
     public var isLate: Bool
     /// Rien dans le calendrier « Portal » ne la nomme.
     public var hasNoSlot: Bool
+    /// Adresse du mail d'où la tâche est tirée (`message://…`), s'il y en a un.
+    public var mailLink: String?
 
     public init(
         id: String = "", title: String = "", list: String = "", due: Date? = nil, hasTime: Bool = false,
-        isLate: Bool = false, hasNoSlot: Bool = false
+        isLate: Bool = false, hasNoSlot: Bool = false, mailLink: String? = nil
     ) {
+        self.mailLink = mailLink
         self.id = id
         self.title = title
         self.list = list
@@ -122,14 +125,16 @@ public struct LHDue: Equatable, Sendable, Decodable, Identifiable {
         self.hasNoSlot = hasNoSlot
     }
 
-    private enum K: String, CodingKey { case id_tache, titre, liste, echeance, heure, en_retard, sans_creneau }
+    private enum K: String, CodingKey {
+        case id_tache, titre, liste, echeance, heure, en_retard, sans_creneau, lien_mail
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         self.init(
             id: c.value(.id_tache, ""), title: c.value(.titre, ""), list: c.value(.liste, ""), due: c.date(.echeance),
             hasTime: c.value(.heure, false), isLate: c.value(.en_retard, false),
-            hasNoSlot: c.value(.sans_creneau, false))
+            hasNoSlot: c.value(.sans_creneau, false), mailLink: c.value(.lien_mail, nil as String?))
     }
 }
 
@@ -158,22 +163,27 @@ public struct LHMailTask: Equatable, Sendable, Decodable, Identifiable {
     public var due: Date?
     /// Le titre peut nommer un service ou un correspondant : à masquer pendant un partage d'écran.
     public var isSensitive: Bool
+    /// Adresse du mail d'où la tâche est tirée (`message://…`), s'il y en a un.
+    public var mailLink: String?
 
-    public init(id: String = "", title: String = "", due: Date? = nil, isSensitive: Bool = true) {
+    public init(
+        id: String = "", title: String = "", due: Date? = nil, isSensitive: Bool = true, mailLink: String? = nil
+    ) {
+        self.mailLink = mailLink
         self.id = id
         self.title = title
         self.due = due
         self.isSensitive = isSensitive
     }
 
-    private enum K: String, CodingKey { case id_tache, titre, echeance, sensible }
+    private enum K: String, CodingKey { case id_tache, titre, echeance, sensible, lien_mail }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         // Sans indication, on masque : mieux vaut cacher un titre inoffensif qu'en montrer un sensible.
         self.init(
             id: c.value(.id_tache, ""), title: c.value(.titre, ""), due: c.date(.echeance),
-            isSensitive: c.value(.sensible, true))
+            isSensitive: c.value(.sensible, true), mailLink: c.value(.lien_mail, nil as String?))
     }
 }
 

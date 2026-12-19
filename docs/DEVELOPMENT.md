@@ -82,6 +82,11 @@ LighthouseCore + PhareUI ← LighthouseKit ← Lighthouse    (client, jeton, pag
   dans `Tests/LighthouseCoreTests/Fixtures/` (elles ne contiennent que des données inventées).
 - **Appairage** : onglet de réglages « Lighthouse », code à 8 caractères donné par l'admin de Portal, échangé par
   `POST /api/lh/appairer` contre un jeton gardé dans `~/Library/Application Support/io.github.phhrt.lighthouse/jeton` (0600, dossier 0700 ; repris une fois du trousseau pour un appairage antérieur au 16/12).
+- **Gestes sur les tâches** (capacité `taches`, tiroir vivant) : rond à gauche des échéances et des tâches de mails (clic = `terminer`,
+  rempli tout de suite), clic droit = `demain` / `pas_pertinent` (tâches de mails), `POST /api/lh/geste` avec `id_tache`, message
+  et ↶ en tête de la page courante. Cliquer une ligne ouvre le mail (`message://` seulement) ou le rappel
+  (`x-apple-reminderkit://`, repli sur l'app Rappels) : décision pure dans `LHItemOpening`, sans la capacité aussi. La carte « À faire »
+  de l'Aperçu mène aux Échéances par `PhareHost.showDrawerPage`, autre point d'extension générique du socle.
 - **Sobriété** : une requête à l'ouverture du tiroir (`If-None-Match`), puis une par minute tant qu'il est ouvert ;
   fermé, ni requête ni minuterie. La dernière photo reste en mémoire seulement.
 - **Debug** : `defaults write io.github.phhrt.lighthouse debugCommands -bool YES`, puis

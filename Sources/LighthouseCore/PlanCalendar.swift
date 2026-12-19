@@ -24,6 +24,8 @@ public struct LHTimeMark: Equatable, Sendable, Identifiable {
     public var title: String
     public var timeText: String
     public var y: CGFloat
+    /// La tâche derrière le repère : le toucher l'ouvre.
+    public var task: LHTaskRef?
 }
 
 /// Une graduation de la frise (« 16:00 »).
@@ -82,7 +84,9 @@ extension LHPlan {
 
     /// Cartes de la page « Calendrier » : aujourd'hui en frise, puis les six jours suivants en liste compacte,
     /// le tout dans `availableHeight`. Sans photo : rien ; avec un Portal qui n'envoie pas le calendrier : rien non plus.
-    public static func calendar(_ c: Context) -> [LHCard] {
+    public static func calendar(_ c: Context) -> [LHCard] { withFeedback(c, calendarCards) }
+
+    private static func calendarCards(_ c: Context) -> [LHCard] {
         if let states = stateCards(c) { return states }
         guard let snapshot = c.snapshot, let feed = snapshot.calendar else { return [] }
         let seen = c.seen
@@ -111,7 +115,7 @@ extension LHPlan {
 
         var cards: [LHCard] = []
         let today = layout.todayItems(items)
-        if let timeline = timeline(today, layout: layout, maxHeight: frameRoom - LHSizing.chrome) {
+        if let timeline = timeline(today, layout: layout, maxHeight: frameRoom - LHSizing.chrome, context: c) {
             cards.append(LHCard(label: String(localized: "Aujourd'hui"), seen: seen, kind: .timeline(timeline)))
         } else if upcoming.isEmpty {
             cards.append(
@@ -138,7 +142,9 @@ extension LHPlan {
 
     /// La frise d'aujourd'hui, ou nil quand il n'y a rien à montrer (plus rien aujourd'hui).
     /// `maxHeight` : la place du contenu de la carte ; l'échelle des heures s'y adapte (16 à 32 pt l'heure).
-    static func timeline(_ today: CalendarLayout.Today, layout: CalendarLayout, maxHeight: CGFloat) -> LHTimeline? {
+    static func timeline(
+        _ today: CalendarLayout.Today, layout: CalendarLayout, maxHeight: CGFloat, context: Context
+    ) -> LHTimeline? {
         var banner = today.allDay.map(\.title)
         if banner.count > bannerMaxLines {
             let more = banner.count - (bannerMaxLines - 1)
@@ -225,7 +231,7 @@ extension LHPlan {
         let marks = today.timed.filter { $0.kind == .deadline }.map {
             LHTimeMark(
                 id: $0.id, title: $0.title, timeText: Agenda.clock($0.start, calendar: cal),
-                y: min(y($0.start), body))
+                y: min(y($0.start), body), task: deadlineTask($0, context))
         }
         return LHTimeline(
             banner: banner, ticks: ticks, gaps: gaps, blocks: blocks, marks: marks,
@@ -300,14 +306,23 @@ extension LHPlan {
                 last > first
                 ? "\(LHFormat.shortWeekdayDay(item.start, calendar: c.calendar, locale: c.locale)) → \(LHFormat.dayMonth(last, calendar: c.calendar, locale: c.locale))"
                 : String(localized: "Journée")
-            return LHRow(title: item.title, detail: range, opensCalendar: item.kind != .deadline)
+            return LHRow(
+                title: item.title, detail: range, opensCalendar: item.kind != .deadline,
+                task: item.kind == .deadline ? deadlineTask(item, c) : nil)
         }
         let time = Agenda.clock(item.start, calendar: c.calendar)
         if item.kind == .deadline {
-            return LHRow(time: time, title: item.title, detail: String(localized: "échéance"), opensCalendar: false)
+            return LHRow(
+                time: time, title: item.title, detail: String(localized: "échéance"), opensCalendar: false,
+                task: deadlineTask(item, c))
         }
         return LHRow(
             time: time, title: item.title, detail: item.place.isEmpty ? nil : item.place, opensCalendar: true)
+    }
+
+    /// Une échéance du calendrier : son identifiant est celui de la tâche.
+    static func deadlineTask(_ item: LHCalendarItem, _ c: Context) -> LHTaskRef? {
+        taskRef(id: item.id, mailLink: nil, fromMail: false, c)
     }
 
     /// Ce qui tient dans `maxHeight` ; le reste devient « + N autres » (au moins un jour et sa première ligne).

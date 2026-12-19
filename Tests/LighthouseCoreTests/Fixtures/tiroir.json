@@ -84,7 +84,8 @@
   ],
   "echeances": [
     {"id_tache": "T-EXEMPLE-1", "titre": "Quiz d'exemple", "liste": "Études", "echeance": "2030-03-13T09:00:00+01:00",
-     "heure": true, "en_retard": false, "sans_creneau": true, "sensible": false},
+     "heure": true, "en_retard": false, "sans_creneau": true, "sensible": false,
+     "lien_mail": "message://%3Cexemple-0%40exemple.invalid%3E"},
     {"id_tache": "T-EXEMPLE-2", "titre": "Rendre le dossier d'exemple", "liste": "Projets",
      "echeance": "2030-03-11T00:00:00+01:00", "heure": false, "en_retard": true, "sans_creneau": false, "sensible": false},
     {"id_tache": "T-EXEMPLE-9", "titre": "📧 Déposer le document · Service d'exemple", "liste": "Inbox",

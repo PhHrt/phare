@@ -11,6 +11,18 @@ enum CalendarOpener {
     }
 }
 
+/// Ouvre ce que `LHItemOpening` a décidé : le mail dans Mail, le rappel dans Rappels (ou l'app Rappels si le
+/// système ne sait pas ouvrir l'adresse du rappel). Un appel mince ; la décision est testée dans LighthouseCore.
+enum TaskOpener {
+    @MainActor static func open(_ plan: LHOpenPlan) {
+        if NSWorkspace.shared.open(plan.url) { return }
+        guard let id = plan.fallbackBundleID,
+            let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+        else { return }
+        NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
+    }
+}
+
 /// La frise d'aujourd'hui : journées entières en bandeau, échelle des heures, blocs à leur durée, repères
 /// d'échéance et ligne « maintenant ». Les positions et hauteurs viennent du plan (`LHTimeline`).
 struct TimelineView: View {
@@ -119,7 +131,22 @@ struct TimelineView: View {
         .offset(x: Self.gutter + column * CGFloat(block.column), y: block.y)
     }
 
+    @ViewBuilder
     private func markView(_ mark: LHTimeMark) -> some View {
+        if let task = mark.task, let plan = LHItemOpening.plan(for: task) {
+            Button {
+                TaskOpener.open(plan)
+            } label: {
+                markLabel(mark).contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .offset(x: Self.gutter + 4, y: mark.y - 7)
+        } else {
+            markLabel(mark).offset(x: Self.gutter + 4, y: mark.y - 7)
+        }
+    }
+
+    private func markLabel(_ mark: LHTimeMark) -> some View {
         HStack(spacing: 4) {
             Image(systemName: "diamond.fill").font(.system(size: 6)).foregroundStyle(theme.accent)
             Text("\(mark.timeText) \(mark.title)")
@@ -131,7 +158,6 @@ struct TimelineView: View {
         .frame(height: 14)
         .background(.black.opacity(0.55), in: Capsule())
         .fixedSize()
-        .offset(x: Self.gutter + 4, y: mark.y - 7)
     }
 }
 

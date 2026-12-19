@@ -1,3 +1,5 @@
+import LighthouseCore
+import PhareCore
 import PhareUI
 import SwiftUI
 
@@ -7,6 +9,12 @@ public enum LighthouseEdition {
     @MainActor
     public static func configuration() -> PhareConfiguration {
         let store = LighthouseStore()
+        PhareHost.onDrawerEvent = { event in
+            switch event {
+            case .opened: store.reportUsage(.opened)
+            case .pageShown(let id): if let usage = LHUsageEvent.pageShown(id.rawValue) { store.reportUsage(usage) }
+            }
+        }
         return PhareConfiguration(
             appName: "Lighthouse",
             pageSources: [

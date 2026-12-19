@@ -33,7 +33,7 @@ struct ContractTests {
         #expect(e.version == 1)
         #expect(e.servedVersions == [1])
         #expect(e.pages == ["calendrier", "a_caser", "echeances", "courrier"])
-        #expect(e.supports("gestes") && !e.supports("autre"))
+        #expect(e.supports("gestes") && e.supports("usage") && !e.supports("autre"))
         #expect(e.servesSupportedVersion)
         #expect(e.serves(page: "courrier"))
         #expect(!e.serves(page: "inconnue"))

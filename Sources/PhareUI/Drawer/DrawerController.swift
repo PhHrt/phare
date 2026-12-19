@@ -13,6 +13,11 @@ final class DrawerController {
     private var dwellTask: Task<Void, Never>?
     private var closeTask: Task<Void, Never>?
     private var hideTask: Task<Void, Never>?
+    // Compte d'usage (ouvertures, pages vues) : voir `PhareHost.onDrawerEvent`.
+    private var usage = DrawerUsageTracker()
+    private var usageTask: Task<Void, Never>?
+    /// Vrai pendant une capture de débogage : rien ne compte.
+    var usageMuted = false { didSet { refreshUsageSuspension() } }
     /// Ouvert par commande de debug : ne se referme ni à la souris ni au clic.
     private var pinned = false
     /// Ouvert par un dépôt de fichier : reste ouvert jusqu'à ce que le pointeur y soit entré puis sorti (3 s au moins).
@@ -47,6 +52,12 @@ final class DrawerController {
         island.onPointerMoved = { [weak self] in self?.pointerMoved() }
         island.onMouseDown = { [weak self] in self?.mouseDown() }
         model.requestClose = { [weak self] in self?.close() }
+        model.onSectionChange = { [weak self] page in
+            guard let self else { return }
+            self.usage.show(page: page, now: Date())
+            self.scheduleUsageCheck()
+        }
+        model.onEditingChange = { [weak self] _ in self?.refreshUsageSuspension() }
         islandModel.openLibraryDrawer = { [weak self] in self?.showLibrary() }
         // La fenêtre reste toujours posée, vide et transparente aux clics quand le tiroir est fermé (comme l'île) :
         // une fenêtre retirée puis remise réapparaît parfois sur un autre bureau quand des apps sont en plein écran.
@@ -289,6 +300,9 @@ final class DrawerController {
         // Les mesures (processeur, mémoire, réseau) tournent tant que le tiroir est ouvert.
         islandModel.drawerOpen = true
         PhareHost.drawerOpened()
+        let opened = usage.open(page: model.page, now: Date())
+        if !usageMuted { PhareHost.onDrawerEvent?(opened) }
+        scheduleUsageCheck()
         hideTask?.cancel()
         closeTask?.cancel()
         closeTask = nil
@@ -311,6 +325,23 @@ final class DrawerController {
         DispatchQueue.main.async { [weak self] in
             guard let self, self.isOpen else { return }
             withAnimation(animation) { self.model.shown = true }
+        }
+    }
+
+    private func refreshUsageSuspension() {
+        usage.setSuspended(usageMuted || model.editingOverview, now: Date())
+        scheduleUsageCheck()
+    }
+
+    /// Réveille le compte à l'échéance de la page affichée, puis émet « page vue » si elle est restée assez longtemps.
+    private func scheduleUsageCheck() {
+        usageTask?.cancel()
+        usageTask = nil
+        guard let delay = usage.delayUntilDue(now: Date()) else { return }
+        usageTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(Int(delay * 1000) + 20))
+            guard !Task.isCancelled, let self else { return }
+            if let event = self.usage.due(now: Date()) { PhareHost.onDrawerEvent?(event) }
         }
     }
 
@@ -339,6 +370,9 @@ final class DrawerController {
         model.finishEditing()
         islandModel.drawerOpen = false
         PhareHost.drawerClosed()
+        usage.close()
+        usageTask?.cancel()
+        usageTask = nil
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeIn(duration: 0.2)) { model.shown = false }
         hideTask?.cancel()
         hideTask = Task { [weak self] in

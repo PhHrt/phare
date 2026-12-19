@@ -81,6 +81,12 @@ public actor PortalClient {
         return LHGestureResult.parse(status: status, data: data)
     }
 
+    /// `POST /api/lh/usage` : un nombre à compter, rien d'autre. Sans attente ni nouvelle tentative ; toute erreur est ignorée.
+    public func reportUsage(_ event: LHUsageEvent) async {
+        guard let token = tokens.read(), let body = event.body() else { return }
+        _ = await send(path: "/api/lh/usage", token: token, etag: nil, method: "POST", body: body, timeout: 3)
+    }
+
     /// `POST /api/lh/appairer` : échange le code à 8 caractères contre le jeton, qui va dans son fichier protégé.
     public func pair(code: String) async -> PairOutcome {
         guard let normalized = PairingCode.normalize(code) else { return .refused(message: nil) }
@@ -103,11 +109,13 @@ public actor PortalClient {
     // MARK: Transport
 
     private func send(
-        path: String, token: String?, etag: String?, method: String = "GET", body: Data? = nil
+        path: String, token: String?, etag: String?, method: String = "GET", body: Data? = nil,
+        timeout: TimeInterval? = nil
     ) async -> (Int, Data, [String: String])? {
         guard let url = LHEndpoint.url(path: path), LHEndpoint.isAllowed(url) else { return nil }
         var request = URLRequest(url: url)
         request.httpMethod = method
+        if let timeout { request.timeoutInterval = timeout }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token { request.setValue(token, forHTTPHeaderField: LHEndpoint.tokenHeader) }
         if let etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }

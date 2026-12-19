@@ -15,7 +15,12 @@ final class DrawerModel {
     /// Section demandée (par la commande de debug, le dépôt d'un fichier, un point) : la page affichée est celle
     /// qui contient cette section (les sections tiennent ensemble quand elles tiennent).
     var page: DrawerPageID = PhareHost.sources.first?.id ?? .overview {
-        didSet { if page != oldValue { subpage = 0 } }
+        didSet {
+            if page != oldValue {
+                subpage = 0
+                onSectionChange(page)
+            }
+        }
     }
     /// Page dans la section (une section dont les cartes ne tiennent pas s'étend sur plusieurs pages).
     var subpage = 0
@@ -49,7 +54,12 @@ final class DrawerModel {
     // MARK: Édition de l'Aperçu
 
     /// Vrai pendant que l'Aperçu se modifie (crayon) : le tiroir ne se referme pas quand le pointeur part.
-    var editingOverview = false
+    var editingOverview = false {
+        didSet { if editingOverview != oldValue { onEditingChange(editingOverview) } }
+    }
+    /// Branchés sur le contrôleur (compte d'usage) : la section affichée change ; l'édition commence ou finit.
+    @ObservationIgnored var onSectionChange: (DrawerPageID) -> Void = { _ in }
+    @ObservationIgnored var onEditingChange: (Bool) -> Void = { _ in }
     /// Ce qu'on peut annuler dans la séance d'édition en cours ; vidé à « OK » et à la fermeture.
     private(set) var history = EditHistory<DrawerSetup>()
 

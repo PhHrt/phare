@@ -276,6 +276,8 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
     public var habits: [LHHabit]
     /// Le calendrier (aujourd'hui et les jours suivants) ; nil avec un Portal plus ancien : la page n'existe alors pas.
     public var calendar: LHCalendar?
+    /// Les groupes de tâches 📧 en doublon proposés au regroupement ; vide avec un Portal plus ancien.
+    public var duplicates: [LHDuplicateGroup]
 
     /// Portal parle un contrat plus récent que celui-ci : les champs connus sont lus, le reste ignoré.
     public var isFromNewerContract: Bool { version > Contract.supportedVersion }
@@ -283,8 +285,10 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
     public init(
         version: Int = Contract.supportedVersion, generatedAt: Date? = nil, freshness: LHFreshness = .init(),
         today: LHToday = .init(), dues: [LHDue] = [], validities: [LHValidity] = [], mail: LHMail = .init(),
-        toCast: [LHProposal] = [], habits: [LHHabit] = [], calendar: LHCalendar? = nil
+        toCast: [LHProposal] = [], habits: [LHHabit] = [], calendar: LHCalendar? = nil,
+        duplicates: [LHDuplicateGroup] = []
     ) {
+        self.duplicates = duplicates
         self.calendar = calendar
         self.toCast = toCast
         self.habits = habits
@@ -298,7 +302,8 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
     }
 
     private enum K: String, CodingKey {
-        case version, genere_a, fraicheur, aujourdhui, echeances, validites, courrier, a_caser, habitudes, calendrier
+        case version, genere_a, fraicheur, aujourdhui, echeances, validites, courrier, a_caser, habitudes, calendrier,
+            doublons
     }
 
     public init(from decoder: Decoder) throws {
@@ -308,7 +313,7 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
             freshness: c.value(.fraicheur, LHFreshness()), today: c.value(.aujourdhui, LHToday()),
             dues: c.list(.echeances), validities: c.list(.validites), mail: c.value(.courrier, LHMail()),
             toCast: c.list(.a_caser), habits: c.list(.habitudes),
-            calendar: c.value(.calendrier, nil as LHCalendar?))
+            calendar: c.value(.calendrier, nil as LHCalendar?), duplicates: c.list(.doublons))
     }
 
     /// Lit une réponse de `/api/lh/tiroir`. Échoue seulement si ce n'est pas un objet JSON.

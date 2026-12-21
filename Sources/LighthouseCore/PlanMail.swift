@@ -5,7 +5,16 @@ extension LHPlan {
     /// Cartes de la page « Courrier » : deux compteurs sur 24 h, puis les tâches tirées des mails (titres seulement,
     /// jamais d'objet ni d'expéditeur). Les titres `sensible` sont remplacés par leur nombre quand il faut masquer.
     /// Sans photo : rien.
-    public static func mail(_ c: Context) -> [LHCard] { withFeedback(c, mailCards) }
+    public static func mail(_ c: Context) -> [LHCard] { withFeedback(c, mailPage) }
+
+    /// Le bandeau « Doublons » en tête (s'il y a des groupes), qui rend sa place au reste de la page.
+    private static func mailPage(_ c: Context) -> [LHCard] {
+        guard c.snapshot != nil else { return [] }
+        guard let banner = duplicatesCard(c) else { return mailCards(c) }
+        var inner = c
+        inner.availableHeight -= banner.height + DrawerLayout.spacing
+        return [banner] + mailCards(inner)
+    }
 
     private static func mailCards(_ c: Context) -> [LHCard] {
         guard let snapshot = c.snapshot else { return [] }

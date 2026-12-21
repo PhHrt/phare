@@ -140,6 +140,8 @@ public enum LHCardKind: Equatable, Sendable {
     case feedback(LHFeedbackLine)
     /// La frise d'aujourd'hui (page « Calendrier »).
     case timeline(LHTimeline)
+    /// Le bandeau « Doublons » de la page Courrier.
+    case duplicates(LHDuplicatesCard)
 }
 
 /// Une carte du tiroir : ce qu'elle montre, sa taille et sa hauteur (calculée du contenu, comme `DrawerSizing`).
@@ -217,6 +219,7 @@ public enum LHSizing {
         case .question(let q): return chrome + q.contentHeight
         case .feedback: return feedbackLine
         case .timeline(let t): return chrome + t.contentHeight
+        case .duplicates(let d): return chrome + d.contentHeight
         }
     }
 
@@ -259,13 +262,23 @@ public enum LHPlan {
         public var completing: Set<String>
         /// Groupes de tâches de mails dépliés (clés de `LHMailGroup`), en mémoire seulement.
         public var expandedMailGroups: Set<String>
+        /// Portal sait regrouper les doublons (capacité « doublons », connexion vivante).
+        public var duplicates: Bool
+        /// Le bandeau « Doublons » est déplié (en mémoire seulement).
+        public var expandedDuplicates: Bool
+        /// Groupes de doublons dont un geste attend la réponse de Portal.
+        public var busyDuplicates: Set<String>
 
         public init(
             snapshot: LHSnapshot?, status: FeedStatus, privacy: LHPrivacy = .open, now: Date,
             availableHeight: CGFloat = 700, calendar: Calendar = .current, locale: Locale = .current,
             gestures: Bool = true, feedback: LHFeedback? = nil, tasks: Bool = true, completing: Set<String> = [],
-            expandedMailGroups: Set<String> = []
+            expandedMailGroups: Set<String> = [], duplicates: Bool = false, expandedDuplicates: Bool = false,
+            busyDuplicates: Set<String> = []
         ) {
+            self.duplicates = duplicates
+            self.expandedDuplicates = expandedDuplicates
+            self.busyDuplicates = busyDuplicates
             self.expandedMailGroups = expandedMailGroups
             self.tasks = tasks
             self.completing = completing

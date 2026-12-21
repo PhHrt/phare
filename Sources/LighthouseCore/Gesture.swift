@@ -13,11 +13,14 @@ public struct LHGestureRequest: Equatable, Sendable {
     public var actionID: String?
     /// La tâche visée (gestes `terminer`, `demain`, `pas_pertinent`).
     public var taskID: String?
+    /// Le groupe de doublons visé (gestes `regrouper`, `pas_doublon`).
+    public var groupID: String?
 
     public init(
         gesture: String, proposalID: String? = nil, habit: String? = nil, slot: LHSlot? = nil, day: String? = nil,
-        value: Double? = nil, actionID: String? = nil, taskID: String? = nil
+        value: Double? = nil, actionID: String? = nil, taskID: String? = nil, groupID: String? = nil
     ) {
+        self.groupID = groupID
         self.taskID = taskID
         self.gesture = gesture
         self.proposalID = proposalID
@@ -48,8 +51,18 @@ public struct LHGestureRequest: Equatable, Sendable {
         LHGestureRequest(gesture: "pas_pertinent", taskID: taskID)
     }
 
+    /// Regroupe les tâches du groupe de doublons : la gardée absorbe les autres (cochées, jamais supprimées).
+    public static func regroup(groupID: String) -> LHGestureRequest {
+        LHGestureRequest(gesture: "regrouper", groupID: groupID)
+    }
+
+    /// « Pas un doublon » : écarte le groupe.
+    public static func notDuplicate(groupID: String) -> LHGestureRequest {
+        LHGestureRequest(gesture: "pas_doublon", groupID: groupID)
+    }
+
     /// Le corps JSON du contrat (`geste`, `id_proposition`, `habitude`, `creneau`, `jour`, `valeur`, `id_action`,
-    /// `id_tache`).
+    /// `id_tache`, `id_groupe`).
     public func body() -> Data? {
         var json: [String: Any] = ["geste": gesture]
         if let proposalID { json["id_proposition"] = proposalID }
@@ -58,6 +71,7 @@ public struct LHGestureRequest: Equatable, Sendable {
         if let value { json["valeur"] = value }
         if let actionID { json["id_action"] = actionID }
         if let taskID { json["id_tache"] = taskID }
+        if let groupID { json["id_groupe"] = groupID }
         if let start = slot?.start, let end = slot?.end {
             json["creneau"] = ["debut": ISODate.format(start), "fin": ISODate.format(end)]
         }
@@ -71,6 +85,8 @@ public struct LHGestureReply: Equatable, Sendable {
     /// Le geste peut être défait avec `undoID`.
     public var isUndoable: Bool
     public var undoID: String?
+    /// Portal a fait ce qui était demandé (`ok` du contrat) ; faux : le message dit pourquoi, rien n'a changé.
+    public var isOK: Bool = true
 }
 
 /// Le résultat d'un geste, lu depuis le statut et le corps de la réponse. Pur : testé sur les exemples du contrat.
@@ -94,7 +110,8 @@ public enum LHGestureResult: Equatable, Sendable {
             let undoable = (json?["annulable"] as? Bool ?? false) && !(undo ?? "").isEmpty
             return .done(
                 LHGestureReply(
-                    message: (json?["message"] as? String) ?? "", isUndoable: undoable, undoID: undoable ? undo : nil))
+                    message: (json?["message"] as? String) ?? "", isUndoable: undoable, undoID: undoable ? undo : nil,
+                    isOK: json?["ok"] as? Bool ?? true))
         case 409:
             let wrapper = (try? JSONDecoder().decode(NewProposals.self, from: data))?.proposals ?? []
             return .conflict(message: error ?? String(localized: "Ce créneau vient d'être pris."), proposals: wrapper)

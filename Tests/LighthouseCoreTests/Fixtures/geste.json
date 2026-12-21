@@ -1,7 +1,7 @@
 {
   "version": 1,
   "route": "POST /api/lh/geste",
-  "note": "Un seul point d'entrée pour les gestes des habitudes. En-tête X-Portal-Jeton (jeton Lighthouse). Corps : {geste, id_proposition | habitude, creneau?: {debut, fin}, jour?: AAAA-MM-JJ, valeur?: nombre, id_action?}. geste : poser, plus_tard, pas_cette_fois, pas_utile, reprendre, fait, version_courte, pas_fait, annuler. Gestes de tâche (lot 2, capacité « taches » de /api/lh/etat) : corps {geste: terminer | demain | pas_pertinent, id_tache} (id_tache présent dans l'export des tâches, sinon 400 « tâche inconnue » ; tout autre champ → 400) ; leur id_action vaut « tache:<id de la demande> » et annuler défait exactement cette action (« Annulé. »). Si la file des tâches n'aboutit pas : 200 {ok: false, annulable: false, message: « Portal n'a pas pu… »}. Toute écriture est journalisée et annulable : `annuler.id_action` se renvoie dans {geste: annuler, id_action}. Sans id_action, annuler défait le dernier geste. 409 = créneau pris (nouvelles propositions jointes) ; 400 = message lisible ; 401 sans jeton.",
+  "note": "Un seul point d'entrée pour les gestes des habitudes. En-tête X-Portal-Jeton (jeton Lighthouse). Corps : {geste, id_proposition | habitude, creneau?: {debut, fin}, jour?: AAAA-MM-JJ, valeur?: nombre, id_action?}. geste : poser, plus_tard, pas_cette_fois, pas_utile, reprendre, fait, version_courte, pas_fait, annuler. Gestes de tâche (lot 2, capacité « taches » de /api/lh/etat) : corps {geste: terminer | demain | pas_pertinent, id_tache} (id_tache présent dans l'export des tâches, sinon 400 « tâche inconnue » ; tout autre champ → 400) ; leur id_action vaut « tache:<id de la demande> » et annuler défait exactement cette action (« Annulé. »). Gestes de doublons (J0.47, capacité « doublons » de /api/lh/etat ; groupes dans la clé `doublons` du tiroir) : corps {geste: regrouper | pas_doublon, id_groupe} (id_groupe absent des groupes actuels → 400 « groupe inconnu » ; tout autre champ → 400). regrouper = une demande « regrouper » (la tâche du mail le plus ancien est gardée, les autres sont cochées, jamais supprimées) : id_action « tache:<id de la demande> », annulable comme un geste de tâche. pas_doublon écarte le groupe : id_action « doublon:<id_groupe> », annuler le remet. Si la file des tâches n'aboutit pas : 200 {ok: false, annulable: false, message: « Portal n'a pas pu… »}. Toute écriture est journalisée et annulable : `annuler.id_action` se renvoie dans {geste: annuler, id_action}. Sans id_action, annuler défait le dernier geste. 409 = créneau pris (nouvelles propositions jointes) ; 400 = message lisible ; 401 sans jeton.",
   "exemples": [
     {
       "requete": {
@@ -195,6 +195,48 @@
       "statut": 400,
       "reponse": {
         "erreur": "tâche inconnue"
+      }
+    },
+    {
+      "requete": {
+        "geste": "regrouper",
+        "id_groupe": "dbl:3f9c2a1b77"
+      },
+      "statut": 200,
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Regroupé : 2 tâches en une.",
+        "annulable": true,
+        "annuler": {
+          "id_action": "tache:20300312-090300-34ef56ab"
+        }
+      }
+    },
+    {
+      "requete": {
+        "geste": "pas_doublon",
+        "id_groupe": "dbl:5a1d0c9e42"
+      },
+      "statut": 200,
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Groupe écarté.",
+        "annulable": true,
+        "annuler": {
+          "id_action": "doublon:dbl:5a1d0c9e42"
+        }
+      }
+    },
+    {
+      "requete": {
+        "geste": "regrouper",
+        "id_groupe": "dbl:inconnu"
+      },
+      "statut": 400,
+      "reponse": {
+        "erreur": "groupe inconnu"
       }
     }
   ]

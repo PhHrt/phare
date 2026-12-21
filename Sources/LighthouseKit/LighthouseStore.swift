@@ -18,6 +18,10 @@ public final class LighthouseStore {
     public private(set) var completing: Set<String> = []
     /// Groupes de tâches de mails dépliés dans Courrier (clés de `LHMailGroup`) : en mémoire, jamais sur le disque.
     public private(set) var expandedMailGroups: Set<String> = []
+    /// Le bandeau « Doublons » de Courrier est déplié : en mémoire seulement.
+    public private(set) var duplicatesExpanded = false
+    /// Groupes de doublons dont un geste attend la réponse de Portal (boutons désactivés, indicateur).
+    public private(set) var busyDuplicates: Set<String> = []
     @ObservationIgnored private let client: PortalClient
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
@@ -124,6 +128,12 @@ public final class LighthouseStore {
     /// Portal sait cocher et reporter des tâches (capacité « taches ») : sinon, ni rond ni menu sur les lignes.
     public var canActOnTasks: Bool { feed.server?.supports("taches") == true && feed.status == .live }
 
+    /// Portal sait regrouper les doublons (capacité « doublons ») : sinon, pas de bandeau.
+    public var canActOnDuplicates: Bool { feed.server?.supports("doublons") == true && feed.status == .live }
+
+    /// Déplie ou replie le bandeau « Doublons ».
+    public func toggleDuplicates() { duplicatesExpanded.toggle() }
+
     /// Déplie ou replie un groupe de tâches de mails.
     public func toggleMailGroup(_ key: String) {
         if expandedMailGroups.contains(key) { expandedMailGroups.remove(key) } else { expandedMailGroups.insert(key) }
@@ -132,7 +142,14 @@ public final class LighthouseStore {
     /// Envoie un geste, montre ce que Portal en dit (avec ↶ s'il est annulable), puis relit le tiroir. Un seul geste
     /// à la fois : un second clic pendant l'envoi est ignoré.
     public func perform(_ gesture: LHGestureRequest) async {
-        guard canAct || canActOnTasks else { return }
+        guard canAct || canActOnTasks || canActOnDuplicates else { return }
+        // Un groupe de doublons : un seul geste à la fois par groupe, boutons désactivés pendant l'envoi.
+        let group = gesture.gesture == "annuler" ? nil : gesture.groupID
+        if let group {
+            guard !busyDuplicates.contains(group) else { return }
+            busyDuplicates.insert(group)
+        }
+        defer { if let group { busyDuplicates.remove(group) } }
         // Les gestes sur des tâches différentes partent en même temps (Portal les écrit d'un seul passage) : on ne
         // bloque que le même geste en double sur la même tâche. Les autres gestes restent un à la fois.
         if let task = gesture.taskID, gesture.gesture != "annuler" {
@@ -157,7 +174,8 @@ public final class LighthouseStore {
         switch await client.perform(gesture) {
         case .done(let reply):
             show(LHFeedback(message: reply.message, undoID: reply.isUndoable ? reply.undoID : nil))
-            await refresh()
+            // Un échec (`ok: false`) montre le message sans rien retirer : pas de relecture.
+            if reply.isOK { await refresh() }
         case .conflict(let message, let proposals):
             feed.replaceProposals(proposals)
             show(LHFeedback(message: message))

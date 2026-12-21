@@ -261,6 +261,10 @@ private struct RowView: View {
             guard let plan = LHItemOpening.plan(for: task) else { return nil }
             return { TaskOpener.open(plan) }
         }
+        if row.isSchool {
+            guard let plan = LHItemOpening.plan(mailLink: row.openLink) else { return nil }
+            return { TaskOpener.open(plan) }
+        }
         return row.opensCalendar ? { CalendarOpener.open() } : nil
     }
 

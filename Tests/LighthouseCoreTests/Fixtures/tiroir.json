@@ -31,7 +31,8 @@
       {"id": "EV-EXEMPLE-P1", "type": "bloc", "titre": "🇷🇺 Russe", "debut": "2030-03-12T21:00:00+01:00", "fin": "2030-03-12T21:30:00+01:00", "journee_entiere": false, "lieu": "", "sensible": false},
       {"id": "TACHE-EXEMPLE-1", "type": "echeance", "titre": "Rendre le devoir d'exemple", "debut": "2030-03-13T12:00:00+01:00", "fin": null, "journee_entiere": false, "lieu": "", "sensible": false},
       {"id": "EV-EXEMPLE-3", "type": "rendez_vous", "titre": "Vacances d'exemple", "debut": "2030-03-16T00:00:00+01:00", "fin": "2030-03-30T23:59:59+01:00", "journee_entiere": true, "lieu": "", "sensible": false}
-    ]
+    ],
+    "second_fuseau": {"zone": "Asia/Tokyo", "nom": "Tokyo", "decalage_min": 480}
   },
   "propositions": [],
   "a_caser": [
@@ -84,12 +85,15 @@
   ],
   "echeances": [
     {"id_tache": "T-EXEMPLE-1", "titre": "Quiz d'exemple", "liste": "Études", "echeance": "2030-03-13T09:00:00+01:00",
-     "heure": true, "en_retard": false, "sans_creneau": true, "sensible": false, "lien_mail": null},
+     "heure": true, "en_retard": false, "sans_creneau": true, "sensible": false, "lien_mail": null, "origine": "tache"},
     {"id_tache": "T-EXEMPLE-2", "titre": "Rendre le dossier d'exemple", "liste": "Projets",
-     "echeance": "2030-03-11T00:00:00+01:00", "heure": false, "en_retard": true, "sans_creneau": false, "sensible": false, "lien_mail": null},
+     "echeance": "2030-03-11T00:00:00+01:00", "heure": false, "en_retard": true, "sans_creneau": false, "sensible": false, "lien_mail": null, "origine": "tache"},
     {"id_tache": "T-EXEMPLE-9", "titre": "📧 Déposer le document · Service d'exemple", "liste": "Inbox",
      "echeance": "2030-03-14T00:00:00+01:00", "heure": false, "en_retard": false, "sans_creneau": true, "sensible": true,
-     "lien_mail": "message://%3Cexemple-1%40exemple.invalid%3E"}
+     "lien_mail": "message://%3Cexemple-1%40exemple.invalid%3E", "origine": "tache"},
+    {"id_tache": "", "titre": "Rendre le cas d'exemple", "liste": "", "echeance": "2030-03-15T23:59:00+01:00",
+     "heure": true, "en_retard": false, "sans_creneau": true, "sensible": false,
+     "lien_mail": "message://%3Cecole-1%40exemple.invalid%3E", "origine": "ecole"}
   ],
   "validites": [
     {"nom": "Validité d'exemple", "expire_le": "2030-04-05", "jours": 24}

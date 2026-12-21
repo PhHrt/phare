@@ -63,11 +63,17 @@ public struct LHRow: Equatable, Sendable {
     public var task: LHTaskRef?
     /// Ligne d'un groupe déplié : légèrement en retrait.
     public var indented: Bool
+    /// Échéance d'école : pas une tâche (ni rond ni menu), mais une ligne qui s'ouvre sur son mail.
+    public var isSchool: Bool
+    /// Adresse du mail d'une ligne qui n'est pas une tâche (échéance d'école) ; nil si masquée ou absente.
+    public var openLink: String?
     public init(
         time: String = "", timeTone: LHTone = .normal, title: String, list: String? = nil, detail: String? = nil,
         detailTone: LHTone = .faint, stacked: Bool = false, opensCalendar: Bool = false,
-        task: LHTaskRef? = nil, indented: Bool = false
+        task: LHTaskRef? = nil, indented: Bool = false, isSchool: Bool = false, openLink: String? = nil
     ) {
+        self.isSchool = isSchool
+        self.openLink = openLink
         self.indented = indented
         self.task = task
         self.opensCalendar = opensCalendar

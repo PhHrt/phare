@@ -85,8 +85,8 @@ struct PlanTests {
     @Test func offlineDatesEveryCardAndAddsTheNote() throws {
         let cards = LHPlan.calendar(
             ctx(try Fixture.snapshot(), status: .offline(lastSeen: Clock.date("2030-03-12T15:40:00+01:00"))))
-        #expect(cards.filter { $0.seen != nil }.allSatisfy { $0.seen == "vu à 15:40" })
-        #expect(cards.first?.seen == "vu à 15:40")
+        #expect(cards.filter { $0.seen != nil }.allSatisfy { $0.seen?.hasSuffix("vu à 15:40") == true })
+        #expect(cards.first?.seen?.hasSuffix("vu à 15:40") == true)  // précédé du second fuseau de la fixture
         #expect(cards.last?.kind == .note("Le cerveau ne répond pas · Phare continue seul"))
     }
 

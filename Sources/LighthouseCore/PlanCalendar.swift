@@ -109,6 +109,11 @@ extension LHPlan {
         let notesHeight = notes.reduce(CGFloat(0)) { $0 + calendarGap + $1.height }
         let room = c.availableHeight - notesHeight
 
+        // Le second fuseau (« Paris 08:12 (−7 h) ») à droite du libellé de la première carte, avec « vu à… » s'il y a lieu.
+        let zoneText = feed.secondZone?.headerText(now: c.now, local: cal.timeZone)
+        let headNote = [zoneText, seen].compactMap { $0 }.joined(separator: " · ")
+        let head = headNote.isEmpty ? nil : headNote
+
         let upcoming = upcomingItems(items, layout: layout, c: c)
         let minList = minListHeight
         let frameRoom = upcoming.isEmpty ? room : room - calendarGap - max(minList, room * 0.4)
@@ -116,16 +121,16 @@ extension LHPlan {
         var cards: [LHCard] = []
         let today = layout.todayItems(items)
         if let timeline = timeline(today, layout: layout, maxHeight: frameRoom - LHSizing.chrome, context: c) {
-            cards.append(LHCard(label: String(localized: "Aujourd'hui"), seen: seen, kind: .timeline(timeline)))
+            cards.append(LHCard(label: String(localized: "Aujourd'hui"), seen: head, kind: .timeline(timeline)))
         } else if upcoming.isEmpty {
             cards.append(
                 LHCard(
-                    label: String(localized: "7 prochains jours"), seen: seen,
+                    label: String(localized: "7 prochains jours"), seen: head,
                     kind: .text(String(localized: "Rien à l'agenda ces sept jours."))))
         } else {
             cards.append(
                 LHCard(
-                    label: String(localized: "Aujourd'hui"), seen: seen,
+                    label: String(localized: "Aujourd'hui"), seen: head,
                     kind: .text(String(localized: "Rien d'autre aujourd'hui."))))
         }
         if !upcoming.isEmpty {

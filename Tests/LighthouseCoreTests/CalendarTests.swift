@@ -376,7 +376,7 @@ struct CalendarTests {
     @Test func offlineDatesTheCardsAndAddsTheNote() throws {
         let cards = LHPlan.calendar(
             ctx(try Fixture.snapshot(), status: .offline(lastSeen: Clock.date("2030-03-12T15:40:00+01:00"))))
-        #expect(cards.first?.seen == "vu à 15:40")
+        #expect(cards.first?.seen?.hasSuffix("vu à 15:40") == true)  // précédé du second fuseau de la fixture
         #expect(cards.last?.kind == .note("Le cerveau ne répond pas · Phare continue seul"))
     }
 

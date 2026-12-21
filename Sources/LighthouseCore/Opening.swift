@@ -29,6 +29,11 @@ public enum LHItemOpening {
         return parts.url
     }
 
+    /// Ce que fait un toucher sur une ligne qui n'est pas une tâche (échéance d'école) : son mail, si le lien est valide.
+    public static func plan(mailLink: String?) -> LHOpenPlan? {
+        mailURL(mailLink).map { LHOpenPlan(url: $0, fallbackBundleID: nil) }
+    }
+
     /// Ce que fait un toucher sur la ligne : le mail d'origine s'il y en a un, sinon le rappel (avec l'app Rappels en
     /// repli). Nil quand la ligne ne s'ouvre pas.
     public static func plan(for task: LHTaskRef) -> LHOpenPlan? {

@@ -102,5 +102,20 @@
        "echeance": "2030-03-14T00:00:00+01:00", "lien_mail": "message://%3Cexemple-1%40exemple.invalid%3E",
        "sensible": true}
     ]
-  }
+  },
+  "doublons": [
+    {"id": "dbl:3f9c2a1b77", "sur": true, "raison": "Même fil", "source": "Service d'exemple",
+     "garde": {"id_tache": "T-EXEMPLE-9", "titre": "📧 Service d'exemple · déposer le document", "echeance": "2030-03-14T00:00:00+01:00"},
+     "absorbees": [
+       {"id_tache": "T-EXEMPLE-10", "titre": "📧 Service d'exemple · déposer le document (relance)", "echeance": "2030-03-13T00:00:00+01:00"}
+     ],
+     "echeance_finale": "2030-03-13T00:00:00+01:00"},
+    {"id": "dbl:5a1d0c9e42", "sur": false, "raison": "Même expéditeur", "source": "",
+     "garde": {"id_tache": "T-EXEMPLE-11", "titre": "📧 Autre service d'exemple · confirmer l'inscription", "echeance": ""},
+     "absorbees": [
+       {"id_tache": "T-EXEMPLE-12", "titre": "📧 Autre service d'exemple · choisir un créneau", "echeance": ""},
+       {"id_tache": "T-EXEMPLE-13", "titre": "📧 Autre service d'exemple · régler la facture d'exemple", "echeance": "2030-03-20T00:00:00+01:00"}
+     ],
+     "echeance_finale": "2030-03-20T00:00:00+01:00"}
+  ]
 }

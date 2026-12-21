@@ -10,6 +10,9 @@ typealias GestureHandler = @MainActor (LHGestureRequest) -> Void
 /// Déplie ou replie un groupe de tâches de mails (sa clé).
 typealias GroupHandler = @MainActor (String) -> Void
 
+/// Passe au groupe de doublons précédent (−1) ou suivant (+1).
+typealias GroupMoveHandler = @MainActor (Int) -> Void
+
 typealias PageHandler = @MainActor (String) -> Void
 
 /// Un bouton d'une carte : plein (action principale), au trait (autre action) ou simple texte (écarter).

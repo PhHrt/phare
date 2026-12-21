@@ -13,6 +13,10 @@ struct LighthouseCardView: View {
     var openPage: PageHandler = { _ in }
     /// Déplie ou replie un groupe de tâches de mails.
     var toggleGroup: GroupHandler = { _ in }
+    /// Déplie ou replie le bandeau « Doublons ».
+    var toggleDuplicates: @MainActor () -> Void = {}
+    /// Passe au groupe de doublons précédent (−1) ou suivant (+1).
+    var moveDuplicate: GroupMoveHandler = { _ in }
     @Environment(\.phareTheme) private var theme
 
     var body: some View {
@@ -78,6 +82,10 @@ struct LighthouseCardView: View {
         case .timeline(let timeline):
             DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
                 TimelineView(timeline: timeline)
+            }
+        case .duplicates(let duplicates):
+            DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
+                DuplicatesView(card: duplicates, perform: perform, toggle: toggleDuplicates, move: moveDuplicate)
             }
         case .note(let text):
             Text(text)

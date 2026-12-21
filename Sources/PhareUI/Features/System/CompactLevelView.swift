@@ -1,7 +1,7 @@
 import PhareCore
 import SwiftUI
 
-/// Volume ou luminosité : icône d'un côté de l'encoche, pourcentage de l'autre, barre de niveau dessous.
+/// Volume : icône d'un côté de l'encoche, pourcentage de l'autre, barre de niveau dessous.
 struct CompactLevelView: View {
     let hud: LevelHUD
     let notchWidth: CGFloat

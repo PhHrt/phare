@@ -1,14 +1,14 @@
 # Phare
 
 **L'encoche de ton Mac, enfin utile.** Phare fait de l'encoche du MacBook une île vivante : musique et paroles,
-prochaine réunion et rappels, sessions Claude Code, Codex et Gemini CLI (questions, plans, autorisations), étagère de fichiers, volume
-et luminosité, presse-papiers, roue de conversion… Elle s'ouvre quand tu en as besoin, puis s'efface.
+prochaine réunion et rappels, sessions Claude Code, Codex et Gemini CLI (questions, plans, autorisations), étagère de fichiers, volume,
+presse-papiers, roue de conversion… Elle s'ouvre quand tu en as besoin, puis s'efface.
 
 **[Télécharger Phare](https://github.com/PhHrt/phare/releases/latest/download/Phare.dmg)** ·
 [page de Phare](https://phhrt.github.io/phare/) · gratuit, open source (MIT), sans compte, sans publicité, sans télémétrie.
 
 *English: Phare turns your MacBook's notch into a living island — music and lyrics, your next meeting and
-reminders, Claude Code, Codex and Gemini CLI sessions (questions, plans, permissions), a file shelf, volume and brightness, clipboard
+reminders, Claude Code, Codex and Gemini CLI sessions (questions, plans, permissions), a file shelf, volume, clipboard
 history, a file conversion wheel. Free and open source, in English and French.
 [Download](https://github.com/PhHrt/phare/releases/latest/download/Phare.dmg) ·
 [website](https://phhrt.github.io/phare/).*
@@ -22,7 +22,7 @@ history, a file conversion wheel. Free and open source, in English and French.
 | Agenda et Rappels | Réunion en cours ou suivante avec compte à rebours et « Rejoindre » ; rappels du jour à cocher ; ⌥⌘I pour ajouter une tâche |
 | Agents de code | Claude Code : sessions, questions à choix, plans, autorisations, quota. Codex : sessions et autorisations. Gemini CLI : sessions et alerte qui ramène au terminal. Chaque agent se branche d'un clic, avec sa pastille de couleur ([guide](docs/AGENT-HOOKS.md)) |
 | Fichiers | Étagère sur l'encoche, AirDrop ; glisser un fichier puis ⇧ : roue de conversion (PDF, JPEG, Word, MP4…) |
-| Volume et luminosité | Barre fluide sous l'encoche à la place de celle de macOS |
+| Volume | Barre fluide sous l'encoche à la place de celle de macOS |
 | Presse-papiers | ⌥⌘V : les 20 dernières copies, jamais les mots de passe |
 | Et aussi | Égaliseur par app, Mac gardé éveillé, processeur et mémoire, prompteur sous la caméra, micro coupé d'un clic, météo, écran verrouillé |
 | Langues et mises à jour | Français et anglais ; mises à jour automatiques ([Sparkle](https://sparkle-project.org)) |

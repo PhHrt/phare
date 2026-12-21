@@ -2,7 +2,7 @@ PHARE — INSTALLATION
 ====================
 
 Phare turns your Mac's notch into a living island: music and lyrics, your next meeting
-and reminders, Claude Code sessions, a file shelf, volume and brightness, clipboard…
+and reminders, Claude Code sessions, a file shelf, volume, clipboard…
 
 Requires macOS 26 or later (Apple silicon or Intel Mac).
 

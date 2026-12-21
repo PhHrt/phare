@@ -3406,12 +3406,12 @@
         }
       }
     },
-    "Pour remplacer la barre de volume et de luminosité de macOS par celle de Phare. Coche Phare dans la liste qui s'ouvre.": {
+    "Pour remplacer la barre de volume de macOS par celle de Phare. Coche Phare dans la liste qui s'ouvre.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To replace the macOS volume and brightness bar with Phare's. Check Phare in the list that opens."
+            "value": "To replace the macOS volume bar with Phare's. Check Phare in the list that opens."
           }
         }
       }
@@ -3796,12 +3796,12 @@
         }
       }
     },
-    "Remplacer l'affichage de macOS (touches volume, muet, luminosité)": {
+    "Remplacer l'affichage de macOS (touches volume et muet)": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Replace the macOS display (volume, mute, brightness keys)"
+            "value": "Replace the macOS display (volume and mute keys)"
           }
         }
       }
@@ -4742,22 +4742,22 @@
         }
       }
     },
-    "Volume et luminosité": {
+    "Volume": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volume and brightness"
+            "value": "Volume"
           }
         }
       }
     },
-    "Volume et luminosité sous l'encoche": {
+    "Volume sous l'encoche": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volume and brightness under the notch"
+            "value": "Volume under the notch"
           }
         }
       }

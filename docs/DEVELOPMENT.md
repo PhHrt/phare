@@ -110,7 +110,7 @@ Sources/
       Music/             lecture en cours, paroles, sortie audio, égaliseur par app
       Agenda/            réunions, rappels, ajout rapide, météo, météo de vol
       Agents/            Claude Code, Codex, Gemini CLI : signaux des hooks, sessions, autorisations, quota
-      System/            batterie, processeur/mémoire/réseau, volume et luminosité, Mac éveillé, micro et caméra
+      System/            batterie, processeur/mémoire/réseau, volume, Mac éveillé, micro et caméra
       Files/             étagère, presse-papiers, roue de conversion
       Portal/ Prompter/ Shortcuts/ LockScreen/ Onboarding/
     Settings/            fenêtre de réglages (Prefs, SettingsView et ses onglets)

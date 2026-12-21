@@ -147,8 +147,6 @@ extension AppDelegate {
         case "onboarding-cancel":
             self.model.onboarding = nil
             self.model.isExpanded = false
-        case "brightness-down": self.mediaKeys?.simulate(.brightnessDown)
-        case "brightness-up": self.mediaKeys?.simulate(.brightnessUp)
         case "page-next": self.model.showPage(step: 1)
         case "page-prev": self.model.showPage(step: -1)
         case "toggle":

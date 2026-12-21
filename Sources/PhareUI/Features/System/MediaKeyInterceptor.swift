@@ -4,9 +4,10 @@ import AudioToolbox
 import CoreAudio
 import PhareCore
 
-/// Remplace l'affichage de macOS pour les touches de volume, de muet et de luminosité : Phare intercepte la touche,
-/// applique le changement lui-même et la garde pour lui, si bien que seule sa barre s'affiche sous l'encoche.
-/// Demande l'autorisation « Accessibilité ». Sans elle, ou pour une sortie sans volume réglable, un écran externe,
+/// Remplace l'affichage de macOS pour les touches de volume et de muet : Phare intercepte la touche, applique le
+/// changement lui-même et la garde pour lui, si bien que seule sa barre s'affiche sous l'encoche. Les touches de
+/// luminosité repartent intactes vers macOS (qui règle la luminosité et affiche sa propre barre).
+/// Demande l'autorisation « Accessibilité ». Sans elle, ou pour une sortie sans volume réglable,
 /// ⌥ seul (ouvre les réglages) : la touche repart vers macOS comme d'habitude. Phare quitté : rien n'est intercepté.
 @MainActor
 final class MediaKeyInterceptor {
@@ -16,27 +17,9 @@ final class MediaKeyInterceptor {
     private var permissionTimer: Timer?
     private var askedThisLaunch = false
 
-    private typealias SetBrightness = @convention(c) (CGDirectDisplayID, Float) -> Int32
-    private typealias GetBrightness = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
-    private static let displayServices = dlopen(
-        "/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY)
-    private let setBrightness: SetBrightness? = displayServices.flatMap { dlsym($0, "DisplayServicesSetBrightness") }
-        .map { unsafeBitCast($0, to: SetBrightness.self) }
-    private let getBrightness: GetBrightness? = displayServices.flatMap { dlsym($0, "DisplayServicesGetBrightness") }
-        .map { unsafeBitCast($0, to: GetBrightness.self) }
-
     init(model: IslandModel) {
         self.model = model
     }
-
-    // Glissement de la luminosité : comme macOS, l'écran passe d'un cran à l'autre en douceur au lieu de sauter.
-    private static let glideDuration: TimeInterval = 0.18
-    private var glideTimer: Timer?
-    private var glideFrom: Double = 0
-    private var glideTo: Double = 0
-    private var glideStart = Date()
-    /// Niveau visé tant qu'un glissement est en cours : les appuis rapides s'enchaînent depuis lui, pas depuis l'écran.
-    private var brightnessTarget: Double?
 
     func start() {
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) {
@@ -93,7 +76,7 @@ final class MediaKeyInterceptor {
         source = CFMachPortCreateRunLoopSource(nil, tap, 0)
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
-        DebugLog.write("touches: volume et luminosité interceptés")
+        DebugLog.write("touches: volume intercepté")
     }
 
     private func remove() {
@@ -125,45 +108,8 @@ final class MediaKeyInterceptor {
             if press.isDown { changeVolume(press.key, device: device, fine: fine, isRepeat: press.isRepeat) }
             return true
         }
-        guard setBrightness != nil, let getBrightness, let display = Self.builtInDisplay() else { return false }
-        if press.isDown {
-            var current: Float = 0
-            guard getBrightness(display, &current) == 0 else { return false }
-            let from = brightnessTarget ?? Double(current)
-            let next = LevelStep.next(from, up: press.key == .brightnessUp, fine: fine)
-            // La barre de Phare suit l'appui tout de suite ; la relecture périodique se tait pendant le glissement.
-            model?.brightnessDrivenUntil = Date().addingTimeInterval(Self.glideDuration + 0.5)
-            model?.showLevel(LevelHUD(kind: .brightness, level: next))
-            glide(display: display, from: Double(current), to: next)
-        }
-        return true
-    }
-
-    /// Fait glisser la luminosité jusqu'à `to` (60 images par seconde, départ vif puis ralenti).
-    private func glide(display: CGDirectDisplayID, from: Double, to: Double) {
-        glideFrom = from
-        glideTo = to
-        glideStart = Date()
-        brightnessTarget = to
-        guard glideTimer == nil else { return }
-        let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                let t = min(1, Date().timeIntervalSince(self.glideStart) / Self.glideDuration)
-                let eased = 1 - pow(1 - t, 3)
-                _ = self.setBrightness?(display, Float(self.glideFrom + (self.glideTo - self.glideFrom) * eased))
-                guard t >= 1 else { return }
-                self.glideTimer?.invalidate()
-                self.glideTimer = nil
-                // Le niveau visé reste la référence encore un instant, le temps d'un appui suivant.
-                let reached = self.glideTo
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-                    if self?.glideTimer == nil, self?.brightnessTarget == reached { self?.brightnessTarget = nil }
-                }
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        glideTimer = timer
+        // Luminosité : laissée à macOS.
+        return false
     }
 
     // MARK: Volume
@@ -246,16 +192,6 @@ final class MediaKeyInterceptor {
         guard AudioObjectHasProperty(device, &addr) else { return }
         var value: UInt32 = muted ? 1 : 0
         AudioObjectSetPropertyData(device, &addr, 0, nil, UInt32(MemoryLayout<UInt32>.size), &value)
-    }
-
-    // MARK: Luminosité
-
-    /// Écran intégré du MacBook ; MacBook fermé ou écran externe seul : macOS garde la main.
-    private static func builtInDisplay() -> CGDirectDisplayID? {
-        var ids = [CGDirectDisplayID](repeating: 0, count: 8)
-        var count: UInt32 = 0
-        guard CGGetOnlineDisplayList(8, &ids, &count) == .success else { return nil }
-        return ids.prefix(Int(count)).first { CGDisplayIsBuiltin($0) != 0 }
     }
 }
 

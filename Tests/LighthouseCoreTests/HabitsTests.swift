@@ -89,7 +89,7 @@ struct HabitsTests {
 
     @Test func everyGestureExampleParses() throws {
         let all = try examples()
-        #expect(all.count == 6)
+        #expect(all.count == 11)  // gestes d'habitudes et, depuis le lot 2, de tâches
         for e in all {
             let status = try #require(e["statut"] as? Int)
             let reply = try #require(e["reponse"] as? [String: Any])
@@ -103,7 +103,7 @@ struct HabitsTests {
                 #expect(message == "Ce créneau vient d'être pris.")
                 #expect(proposals.count == 1 && proposals[0].habit == "vol" && proposals[0].isFeatured)
             case (400, .rejected(let message)):
-                #expect(message.hasPrefix("geste inconnu"))
+                #expect(message.hasPrefix("geste inconnu") || message == "tâche inconnue")
             default: Issue.record("statut \(status) mal lu : \(result)")
             }
         }

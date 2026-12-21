@@ -68,7 +68,7 @@ struct TaskGestureTests {
 
     @Test func fixtureCarriesTheLinks() throws {
         let s = try Fixture.snapshot()
-        #expect(s.dues.first?.mailLink != nil)
+        #expect(s.dues.first { $0.id == "T-EXEMPLE-9" }?.mailLink != nil)
         #expect(s.mail.tasks.first?.mailLink == "message://%3Cexemple-1%40exemple.invalid%3E")
     }
 
@@ -106,12 +106,12 @@ struct TaskGestureTests {
         let all = everything.filter { $0.task != nil }
         #expect(all.count == 3 && everything.count == 4)
         #expect(all.allSatisfy { $0.task?.actionable == true })
-        let first = try #require(all.first { $0.task?.id == "T-EXEMPLE-1" }?.task)
-        #expect(first.fromMail && first.mailLink != nil)
-        let plain = try #require(all.first { $0.task?.id == "T-EXEMPLE-2" }?.task)
-        #expect(!plain.fromMail && plain.mailLink == nil)
-        // 📧 sans lien : tirée d'un mail quand même (menu « Pas pertinent »).
-        #expect(all.first { $0.task?.id == "T-EXEMPLE-9" }?.task?.fromMail == true)
+        let mail = try #require(all.first { $0.task?.id == "T-EXEMPLE-9" }?.task)
+        #expect(mail.fromMail && mail.mailLink != nil)
+        for id in ["T-EXEMPLE-1", "T-EXEMPLE-2"] {
+            let plain = try #require(all.first { $0.task?.id == id }?.task)
+            #expect(!plain.fromMail && plain.mailLink == nil)
+        }
     }
 
     @Test func mailRowsCarryTheirTaskAndMaskedOnesAreAbsent() throws {

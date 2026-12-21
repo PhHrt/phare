@@ -9,6 +9,7 @@ struct DuplicatesView: View {
     let card: LHDuplicatesCard
     let perform: GestureHandler
     let toggle: @MainActor () -> Void
+    let move: GroupMoveHandler
 
     var body: some View {
         VStack(alignment: .leading, spacing: LHSizing.duplicateSpacing) {
@@ -30,10 +31,13 @@ struct DuplicatesView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(card.title)
             .accessibilityValue(card.expanded ? String(localized: "déplié") : String(localized: "replié"))
-            if card.expanded {
-                ForEach(card.groups) { DuplicateGroupView(group: $0, perform: perform) }
+            if card.expanded, let group = card.group {
+                DuplicateGroupView(group: group, card: card, perform: perform, move: move)
             }
         }
+        // Le cadre annoncé à `LHSizing` : rien ne déborde (zones de clic et hauteur de la page restent justes).
+        .frame(height: card.contentHeight, alignment: .top)
+        .clipped()
         .animation(.easeInOut(duration: 0.18), value: card)
     }
 }
@@ -41,7 +45,9 @@ struct DuplicatesView: View {
 /// Un groupe déplié : étiquette, source et nombre ; la gardée, les absorbées ; les deux boutons.
 private struct DuplicateGroupView: View {
     let group: LHDuplicateGroupCard
+    let card: LHDuplicatesCard
     let perform: GestureHandler
+    let move: GroupMoveHandler
     @Environment(\.phareTheme) private var theme
 
     var body: some View {
@@ -65,16 +71,36 @@ private struct DuplicateGroupView: View {
                         .frame(height: LHSizing.moreLine, alignment: .leading)
                 }
             }
+            // les boutons restent au même endroit d'un groupe à l'autre : le vide d'un groupe court va au-dessus
+            Spacer(minLength: 0)
             HStack(spacing: 6) {
                 button(String(localized: "Regrouper"), prominent: true, .regroup(groupID: group.id))
                 button(String(localized: "Pas un doublon"), prominent: false, .notDuplicate(groupID: group.id))
                 if group.busy { ProgressView().controlSize(.small).scaleEffect(0.7) }
                 Spacer(minLength: 0)
+                arrow("chevron.left", label: String(localized: "Groupe précédent"), step: -1, enabled: card.hasPrevious)
+                Text(card.position).font(.system(size: 11)).monospacedDigit().foregroundStyle(.white.opacity(0.58))
+                arrow("chevron.right", label: String(localized: "Groupe suivant"), step: 1, enabled: card.hasNext)
             }
             .frame(height: LHSizing.buttonRow, alignment: .leading)
         }
         .padding(.leading, 18)
         .opacity(group.busy ? 0.7 : 1)
+        .frame(height: LHSizing.duplicateGroupHeight, alignment: .top)
+        .clipped()
+    }
+
+    private func arrow(_ symbol: String, label: String, step: Int, enabled: Bool) -> some View {
+        Button {
+            move(step)
+        } label: {
+            Image(systemName: symbol).font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.white.opacity(enabled ? 0.8 : 0.25))
+                .frame(width: 22, height: LHSizing.buttonRow).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(label)
     }
 
     private func title(_ text: String, opacity: Double) -> some View {

@@ -268,14 +268,17 @@ public enum LHPlan {
         public var expandedDuplicates: Bool
         /// Groupes de doublons dont un geste attend la réponse de Portal.
         public var busyDuplicates: Set<String>
+        /// Position du groupe de doublons montré (bornée par le plan).
+        public var duplicatesIndex: Int
 
         public init(
             snapshot: LHSnapshot?, status: FeedStatus, privacy: LHPrivacy = .open, now: Date,
             availableHeight: CGFloat = 700, calendar: Calendar = .current, locale: Locale = .current,
             gestures: Bool = true, feedback: LHFeedback? = nil, tasks: Bool = true, completing: Set<String> = [],
             expandedMailGroups: Set<String> = [], duplicates: Bool = false, expandedDuplicates: Bool = false,
-            busyDuplicates: Set<String> = []
+            busyDuplicates: Set<String> = [], duplicatesIndex: Int = 0
         ) {
+            self.duplicatesIndex = duplicatesIndex
             self.duplicates = duplicates
             self.expandedDuplicates = expandedDuplicates
             self.busyDuplicates = busyDuplicates

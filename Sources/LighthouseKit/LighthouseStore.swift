@@ -20,6 +20,8 @@ public final class LighthouseStore {
     public private(set) var expandedMailGroups: Set<String> = []
     /// Le bandeau « Doublons » de Courrier est déplié : en mémoire seulement.
     public private(set) var duplicatesExpanded = false
+    /// Position du groupe de doublons montré (un seul à la fois) ; 0 au lancement.
+    public private(set) var duplicatesIndex = 0
     /// Groupes de doublons dont un geste attend la réponse de Portal (boutons désactivés, indicateur).
     public private(set) var busyDuplicates: Set<String> = []
     @ObservationIgnored private let client: PortalClient
@@ -79,6 +81,7 @@ public final class LighthouseStore {
         if let demo = Self.demoSnapshot() {
             feed.setPaired(true)
             feed.apply(snapshot: demo, etag: nil, now: Date())
+            duplicatesIndex = Self.clamp(duplicatesIndex, count: feed.snapshot?.duplicates.count ?? 0)
             return
         }
         guard await client.hasToken() else {
@@ -93,6 +96,8 @@ public final class LighthouseStore {
         }
         guard let outcome = await client.fetchDrawer(ifNoneMatch: feed.ifNoneMatch), !Task.isCancelled else { return }
         feed.apply(outcome, now: Date())
+        // Le groupe suivant prend la place d'un groupe disparu : même position, bornée à la nouvelle taille.
+        duplicatesIndex = Self.clamp(duplicatesIndex, count: feed.snapshot?.duplicates.count ?? 0)
     }
 
     // MARK: Usage
@@ -130,6 +135,13 @@ public final class LighthouseStore {
 
     /// Portal sait regrouper les doublons (capacité « doublons ») : sinon, pas de bandeau.
     public var canActOnDuplicates: Bool { feed.server?.supports("doublons") == true && feed.status == .live }
+
+    /// Groupe précédent (−1) ou suivant (+1), borné aux groupes de la photo.
+    public func moveDuplicate(by step: Int) {
+        duplicatesIndex = Self.clamp(duplicatesIndex + step, count: feed.snapshot?.duplicates.count ?? 0)
+    }
+
+    private static func clamp(_ index: Int, count: Int) -> Int { min(max(index, 0), max(count - 1, 0)) }
 
     /// Déplie ou replie le bandeau « Doublons ».
     public func toggleDuplicates() { duplicatesExpanded.toggle() }

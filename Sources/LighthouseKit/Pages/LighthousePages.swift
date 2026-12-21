@@ -26,7 +26,8 @@ class LighthousePage: DrawerPageSource {
             availableHeight: availableHeight, gestures: store.canAct, feedback: store.feedback,
             tasks: store.canActOnTasks, completing: store.completing,
             expandedMailGroups: store.expandedMailGroups, duplicates: store.canActOnDuplicates,
-            expandedDuplicates: store.duplicatesExpanded, busyDuplicates: store.busyDuplicates)
+            expandedDuplicates: store.duplicatesExpanded, busyDuplicates: store.busyDuplicates,
+            duplicatesIndex: store.duplicatesIndex)
     }
 
     /// Les cartes du plan, dessinées ; leurs boutons envoient leurs gestes au store.
@@ -34,12 +35,13 @@ class LighthousePage: DrawerPageSource {
         let perform: GestureHandler = { [store] request in Task { await store.perform(request) } }
         let toggle: GroupHandler = { [store] key in store.toggleMailGroup(key) }
         let toggleDuplicates: @MainActor () -> Void = { [store] in store.toggleDuplicates() }
+        let move: GroupMoveHandler = { [store] step in store.moveDuplicate(by: step) }
         let open: PageHandler = { PhareHost.showDrawerPage(DrawerPageID(rawValue: $0)) }
         return plan.enumerated().map { index, card in
             DrawerCard(spec: .init(id: index, size: card.size, height: card.height)) {
                 LighthouseCardView(
                     card: card, perform: perform, openPage: open, toggleGroup: toggle,
-                    toggleDuplicates: toggleDuplicates)
+                    toggleDuplicates: toggleDuplicates, moveDuplicate: move)
             }
         }
     }

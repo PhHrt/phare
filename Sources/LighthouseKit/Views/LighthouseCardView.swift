@@ -15,6 +15,8 @@ struct LighthouseCardView: View {
     var toggleGroup: GroupHandler = { _ in }
     /// Déplie ou replie le bandeau « Doublons ».
     var toggleDuplicates: @MainActor () -> Void = {}
+    /// Passe au groupe de doublons précédent (−1) ou suivant (+1).
+    var moveDuplicate: GroupMoveHandler = { _ in }
     @Environment(\.phareTheme) private var theme
 
     var body: some View {
@@ -83,7 +85,7 @@ struct LighthouseCardView: View {
             }
         case .duplicates(let duplicates):
             DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
-                DuplicatesView(card: duplicates, perform: perform, toggle: toggleDuplicates)
+                DuplicatesView(card: duplicates, perform: perform, toggle: toggleDuplicates, move: moveDuplicate)
             }
         case .note(let text):
             Text(text)

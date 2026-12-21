@@ -3,28 +3,15 @@ import AudioToolbox
 import CoreAudio
 import PhareCore
 
-/// Volume de la sortie audio et luminosité de l'écran intégré : quand ils changent (touches, Centre de contrôle,
-/// une app), l'île les affiche sous l'encoche. L'affichage de macOS reste là : Phare ne peut pas le masquer.
+/// Volume de la sortie audio : quand il change (touches, Centre de contrôle,
+/// une app), l'île l'affiche sous l'encoche. L'affichage de macOS reste là : Phare ne peut pas le masquer.
 @MainActor
 final class LevelHUDProvider {
     private weak var model: IslandModel?
     private let system = AudioObjectID(kAudioObjectSystemObject)
     private var outputDevice: AudioDeviceID = 0
     private var volumeWatcher = LevelWatcher()
-    private var brightnessWatcher = LevelWatcher(tolerance: 0.01)
-    private var brightnessTimer: Timer?
     private var listenerBlock: AudioObjectPropertyListenerBlock?
-
-    /// Fonction privée de macOS pour lire la luminosité (utilisée par les apps de ce genre) ; absente : pas d'affichage.
-    private typealias GetBrightness = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
-    private let getBrightness: GetBrightness? = {
-        guard
-            let handle = dlopen(
-                "/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY),
-            let symbol = dlsym(handle, "DisplayServicesGetBrightness")
-        else { return nil }
-        return unsafeBitCast(symbol, to: GetBrightness.self)
-    }()
 
     init(model: IslandModel) {
         self.model = model
@@ -36,17 +23,6 @@ final class LevelHUDProvider {
             MainActor.assumeIsolated { self?.followDefaultOutput() }
         }
         followDefaultOutput()
-
-        let brightness = readBrightness()
-        DebugLog.write("luminosité: \(brightness.map { "lecture ok (\(Int($0 * 100)) %)" } ?? "indisponible")")
-        _ = brightness.map { brightnessWatcher.update(level: $0) }
-        // Pas de notification publique pour la luminosité : lecture une fois par seconde. Les touches de luminosité
-        // passent par MediaKeyInterceptor, qui montre la barre tout de suite ; ici, on rattrape le reste (curseur du
-        // Centre de contrôle). C'était 4 fois par seconde : tous les réveils de Phare au repos.
-        brightnessTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.checkBrightness() }
-        }
-        brightnessTimer?.tolerance = 0.3
     }
 
     // MARK: Volume
@@ -104,32 +80,6 @@ final class LevelHUDProvider {
             AudioObjectHasProperty(outputDevice, &muteAddr)
             && AudioObjectGetPropertyData(outputDevice, &muteAddr, 0, nil, &muteSize, &mute) == noErr && mute != 0
         return (Double(volume), muted)
-    }
-
-    // MARK: Luminosité
-
-    private func checkBrightness() {
-        // Barre désactivée : rien à lire.
-        guard Prefs.levelHUD else { return }
-        guard let level = readBrightness(), brightnessWatcher.update(level: level),
-            Date() >= model?.brightnessDrivenUntil ?? .distantPast
-        else { return }
-        model?.showLevel(LevelHUD(kind: .brightness, level: level))
-    }
-
-    private func readBrightness() -> Double? {
-        guard let getBrightness, let display = Self.builtInDisplay() else { return nil }
-        var value: Float = 0
-        guard getBrightness(display, &value) == 0 else { return nil }
-        return Double(value)
-    }
-
-    /// Écran intégré du MacBook (la luminosité d'un écran externe ne se lit pas ainsi).
-    private static func builtInDisplay() -> CGDirectDisplayID? {
-        var ids = [CGDirectDisplayID](repeating: 0, count: 8)
-        var count: UInt32 = 0
-        guard CGGetOnlineDisplayList(8, &ids, &count) == .success else { return nil }
-        return ids.prefix(Int(count)).first { CGDisplayIsBuiltin($0) != 0 }
     }
 
     private static func address(

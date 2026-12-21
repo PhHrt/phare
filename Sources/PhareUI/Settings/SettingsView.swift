@@ -73,8 +73,8 @@ struct GeneralSettings: View {
                 }
                 Toggle("Icône dans la barre de menus", isOn: $showMenuBarIcon)
                 Toggle("Ouvrir l'île au survol", isOn: $hoverToOpen)
-                Toggle("Volume et luminosité sous l'encoche", isOn: $levelHUD)
-                Toggle("Remplacer l'affichage de macOS (touches volume, muet, luminosité)", isOn: $replaceSystemHUD)
+                Toggle("Volume sous l'encoche", isOn: $levelHUD)
+                Toggle("Remplacer l'affichage de macOS (touches volume et muet)", isOn: $replaceSystemHUD)
                     .disabled(!levelHUD)
                 if levelHUD, replaceSystemHUD, !AXIsProcessTrusted() {
                     HStack {

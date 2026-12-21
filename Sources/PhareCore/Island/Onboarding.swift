@@ -16,7 +16,7 @@ public enum Onboarding {
             case .agenda: String(localized: "Agenda")
             case .reminders: String(localized: "Rappels")
             case .shelf: String(localized: "Étagère")
-            case .levels: String(localized: "Volume et luminosité")
+            case .levels: String(localized: "Volume")
             case .claude: String(localized: "Claude Code")
             case .clipboard: String(localized: "Presse-papiers")
             case .quickAdd: String(localized: "Ajout rapide")
@@ -75,7 +75,7 @@ public enum Onboarding {
             case .accessibility:
                 String(
                     localized:
-                        "Pour remplacer la barre de volume et de luminosité de macOS par celle de Phare. Coche Phare dans la liste qui s'ouvre."
+                        "Pour remplacer la barre de volume de macOS par celle de Phare. Coche Phare dans la liste qui s'ouvre."
                 )
             case .focus: String(localized: "Pour afficher une petite lune quand un mode Concentration est actif.")
             }

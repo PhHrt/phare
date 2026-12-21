@@ -2,7 +2,7 @@ PHARE — INSTALLATION
 ====================
 
 Phare fait de l'encoche du Mac une île vivante : musique et paroles, prochaine réunion
-et rappels, sessions Claude Code, étagère de fichiers, volume et luminosité, presse-papiers…
+et rappels, sessions Claude Code, étagère de fichiers, volume, presse-papiers…
 
 Il faut macOS 26 ou plus récent (Mac Apple Silicon ou Intel).
 

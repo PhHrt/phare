@@ -1,52 +1,201 @@
 {
   "version": 1,
   "route": "POST /api/lh/geste",
-  "note": "Un seul point d'entrée pour les gestes des habitudes. En-tête X-Portal-Jeton (jeton Lighthouse). Corps : {geste, id_proposition | habitude, creneau?: {debut, fin}, jour?: AAAA-MM-JJ, valeur?: nombre, id_action?}. geste : poser, plus_tard, pas_cette_fois, pas_utile, reprendre, fait, version_courte, pas_fait, annuler. Toute écriture est journalisée et annulable : `annuler.id_action` se renvoie dans {geste: annuler, id_action}. Sans id_action, annuler défait le dernier geste. 409 = créneau pris (nouvelles propositions jointes) ; 400 = message lisible ; 401 sans jeton.",
+  "note": "Un seul point d'entrée pour les gestes des habitudes. En-tête X-Portal-Jeton (jeton Lighthouse). Corps : {geste, id_proposition | habitude, creneau?: {debut, fin}, jour?: AAAA-MM-JJ, valeur?: nombre, id_action?}. geste : poser, plus_tard, pas_cette_fois, pas_utile, reprendre, fait, version_courte, pas_fait, annuler. Gestes de tâche (lot 2, capacité « taches » de /api/lh/etat) : corps {geste: terminer | demain | pas_pertinent, id_tache} (id_tache présent dans l'export des tâches, sinon 400 « tâche inconnue » ; tout autre champ → 400) ; leur id_action vaut « tache:<id de la demande> » et annuler défait exactement cette action (« Annulé. »). Si la file des tâches n'aboutit pas : 200 {ok: false, annulable: false, message: « Portal n'a pas pu… »}. Toute écriture est journalisée et annulable : `annuler.id_action` se renvoie dans {geste: annuler, id_action}. Sans id_action, annuler défait le dernier geste. 409 = créneau pris (nouvelles propositions jointes) ; 400 = message lisible ; 401 sans jeton.",
   "exemples": [
     {
-      "requete": {"geste": "poser", "id_proposition": "habitude:vol@2030-03-15T09:00"},
+      "requete": {
+        "geste": "poser",
+        "id_proposition": "habitude:vol@2030-03-15T09:00"
+      },
       "statut": 200,
-      "reponse": {"version": 1, "ok": true, "message": "Vol posé vendredi à 9 h.", "annulable": true, "annuler": {"id_action": "3f9c2a1b77"}}
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Vol posé vendredi à 9 h.",
+        "annulable": true,
+        "annuler": {
+          "id_action": "3f9c2a1b77"
+        }
+      }
     },
     {
-      "requete": {"geste": "poser", "id_proposition": "habitude:vol@2030-03-15T09:00", "creneau": {"debut": "2030-03-15T10:00:00+01:00", "fin": "2030-03-15T12:00:00+01:00"}},
+      "requete": {
+        "geste": "poser",
+        "id_proposition": "habitude:vol@2030-03-15T09:00",
+        "creneau": {
+          "debut": "2030-03-15T10:00:00+01:00",
+          "fin": "2030-03-15T12:00:00+01:00"
+        }
+      },
       "statut": 200,
-      "reponse": {"version": 1, "ok": true, "message": "Vol posé vendredi à 10 h.", "annulable": true, "annuler": {"id_action": "5a1d0c9e42"}}
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Vol posé vendredi à 10 h.",
+        "annulable": true,
+        "annuler": {
+          "id_action": "5a1d0c9e42"
+        }
+      }
     },
     {
-      "requete": {"geste": "fait", "habitude": "russe", "jour": "2030-03-12", "valeur": 20},
+      "requete": {
+        "geste": "fait",
+        "habitude": "russe",
+        "jour": "2030-03-12",
+        "valeur": 20
+      },
       "statut": 200,
-      "reponse": {"version": 1, "ok": true, "message": "Russe noté fait aujourd'hui.", "annulable": true, "annuler": {"id_action": "8c77be0a13"}}
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Russe noté fait aujourd'hui.",
+        "annulable": true,
+        "annuler": {
+          "id_action": "8c77be0a13"
+        }
+      }
     },
     {
-      "requete": {"geste": "annuler", "id_action": "3f9c2a1b77"},
+      "requete": {
+        "geste": "annuler",
+        "id_action": "3f9c2a1b77"
+      },
       "statut": 200,
-      "reponse": {"version": 1, "ok": true, "message": "Annulé : bloc retiré.", "annulable": false}
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Annulé : bloc retiré.",
+        "annulable": false
+      }
     },
     {
-      "requete": {"geste": "poser", "id_proposition": "habitude:vol@2030-03-15T09:30"},
+      "requete": {
+        "geste": "poser",
+        "id_proposition": "habitude:vol@2030-03-15T09:30"
+      },
       "statut": 409,
       "reponse": {
         "erreur": "Ce créneau vient d'être pris.",
         "nouvelles": [
           {
-            "id": "habitude:vol@2030-03-15T09:00", "type": "habitude", "habitude": "vol", "glyphe": "✈️", "titre": "Vol",
+            "id": "habitude:vol@2030-03-15T09:00",
+            "type": "habitude",
+            "habitude": "vol",
+            "glyphe": "✈️",
+            "titre": "Vol",
             "phrase": "Pas de vol depuis plus de 2 semaines. Libre vendredi 9 h – 11 h. Pense à réserver.",
             "raison": "aucune trace depuis plus de 2 semaines · objectif : tous les 10 jours",
-            "conditions": "vent 5 kt, ciel dégagé ou haut, sec", "courte": false,
-            "debut": "2030-03-15T09:00:00+01:00", "fin": "2030-03-15T11:00:00+01:00",
-            "autres_creneaux": [{"debut": "2030-03-15T10:00:00+01:00", "fin": "2030-03-15T12:00:00+01:00"}],
-            "actions": ["poser", "autre_heure", "plus_tard", "pas_cette_fois", "pas_utile", "ouvrir"],
-            "score": 1.5, "vedette": true, "sensible": false,
-            "action_externe": {"libelle": "Ouvrir la réservation", "url": "https://reservation.exemple.invalid/avion"}
+            "conditions": "vent 5 kt, ciel dégagé ou haut, sec",
+            "courte": false,
+            "debut": "2030-03-15T09:00:00+01:00",
+            "fin": "2030-03-15T11:00:00+01:00",
+            "autres_creneaux": [
+              {
+                "debut": "2030-03-15T10:00:00+01:00",
+                "fin": "2030-03-15T12:00:00+01:00"
+              }
+            ],
+            "actions": [
+              "poser",
+              "autre_heure",
+              "plus_tard",
+              "pas_cette_fois",
+              "pas_utile",
+              "ouvrir"
+            ],
+            "score": 1.5,
+            "vedette": true,
+            "sensible": false,
+            "action_externe": {
+              "libelle": "Ouvrir la réservation",
+              "url": "https://reservation.exemple.invalid/avion"
+            }
           }
         ]
       }
     },
     {
-      "requete": {"geste": "danser", "habitude": "russe"},
+      "requete": {
+        "geste": "danser",
+        "habitude": "russe"
+      },
       "statut": 400,
-      "reponse": {"erreur": "geste inconnu : 'danser' (poser, plus_tard, pas_cette_fois, pas_utile, reprendre, fait, version_courte, pas_fait, annuler)"}
+      "reponse": {
+        "erreur": "geste inconnu : 'danser' (poser, plus_tard, pas_cette_fois, pas_utile, reprendre, fait, version_courte, pas_fait, annuler)"
+      }
+    },
+    {
+      "requete": {
+        "geste": "terminer",
+        "id_tache": "T-EXEMPLE-1"
+      },
+      "statut": 200,
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Fait.",
+        "annulable": true,
+        "annuler": {
+          "id_action": "tache:20300312-090000-ab12cd34"
+        }
+      }
+    },
+    {
+      "requete": {
+        "geste": "demain",
+        "id_tache": "T-EXEMPLE-1"
+      },
+      "statut": 200,
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Reporté à demain.",
+        "annulable": true,
+        "annuler": {
+          "id_action": "tache:20300312-090100-ef56ab78"
+        }
+      }
+    },
+    {
+      "requete": {
+        "geste": "pas_pertinent",
+        "id_tache": "T-EXEMPLE-9"
+      },
+      "statut": 200,
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Noté, tâche retirée.",
+        "annulable": true,
+        "annuler": {
+          "id_action": "tache:20300312-090200-12cd34ef"
+        }
+      }
+    },
+    {
+      "requete": {
+        "geste": "annuler",
+        "id_action": "tache:20300312-090000-ab12cd34"
+      },
+      "statut": 200,
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Annulé.",
+        "annulable": false
+      }
+    },
+    {
+      "requete": {
+        "geste": "terminer",
+        "id_tache": "T-INCONNU"
+      },
+      "statut": 400,
+      "reponse": {
+        "erreur": "tâche inconnue"
+      }
     }
   ]
 }

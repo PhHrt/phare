@@ -205,7 +205,9 @@ struct PlanTests {
     // MARK: Courrier
 
     @Test func mailShowsCountersAndCleanTitles() throws {
-        let cards = LHPlan.mail(ctx(try Fixture.snapshot()))
+        var snap = try Fixture.snapshot()
+        snap.mail.tasks[0].due = nil
+        let cards = LHPlan.mail(ctx(snap))
         #expect(cards[0].kind == .stat(value: "1", detail: "24 dernières heures", detailTone: .faint))
         #expect(cards[1].kind == .stat(value: "4", detail: "24 dernières heures", detailTone: .faint))
         guard case .list(let items) = cards[2].kind, case .row(let r) = items[0] else {
@@ -213,12 +215,13 @@ struct PlanTests {
             return
         }
         #expect(r.title == "Service d'exemple · déposer le document")
-        #expect(r.detail == "échéance jeu. 14")
+        #expect(r.detail == "sans échéance")
         #expect(!cards.contains { if case .note = $0.kind { true } else { false } })
     }
 
     @Test func sensitiveTitlesAreMaskedWhenAsked() throws {
-        let s = try Fixture.snapshot()
+        var s = try Fixture.snapshot()
+        s.mail.tasks[0].due = nil
         for (reason, text) in [
             (LHMaskReason.screenSharing, "1 tâche de mails — masquée pendant le partage d'écran"),
             (.discreetMode, "1 tâche de mails — masquée en mode discret"),
@@ -263,6 +266,119 @@ struct PlanTests {
             return
         }
         #expect(items.count == 20)
+    }
+
+    // MARK: Courrier : échéances et groupes
+
+    private func mailTask(_ id: String, _ title: String, due: Date? = nil, sensitive: Bool = false) -> LHMailTask {
+        LHMailTask(id: id, title: title, due: due, isSensitive: sensitive)
+    }
+
+    private func mailItems(_ s: LHSnapshot, expanded: Set<String> = [], privacy: LHPrivacy = .open) -> [LHListItem] {
+        var c = ctx(s, privacy: privacy, height: 1200)
+        c.expandedMailGroups = expanded
+        for card in LHPlan.mail(c) { if case .list(let items) = card.kind { return items } }
+        return []
+    }
+
+    @Test func mailSourceIsAfterTheLastDot() {
+        #expect(MailGrouping.source(of: "Mandat · agence dureux") == "agence dureux")
+        #expect(MailGrouping.source(of: "A · B ·  Source  ") == "Source")
+        #expect(MailGrouping.action(of: "A · B · Source") == "A · B")
+        #expect(MailGrouping.source(of: "Sans source") == nil)
+        #expect(MailGrouping.source(of: "Titre · ") == nil)
+        #expect(MailGrouping.action(of: "Sans source") == "Sans source")
+    }
+
+    @Test func datedMailTasksStayInDues() {
+        var s = LHSnapshot()
+        s.mail.tasks = [mailTask("A", "📧 Une · X", due: Clock.now), mailTask("B", "📧 Deux · Y")]
+        let items = mailItems(s)
+        #expect(items.count == 1)
+        guard case .row(let r) = items[0] else {
+            Issue.record("ligne")
+            return
+        }
+        #expect(r.task?.id == "B")
+    }
+
+    @Test func onlyDatedTasksSaysSo() {
+        var s = LHSnapshot()
+        s.mail.tasks = [mailTask("A", "📧 Une · X", due: Clock.now)]
+        let cards = LHPlan.mail(ctx(s))
+        #expect(cards.contains { $0.kind == .text("Les tâches datées sont dans Échéances.") })
+        #expect(!cards.contains { $0.kind == .text("Rien ne t'attend dans tes mails.") })
+    }
+
+    @Test func sameSourceMakesAGroup() {
+        var s = LHSnapshot()
+        s.mail.tasks = [
+            mailTask("1", "📧 Mandat · Agence Dureux"), mailTask("2", "📧 Autre · Banque"),
+            mailTask("3", "📧 Visite · agence dureux"), mailTask("4", "📧 Sans source"),
+        ]
+        let items = mailItems(s)
+        #expect(items.count == 3)
+        guard case .group(let g) = items[0], case .row(let other) = items[1], case .row(let alone) = items[2] else {
+            Issue.record("forme")
+            return
+        }
+        #expect(g.count == 2 && g.source == "Agence Dureux" && !g.expanded)
+        #expect(other.title == "Autre · Banque" && alone.title == "Sans source")
+        #expect(LHSizing.itemHeight(.group(g)) == LHSizing.rowLine)
+        #expect(LHSizing.listHeight(items) == LHSizing.rowLine + 2 * LHSizing.stackedRowLine + 2 * LHSizing.listSpacing)
+    }
+
+    @Test func expandedGroupShowsTasksWithoutSource() {
+        var s = LHSnapshot()
+        s.mail.tasks = [mailTask("1", "📧 Mandat · Dureux"), mailTask("2", "📧 Visite · dureux")]
+        let key = MailGrouping.key(of: "Dureux")
+        let items = mailItems(s, expanded: [key])
+        #expect(items.count == 3)
+        guard case .group(let g) = items[0], case .row(let a) = items[1], case .row(let b) = items[2] else {
+            Issue.record("forme")
+            return
+        }
+        #expect(g.expanded && a.title == "Mandat" && b.title == "Visite" && a.indented && b.indented)
+        #expect(a.task?.id == "1" && a.task?.fromMail == true)
+        #expect(
+            LHSizing.listHeight(items) == LHSizing.rowLine + 2 * LHSizing.stackedRowLine + 2 * LHSizing.listSpacing)
+    }
+
+    @Test func sensitiveTasksNeverJoinAVisibleGroup() {
+        var s = LHSnapshot()
+        s.mail.tasks = [
+            mailTask("1", "📧 A · Dureux", sensitive: true), mailTask("2", "📧 B · Dureux"),
+            mailTask("3", "📧 C · Dureux", due: Clock.now, sensitive: true),
+        ]
+        let masked = LHPrivacy(maskReason: .discreetMode)
+        let items = mailItems(s, privacy: masked)
+        #expect(items.count == 1)
+        guard case .row(let r) = items[0] else {
+            Issue.record("une ligne seule")
+            return
+        }
+        #expect(r.title == "B · Dureux")
+        let cards = LHPlan.mail(ctx(s, privacy: masked, height: 1200))
+        #expect(cards.contains { $0.kind == .text("1 tâche de mails — masquée en mode discret") })
+        #expect(!"\(cards)".contains("A · Dureux"))
+    }
+
+    @Test func foldedGroupCountsInMoreLine() {
+        var s = LHSnapshot()
+        s.mail.tasks =
+            (0..<4).map { mailTask("G\($0)", "📧 T\($0) · Gros") }
+            + (0..<10).map { mailTask("S\($0)", "📧 S\($0)") }
+        var c = ctx(s, height: 300)
+        c.expandedMailGroups = []
+        let cards = LHPlan.mail(c)
+        guard let list = cards.last(where: { if case .list = $0.kind { true } else { false } }),
+            case .list(let items) = list.kind, case .more(let more)? = items.last
+        else {
+            Issue.record("pas de « + N autres »")
+            return
+        }
+        let shown = items.reduce(0) { $0 + $1.hiddenTasks }
+        #expect(more == DrawerText.more(14 - shown))
     }
 
     @Test func emptyMail() {

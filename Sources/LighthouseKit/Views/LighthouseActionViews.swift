@@ -7,6 +7,9 @@ import SwiftUI
 /// Ce qu'un bouton déclenche : envoyer un geste à Portal. Fourni par la page (qui le branche sur le store).
 typealias GestureHandler = @MainActor (LHGestureRequest) -> Void
 /// Ce qu'une carte cliquable déclenche : changer de page du tiroir (identifiant de page).
+/// Déplie ou replie un groupe de tâches de mails (sa clé).
+typealias GroupHandler = @MainActor (String) -> Void
+
 typealias PageHandler = @MainActor (String) -> Void
 
 /// Un bouton d'une carte : plein (action principale), au trait (autre action) ou simple texte (écarter).

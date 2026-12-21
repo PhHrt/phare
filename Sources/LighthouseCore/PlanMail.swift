@@ -22,16 +22,17 @@ extension LHPlan {
         ]
 
         let masking = c.privacy.maskReason != nil
-        let shown = mail.tasks.filter { !(masking && $0.isSensitive) }
-        let hidden = mail.tasks.count - shown.count
+        // Une tâche datée ne vit que dans Échéances : Courrier ne garde que celles sans échéance.
+        let undated = mail.tasks.filter { $0.due == nil }
+        let shown = undated.filter { !(masking && $0.isSensitive) }
+        let hidden = undated.count - shown.count
         let label = String(localized: "Tâches tirées des mails")
         if !shown.isEmpty {
-            let items = shown.map { t -> LHListItem in
-                .row(
-                    LHRow(
-                        title: MailTitle.clean(t.title),
-                        detail: LHFormat.dueNote(t.due, calendar: c.calendar, locale: c.locale), stacked: true,
-                        task: taskRef(id: t.id, mailLink: t.mailLink, fromMail: true, c)))
+            let items = MailGrouping.items(shown, expanded: c.expandedMailGroups) { t, title, indented in
+                LHRow(
+                    title: title,
+                    detail: LHFormat.dueNote(t.due, calendar: c.calendar, locale: c.locale), stacked: true,
+                    task: taskRef(id: t.id, mailLink: t.mailLink, fromMail: true, c), indented: indented)
             }
             // Autant de tâches que la place le permet (après les compteurs et ce qui suit), puis « + N autres ».
             var below: [LHCard] = footerNotes(c)
@@ -62,6 +63,10 @@ extension LHPlan {
         if mail.tasks.isEmpty {
             cards.append(
                 LHCard(label: label, seen: seen, kind: .text(String(localized: "Rien ne t'attend dans tes mails."))))
+        } else if undated.isEmpty {
+            cards.append(
+                LHCard(
+                    label: label, seen: seen, kind: .text(String(localized: "Les tâches datées sont dans Échéances."))))
         }
         return cards + footerNotes(c)
     }

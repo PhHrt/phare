@@ -331,8 +331,8 @@ extension LHPlan {
         if LHSizing.listHeight(items) <= room { return items }
         func candidate(_ n: Int) -> [LHListItem] {
             var shown = Array(items.prefix(n))
-            while case .header? = shown.last { shown.removeLast() }
-            let hidden = items[shown.count...].filter { if case .row = $0 { true } else { false } }.count
+            while let last = shown.last, last.isOrphanable { shown.removeLast() }
+            let hidden = items[shown.count...].reduce(0) { $0 + $1.hiddenTasks }
             return shown + [.more(DrawerText.more(hidden))]
         }
         var n = items.count - 1

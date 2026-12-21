@@ -24,16 +24,18 @@ class LighthousePage: DrawerPageSource {
         LHPlan.Context(
             snapshot: store.feed.snapshot, status: store.feed.status, privacy: store.privacy, now: now,
             availableHeight: availableHeight, gestures: store.canAct, feedback: store.feedback,
-            tasks: store.canActOnTasks, completing: store.completing)
+            tasks: store.canActOnTasks, completing: store.completing,
+            expandedMailGroups: store.expandedMailGroups)
     }
 
     /// Les cartes du plan, dessinées ; leurs boutons envoient leurs gestes au store.
     func drawn(_ plan: [LHCard]) -> [DrawerCard] {
         let perform: GestureHandler = { [store] request in Task { await store.perform(request) } }
+        let toggle: GroupHandler = { [store] key in store.toggleMailGroup(key) }
         let open: PageHandler = { PhareHost.showDrawerPage(DrawerPageID(rawValue: $0)) }
         return plan.enumerated().map { index, card in
             DrawerCard(spec: .init(id: index, size: card.size, height: card.height)) {
-                LighthouseCardView(card: card, perform: perform, openPage: open)
+                LighthouseCardView(card: card, perform: perform, openPage: open, toggleGroup: toggle)
             }
         }
     }

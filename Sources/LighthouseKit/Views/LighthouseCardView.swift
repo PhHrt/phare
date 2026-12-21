@@ -11,6 +11,8 @@ struct LighthouseCardView: View {
     var perform: GestureHandler = { _ in }
     /// Change de page du tiroir (la carte « À faire » mène aux échéances).
     var openPage: PageHandler = { _ in }
+    /// Déplie ou replie un groupe de tâches de mails.
+    var toggleGroup: GroupHandler = { _ in }
     @Environment(\.phareTheme) private var theme
 
     var body: some View {
@@ -23,9 +25,10 @@ struct LighthouseCardView: View {
                 let rings = items.contains { if case .row(let r) = $0 { r.task?.actionable == true } else { false } }
                 VStack(alignment: .leading, spacing: LHSizing.listSpacing) {
                     ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                        ItemView(item: item, reserveRing: rings, perform: perform)
+                        ItemView(item: item, reserveRing: rings, perform: perform, toggleGroup: toggleGroup)
                     }
                 }
+                .animation(.easeInOut(duration: 0.18), value: items)
             }
         case .stat(let value, let detail, let tone):
             if let page = card.opensPage {
@@ -156,10 +159,34 @@ private struct ItemView: View {
     /// Une colonne de rond est réservée (même sans rond sur cette ligne) : les heures restent alignées.
     var reserveRing = false
     var perform: GestureHandler = { _ in }
+    var toggleGroup: GroupHandler = { _ in }
     @Environment(\.phareTheme) private var theme
 
     var body: some View {
         switch item {
+        case .group(let group):
+            Button {
+                toggleGroup(group.key)
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .rotationEffect(.degrees(group.expanded ? 90 : 0))
+                        .frame(width: 18)
+                    Text(group.source).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text("\(group.count) tâches")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .lineLimit(1)
+                }
+                .frame(height: LHSizing.rowLine)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(group.source)
+            .accessibilityValue(group.expanded ? String(localized: "déplié") : String(localized: "replié"))
         case .header(let text, let tone):
             Text(text)
                 .font(.system(size: 11, weight: .semibold))
@@ -197,6 +224,7 @@ private struct RowView: View {
                 .opacity(row.task?.done == true ? 0.45 : 1)
         }
         .frame(height: row.stacked ? LHSizing.stackedRowLine : LHSizing.rowLine, alignment: .top)
+        .padding(.leading, row.indented ? 12 : 0)
         .contextMenu {
             if let task = row.task, task.actionable {
                 Button("Demain") { perform(.postpone(taskID: task.id)) }

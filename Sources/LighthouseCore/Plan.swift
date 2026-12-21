@@ -61,11 +61,14 @@ public struct LHRow: Equatable, Sendable {
     public var opensCalendar: Bool
     /// La tâche derrière la ligne (échéance, tâche de mail) ; nil pour un rendez-vous.
     public var task: LHTaskRef?
+    /// Ligne d'un groupe déplié : légèrement en retrait.
+    public var indented: Bool
     public init(
         time: String = "", timeTone: LHTone = .normal, title: String, list: String? = nil, detail: String? = nil,
         detailTone: LHTone = .faint, stacked: Bool = false, opensCalendar: Bool = false,
-        task: LHTaskRef? = nil
+        task: LHTaskRef? = nil, indented: Bool = false
     ) {
+        self.indented = indented
         self.task = task
         self.opensCalendar = opensCalendar
         self.stacked = stacked
@@ -82,7 +85,24 @@ public struct LHRow: Equatable, Sendable {
 public enum LHListItem: Equatable, Sendable {
     case header(String, tone: LHTone)
     case row(LHRow)
+    /// Une ligne de groupe : des tâches de mails du même expéditeur, repliées ou dépliées dessous.
+    case group(LHMailGroup)
     case more(String)
+}
+
+/// L'en-tête d'un groupe de tâches de mails : la source commune et le nombre de tâches.
+public struct LHMailGroup: Equatable, Sendable {
+    /// Clé stable (source sans casse ni accents) : c'est elle que le store retient pour « déplié ».
+    public var key: String
+    public var source: String
+    public var count: Int
+    public var expanded: Bool
+    public init(key: String, source: String, count: Int, expanded: Bool) {
+        self.key = key
+        self.source = source
+        self.count = count
+        self.expanded = expanded
+    }
 }
 
 /// Le prochain rendez-vous, prêt à dessiner.
@@ -204,6 +224,7 @@ public enum LHSizing {
         switch item {
         case .header: headerLine
         case .row(let r): r.stacked ? stackedRowLine : rowLine
+        case .group: rowLine
         case .more: moreLine
         }
     }
@@ -236,12 +257,16 @@ public enum LHPlan {
         public var tasks: Bool
         /// Tâches cochées à l'instant, pas encore confirmées : leur rond est déjà rempli.
         public var completing: Set<String>
+        /// Groupes de tâches de mails dépliés (clés de `LHMailGroup`), en mémoire seulement.
+        public var expandedMailGroups: Set<String>
 
         public init(
             snapshot: LHSnapshot?, status: FeedStatus, privacy: LHPrivacy = .open, now: Date,
             availableHeight: CGFloat = 700, calendar: Calendar = .current, locale: Locale = .current,
-            gestures: Bool = true, feedback: LHFeedback? = nil, tasks: Bool = true, completing: Set<String> = []
+            gestures: Bool = true, feedback: LHFeedback? = nil, tasks: Bool = true, completing: Set<String> = [],
+            expandedMailGroups: Set<String> = []
         ) {
+            self.expandedMailGroups = expandedMailGroups
             self.tasks = tasks
             self.completing = completing
             self.gestures = gestures

@@ -115,7 +115,8 @@ struct TaskGestureTests {
     }
 
     @Test func mailRowsCarryTheirTaskAndMaskedOnesAreAbsent() throws {
-        let s = try Fixture.snapshot()
+        var s = try Fixture.snapshot()
+        s.mail.tasks[0].due = nil  // datée, elle ne serait que dans Échéances
         let shown = rows(LHPlan.mail(ctx(s)))
         let task = try #require(shown.first?.task)
         #expect(task.id == "T-EXEMPLE-9" && task.fromMail && task.mailLink?.hasPrefix("message://") == true)

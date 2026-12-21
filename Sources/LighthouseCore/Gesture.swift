@@ -11,11 +11,14 @@ public struct LHGestureRequest: Equatable, Sendable {
     public var day: String?
     public var value: Double?
     public var actionID: String?
+    /// La tâche visée (gestes `terminer`, `demain`, `pas_pertinent`).
+    public var taskID: String?
 
     public init(
         gesture: String, proposalID: String? = nil, habit: String? = nil, slot: LHSlot? = nil, day: String? = nil,
-        value: Double? = nil, actionID: String? = nil
+        value: Double? = nil, actionID: String? = nil, taskID: String? = nil
     ) {
+        self.taskID = taskID
         self.gesture = gesture
         self.proposalID = proposalID
         self.habit = habit
@@ -30,7 +33,23 @@ public struct LHGestureRequest: Equatable, Sendable {
         LHGestureRequest(gesture: "annuler", actionID: actionID)
     }
 
-    /// Le corps JSON du contrat (`geste`, `id_proposition`, `habitude`, `creneau`, `jour`, `valeur`, `id_action`).
+    /// Coche la tâche : « fait ».
+    public static func complete(taskID: String) -> LHGestureRequest {
+        LHGestureRequest(gesture: "terminer", taskID: taskID)
+    }
+
+    /// Reporte la tâche à demain.
+    public static func postpone(taskID: String) -> LHGestureRequest {
+        LHGestureRequest(gesture: "demain", taskID: taskID)
+    }
+
+    /// « Pas pertinent » : une tâche tirée d'un mail qui n'a pas lieu d'être.
+    public static func notRelevant(taskID: String) -> LHGestureRequest {
+        LHGestureRequest(gesture: "pas_pertinent", taskID: taskID)
+    }
+
+    /// Le corps JSON du contrat (`geste`, `id_proposition`, `habitude`, `creneau`, `jour`, `valeur`, `id_action`,
+    /// `id_tache`).
     public func body() -> Data? {
         var json: [String: Any] = ["geste": gesture]
         if let proposalID { json["id_proposition"] = proposalID }
@@ -38,6 +57,7 @@ public struct LHGestureRequest: Equatable, Sendable {
         if let day { json["jour"] = day }
         if let value { json["valeur"] = value }
         if let actionID { json["id_action"] = actionID }
+        if let taskID { json["id_tache"] = taskID }
         if let start = slot?.start, let end = slot?.end {
             json["creneau"] = ["debut": ISODate.format(start), "fin": ISODate.format(end)]
         }

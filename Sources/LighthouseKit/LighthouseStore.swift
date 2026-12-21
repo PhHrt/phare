@@ -14,11 +14,17 @@ public final class LighthouseStore {
     public private(set) var feed = FeedState(paired: true)
     /// Le message du dernier geste, et le ↶ qui le défait ; il s'efface seul (30 s avec ↶, 5 s sans).
     public private(set) var feedback: LHFeedback?
+    /// Tâches cochées à l'instant : leur rond est rempli avant la confirmation de Portal, jusqu'au rafraîchissement.
+    public private(set) var completing: Set<String> = []
+    /// Groupes de tâches de mails dépliés dans Courrier (clés de `LHMailGroup`) : en mémoire, jamais sur le disque.
+    public private(set) var expandedMailGroups: Set<String> = []
     @ObservationIgnored private let client: PortalClient
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var feedbackTimer: Task<Void, Never>?
     @ObservationIgnored private var sending = false
+    /// Tâches dont un geste attend la réponse de Portal.
+    @ObservationIgnored private var tasksInFlight: Set<String> = []
     /// Usage signalé avant que l'état de Portal soit connu (première ouverture après le lancement).
     @ObservationIgnored private var pendingUsage: [LHUsageEvent] = []
     /// Relire l'état de Portal (capacités) à la prochaine demande : à chaque ouverture du tiroir, pour suivre une mise
@@ -115,12 +121,39 @@ public final class LighthouseStore {
     /// Portal sait recevoir des gestes et répond : sinon les cartes n'affichent aucun bouton d'écriture.
     public var canAct: Bool { feed.server?.supports("gestes") == true && feed.status == .live }
 
+    /// Portal sait cocher et reporter des tâches (capacité « taches ») : sinon, ni rond ni menu sur les lignes.
+    public var canActOnTasks: Bool { feed.server?.supports("taches") == true && feed.status == .live }
+
+    /// Déplie ou replie un groupe de tâches de mails.
+    public func toggleMailGroup(_ key: String) {
+        if expandedMailGroups.contains(key) { expandedMailGroups.remove(key) } else { expandedMailGroups.insert(key) }
+    }
+
     /// Envoie un geste, montre ce que Portal en dit (avec ↶ s'il est annulable), puis relit le tiroir. Un seul geste
     /// à la fois : un second clic pendant l'envoi est ignoré.
     public func perform(_ gesture: LHGestureRequest) async {
-        guard canAct, !sending else { return }
-        sending = true
-        defer { sending = false }
+        guard canAct || canActOnTasks else { return }
+        // Les gestes sur des tâches différentes partent en même temps (Portal les écrit d'un seul passage) : on ne
+        // bloque que le même geste en double sur la même tâche. Les autres gestes restent un à la fois.
+        if let task = gesture.taskID, gesture.gesture != "annuler" {
+            guard !tasksInFlight.contains(task) else { return }
+            tasksInFlight.insert(task)
+        } else {
+            guard !sending else { return }
+            sending = true
+        }
+        defer {
+            if let task = gesture.taskID, gesture.gesture != "annuler" {
+                tasksInFlight.remove(task)
+            } else {
+                sending = false
+            }
+        }
+        // Cocher, reporter, « pas pertinent » : la ligne réagit tout de suite (rond plein) ; elle disparaît au
+        // rafraîchissement qui suit la réponse de Portal.
+        let ticked = gesture.gesture == "annuler" ? nil : gesture.taskID
+        if let ticked { completing.insert(ticked) }
+        defer { if let ticked { completing.remove(ticked) } }
         switch await client.perform(gesture) {
         case .done(let reply):
             show(LHFeedback(message: reply.message, undoID: reply.isUndoable ? reply.undoID : nil))

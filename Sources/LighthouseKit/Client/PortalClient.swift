@@ -37,7 +37,8 @@ public actor PortalClient {
         config.httpCookieStorage = nil
         config.httpShouldSetCookies = false
         config.timeoutIntervalForRequest = 5
-        config.timeoutIntervalForResource = 10
+        // Plafond large : un geste sur une tâche attend que Portal l'écrive dans Rappels (jusqu'à 40 s côté Portal).
+        config.timeoutIntervalForResource = 60
         config.waitsForConnectivity = false
         config.connectionProxyDictionary = [:]
         session = URLSession(configuration: config, delegate: redirects, delegateQueue: nil)
@@ -70,13 +71,14 @@ public actor PortalClient {
         return try? LHServerState.decode(data)
     }
 
-    /// `POST /api/lh/geste` : un geste sur une proposition ou une habitude. 200 : fait ; 409 : créneau pris, avec les
-    /// propositions à jour ; 400 : un message lisible ; 401 : le jeton n'est plus accepté.
+    /// `POST /api/lh/geste` : un geste sur une proposition, une habitude ou une tâche. 200 : fait ; 409 : créneau pris,
+    /// avec les propositions à jour ; 400 : un message lisible ; 401 : le jeton n'est plus accepté. Délai de 45 s : Portal
+    /// attend jusqu'à 40 s que la tâche de fond écrive dans Rappels ; abandonner avant ferait croire à un échec.
     public func perform(_ gesture: LHGestureRequest) async -> LHGestureResult {
         guard let token = tokens.read() else { return .unauthorized }
         guard let body = gesture.body(),
             let (status, data, _) = await send(
-                path: "/api/lh/geste", token: token, etag: nil, method: "POST", body: body)
+                path: "/api/lh/geste", token: token, etag: nil, method: "POST", body: body, timeout: 45)
         else { return .unreachable }
         return LHGestureResult.parse(status: status, data: data)
     }

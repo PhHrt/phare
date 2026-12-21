@@ -59,6 +59,7 @@ final class DrawerController {
         }
         model.onEditingChange = { [weak self] _ in self?.refreshUsageSuspension() }
         islandModel.openLibraryDrawer = { [weak self] in self?.showLibrary() }
+        PhareHost.drawerPageRequest = { [weak self] page in self?.showPage(page) }
         // La fenêtre reste toujours posée, vide et transparente aux clics quand le tiroir est fermé (comme l'île) :
         // une fenêtre retirée puis remise réapparaît parfois sur un autre bureau quand des apps sont en plein écran.
         panel.ignoresMouseEvents = true
@@ -251,6 +252,12 @@ final class DrawerController {
             dwellTask?.cancel()
             dwellTask = nil
         }
+    }
+
+    /// Une carte demande une autre page du tiroir ouvert (si elle est disponible).
+    private func showPage(_ page: DrawerPageID) {
+        guard isOpen, DrawerCards.availablePages(island: islandModel).contains(page) else { return }
+        model.page = page
     }
 
     private func mouseDown() {

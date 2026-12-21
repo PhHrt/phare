@@ -9,6 +9,10 @@ struct LighthouseCardView: View {
     let card: LHCard
     /// Envoie un geste à Portal (boutons des propositions, des habitudes, de la question, ↶).
     var perform: GestureHandler = { _ in }
+    /// Change de page du tiroir (la carte « À faire » mène aux échéances).
+    var openPage: PageHandler = { _ in }
+    /// Déplie ou replie un groupe de tâches de mails.
+    var toggleGroup: GroupHandler = { _ in }
     @Environment(\.phareTheme) private var theme
 
     var body: some View {
@@ -17,25 +21,25 @@ struct LighthouseCardView: View {
             DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) { NextView(next: next) }
         case .list(let items):
             DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
+                // Une colonne de rond est réservée à toutes les lignes quand l'une d'elles en a un : les heures restent alignées.
+                let rings = items.contains { if case .row(let r) = $0 { r.task?.actionable == true } else { false } }
                 VStack(alignment: .leading, spacing: LHSizing.listSpacing) {
-                    ForEach(Array(items.enumerated()), id: \.offset) { _, item in ItemView(item: item) }
-                }
-            }
-        case .stat(let value, let detail, let tone):
-            DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(value)
-                        .font(.system(size: 26, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                    if let detail {
-                        Text(detail)
-                            .font(.system(size: 11))
-                            .foregroundStyle(Faisceau.color(tone, theme: theme))
-                            .lineLimit(1)
+                    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                        ItemView(item: item, reserveRing: rings, perform: perform, toggleGroup: toggleGroup)
                     }
                 }
+                .animation(.easeInOut(duration: 0.18), value: items)
+            }
+        case .stat(let value, let detail, let tone):
+            if let page = card.opensPage {
+                Button {
+                    openPage(page)
+                } label: {
+                    statFrame(value: value, detail: detail, tone: tone).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                statFrame(value: value, detail: detail, tone: tone)
             }
         case .text(let text):
             DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
@@ -86,6 +90,27 @@ struct LighthouseCardView: View {
     }
 }
 
+extension LighthouseCardView {
+    /// Un grand chiffre et sa ligne de détail.
+    fileprivate func statFrame(value: String, detail: String?, tone: LHTone) -> some View {
+        DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(value)
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if let detail {
+                    Text(detail)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Faisceau.color(tone, theme: theme))
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+}
+
 /// Le prochain rendez-vous : où on en est, l'heure en gros, le titre, le départ.
 private struct NextView: View {
     let next: LHNext
@@ -131,10 +156,37 @@ private struct NextView: View {
 /// Un élément d'une carte-liste.
 private struct ItemView: View {
     let item: LHListItem
+    /// Une colonne de rond est réservée (même sans rond sur cette ligne) : les heures restent alignées.
+    var reserveRing = false
+    var perform: GestureHandler = { _ in }
+    var toggleGroup: GroupHandler = { _ in }
     @Environment(\.phareTheme) private var theme
 
     var body: some View {
         switch item {
+        case .group(let group):
+            Button {
+                toggleGroup(group.key)
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .rotationEffect(.degrees(group.expanded ? 90 : 0))
+                        .frame(width: 18)
+                    Text(group.source).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text("\(group.count) tâches")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .lineLimit(1)
+                }
+                .frame(height: LHSizing.rowLine)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(group.source)
+            .accessibilityValue(group.expanded ? String(localized: "déplié") : String(localized: "replié"))
         case .header(let text, let tone):
             Text(text)
                 .font(.system(size: 11, weight: .semibold))
@@ -146,28 +198,94 @@ private struct ItemView: View {
                 .foregroundStyle(.white.opacity(0.38))
                 .frame(height: LHSizing.moreLine, alignment: .leading)
         case .row(let row):
-            if row.stacked {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(row.title).font(.system(size: 12.5)).lineLimit(2).frame(
-                        maxWidth: .infinity, alignment: .leading)
-                    if let detail = row.detail {
-                        Text(detail).font(.system(size: 11)).foregroundStyle(
-                            Faisceau.color(row.detailTone, theme: theme))
-                    }
-                    Spacer(minLength: 0)
+            RowView(row: row, reserveRing: reserveRing, perform: perform)
+        }
+    }
+}
+
+/// Une ligne : le rond (cocher), puis le texte qui s'ouvre au clic ; clic droit : reporter, « pas pertinent ».
+/// La hauteur reste celle de `LHSizing` : le rond tient dans la ligne.
+private struct RowView: View {
+    let row: LHRow
+    let reserveRing: Bool
+    let perform: GestureHandler
+    @Environment(\.phareTheme) private var theme
+
+    private static let ringSlot: CGFloat = 18
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 4) {
+            if let task = row.task, task.actionable {
+                ring(task)
+            } else if reserveRing {
+                Color.clear.frame(width: Self.ringSlot, height: 1)
+            }
+            content
+                .opacity(row.task?.done == true ? 0.45 : 1)
+        }
+        .frame(height: row.stacked ? LHSizing.stackedRowLine : LHSizing.rowLine, alignment: .top)
+        .padding(.leading, row.indented ? 12 : 0)
+        .contextMenu {
+            if let task = row.task, task.actionable {
+                Button("Demain") { perform(.postpone(taskID: task.id)) }
+                if task.fromMail {
+                    Button("Pas pertinent") { perform(.notRelevant(taskID: task.id)) }
                 }
-                .frame(height: LHSizing.stackedRowLine, alignment: .topLeading)
-            } else if row.opensCalendar {
-                Button {
-                    CalendarOpener.open()
-                } label: {
-                    line(row).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            } else {
-                line(row)
             }
         }
+    }
+
+    /// Le texte de la ligne, cliquable quand elle mène quelque part.
+    @ViewBuilder
+    private var content: some View {
+        let body = row.stacked ? AnyView(stacked(row)) : AnyView(line(row))
+        if let open = opening {
+            Button(action: open) { body.contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+        } else {
+            body
+        }
+    }
+
+    /// Ce que fait un clic sur la ligne : le mail ou le rappel d'une tâche, Calendrier pour un rendez-vous.
+    private var opening: (() -> Void)? {
+        if let task = row.task {
+            guard let plan = LHItemOpening.plan(for: task) else { return nil }
+            return { TaskOpener.open(plan) }
+        }
+        return row.opensCalendar ? { CalendarOpener.open() } : nil
+    }
+
+    private func ring(_ task: LHTaskRef) -> some View {
+        Button {
+            guard !task.done else { return }
+            perform(.complete(taskID: task.id))
+        } label: {
+            ZStack {
+                Circle().strokeBorder(.white.opacity(task.done ? 0 : 0.5), lineWidth: 1.2)
+                if task.done {
+                    Circle().fill(.white)
+                    Image(systemName: "checkmark").font(.system(size: 7.5, weight: .heavy)).foregroundStyle(.black)
+                }
+            }
+            .frame(width: 14, height: 14)
+            .frame(width: Self.ringSlot, height: min(LHSizing.rowLine, 20))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(task.done ? "" : String(localized: "Marquer comme fait"))
+        .accessibilityLabel(String(localized: "Marquer comme fait"))
+    }
+
+    private func stacked(_ row: LHRow) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(row.title).font(.system(size: 12.5)).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+            if let detail = row.detail {
+                Text(detail).font(.system(size: 11)).foregroundStyle(Faisceau.color(row.detailTone, theme: theme))
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(height: LHSizing.stackedRowLine, alignment: .topLeading)
     }
 
     private func line(_ row: LHRow) -> some View {

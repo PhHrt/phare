@@ -57,11 +57,16 @@ struct QuickTaskTests {
     }
 
     @Test func deadlineIsTheEndOfAPeriod() throws {
-        // « before Dec 20 » : macOS rend une période qui part de maintenant ; l'échéance est le 20.
-        let t = try #require(QuickTask.parse("Submit essay before Dec 20 at 5:30pm"))
+        // « before <date> » : macOS rend une période qui part de maintenant ; l'échéance est la date. La date est prise
+        // dans trois semaines : une date écrite en dur (« Dec 20 ») faisait échouer le test une fois passée.
+        let target = try #require(cal.date(byAdding: .day, value: 21, to: Date()))
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "MMM d"
+        let t = try #require(QuickTask.parse("Submit essay before \(f.string(from: target)) at 5:30pm"))
         #expect(t.title == "Submit essay")
         let due = try #require(t.due)
-        #expect(cal.component(.day, from: due) == 20)
+        #expect(cal.component(.day, from: due) == cal.component(.day, from: target))
         #expect(cal.component(.hour, from: due) == 17)
         #expect(cal.component(.minute, from: due) == 30)
     }

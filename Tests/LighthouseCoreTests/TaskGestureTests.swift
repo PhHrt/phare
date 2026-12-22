@@ -104,7 +104,8 @@ struct TaskGestureTests {
         let everything = rows(LHPlan.dues(ctx(try Fixture.snapshot())))
         // Les validités (autre carte) n'ont pas de tâche.
         let all = everything.filter { $0.task != nil }
-        #expect(all.count == 3 && everything.count == 4)
+        // + une échéance d'école (J0.48), sans tâche
+        #expect(all.count == 3 && everything.count == 5)
         #expect(all.allSatisfy { $0.task?.actionable == true })
         let mail = try #require(all.first { $0.task?.id == "T-EXEMPLE-9" }?.task)
         #expect(mail.fromMail && mail.mailLink != nil)

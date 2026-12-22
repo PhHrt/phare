@@ -96,6 +96,12 @@ public struct LHEvent: Equatable, Sendable, Decodable, Identifiable {
     }
 }
 
+/// D'où vient une échéance : une tâche (Rappels) ou l'école (tirée d'un mail, sans tâche derrière).
+public enum LHDueOrigin: String, Equatable, Sendable {
+    case task = "tache"
+    case school = "ecole"
+}
+
 /// Une tâche à échéance.
 public struct LHDue: Equatable, Sendable, Decodable, Identifiable {
     public var id: String
@@ -110,11 +116,16 @@ public struct LHDue: Equatable, Sendable, Decodable, Identifiable {
     public var hasNoSlot: Bool
     /// Adresse du mail d'où la tâche est tirée (`message://…`), s'il y en a un.
     public var mailLink: String?
+    /// Tâche ou échéance d'école. Absent (ancien Portal) ou inconnu : une tâche.
+    public var origin: LHDueOrigin
+
+    public var isSchool: Bool { origin == .school }
 
     public init(
         id: String = "", title: String = "", list: String = "", due: Date? = nil, hasTime: Bool = false,
-        isLate: Bool = false, hasNoSlot: Bool = false, mailLink: String? = nil
+        isLate: Bool = false, hasNoSlot: Bool = false, mailLink: String? = nil, origin: LHDueOrigin = .task
     ) {
+        self.origin = origin
         self.mailLink = mailLink
         self.id = id
         self.title = title
@@ -126,7 +137,7 @@ public struct LHDue: Equatable, Sendable, Decodable, Identifiable {
     }
 
     private enum K: String, CodingKey {
-        case id_tache, titre, liste, echeance, heure, en_retard, sans_creneau, lien_mail
+        case id_tache, titre, liste, echeance, heure, en_retard, sans_creneau, lien_mail, origine
     }
 
     public init(from decoder: Decoder) throws {
@@ -134,7 +145,8 @@ public struct LHDue: Equatable, Sendable, Decodable, Identifiable {
         self.init(
             id: c.value(.id_tache, ""), title: c.value(.titre, ""), list: c.value(.liste, ""), due: c.date(.echeance),
             hasTime: c.value(.heure, false), isLate: c.value(.en_retard, false),
-            hasNoSlot: c.value(.sans_creneau, false), mailLink: c.value(.lien_mail, nil as String?))
+            hasNoSlot: c.value(.sans_creneau, false), mailLink: c.value(.lien_mail, nil as String?),
+            origin: (c.value(.origine, nil as String?)).flatMap(LHDueOrigin.init(rawValue:)) ?? .task)
     }
 }
 
@@ -402,7 +414,7 @@ extension LHSnapshot {
                     i.start = i.start.addingTimeInterval(seconds)
                     i.end = move(i.end)
                     return i
-                })
+                }, secondZone: $0.secondZone)
         }
         return s
     }

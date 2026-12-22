@@ -63,13 +63,18 @@ public struct LHCalendarItem: Equatable, Sendable, Decodable, Identifiable {
 /// `calendrier` : aujourd'hui et les jours suivants, en un seul flux d'éléments.
 public struct LHCalendar: Equatable, Sendable, Decodable {
     public var items: [LHCalendarItem]
+    /// Le fuseau de Paris (ou autre) à garder sous les yeux quand le Mac est ailleurs ; nil : rien à montrer.
+    public var secondZone: LHSecondZone?
 
-    public init(items: [LHCalendarItem] = []) { self.items = items }
+    public init(items: [LHCalendarItem] = [], secondZone: LHSecondZone? = nil) {
+        self.items = items
+        self.secondZone = secondZone
+    }
 
-    private enum K: String, CodingKey { case elements }
+    private enum K: String, CodingKey { case elements, second_fuseau }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
-        self.init(items: c.list(.elements))
+        self.init(items: c.list(.elements), secondZone: c.value(.second_fuseau, nil as LHSecondZone?))
     }
 }

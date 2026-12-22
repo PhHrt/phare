@@ -18,6 +18,23 @@ extension LHPlan {
             id: d.id, mailLink: d.mailLink, fromMail: d.mailLink != nil || d.title.hasPrefix("📧"), c)
     }
 
+    /// Le titre d'une ligne : une échéance d'école porte 🎓 devant (même convention que le 📧 des tâches de mails).
+    private static func duesTitle(_ d: LHDue) -> String { d.isSchool ? "🎓 " + d.title : d.title }
+
+    /// Une ligne d'échéance : une tâche (rond, menu, ouverture) ou une échéance d'école (ouverture du mail seulement).
+    private static func duesRow(
+        _ d: LHDue, time: String, timeTone: LHTone, _ c: Context
+    ) -> LHRow {
+        if d.isSchool {
+            // Comme pour les tâches de mails : pendant un partage d'écran, on n'ouvre pas Mail.
+            let link = c.privacy.maskReason == nil && LHItemOpening.mailURL(d.mailLink) != nil ? d.mailLink : nil
+            return LHRow(
+                time: time, timeTone: timeTone, title: duesTitle(d), list: nil, isSchool: true, openLink: link)
+        }
+        return LHRow(
+            time: time, timeTone: timeTone, title: d.title, list: ListName.display(d.list), task: duesTask(d, c))
+    }
+
     private static func duesCards(_ c: Context) -> [LHCard] {
         guard let snapshot = c.snapshot else { return [] }
         let cal = c.calendar
@@ -25,7 +42,10 @@ extension LHPlan {
         let startOfToday = cal.startOfDay(for: c.now)
         let horizon = cal.date(byAdding: .day, value: dueHorizonDays, to: startOfToday) ?? c.now
 
-        let sorted = snapshot.dues.sorted { ($0.due ?? .distantFuture) < ($1.due ?? .distantFuture) }
+        // Une échéance d'école déjà passée n'est pas « en retard » (rien à cocher) : elle disparaît.
+        let sorted = snapshot.dues.filter { !($0.isSchool && ($0.due.map { $0 < startOfToday } ?? false)) }.sorted {
+            ($0.due ?? .distantFuture) < ($1.due ?? .distantFuture)
+        }
         let late = sorted.filter { $0.isLate || ($0.due.map { $0 < startOfToday } ?? false) }
         let lateIDs = Set(late.map(\.id))
         let coming = sorted.filter { d in
@@ -37,11 +57,7 @@ extension LHPlan {
             items.append(.header(String(localized: "En retard"), tone: .late))
             for d in late {
                 let day = d.due.map { LHFormat.weekday($0, calendar: cal, locale: c.locale) } ?? ""
-                items.append(
-                    .row(
-                        LHRow(
-                            time: day, timeTone: .late, title: d.title, list: ListName.display(d.list),
-                            task: duesTask(d, c))))
+                items.append(.row(duesRow(d, time: day, timeTone: .late, c)))
             }
         }
         var lastDay: Date?
@@ -55,11 +71,7 @@ extension LHPlan {
             let time =
                 d.due.map { d.hasTime ? Agenda.clock($0, calendar: cal) : String(localized: "journée") }
                 ?? ""
-            items.append(
-                .row(
-                    LHRow(
-                        time: time, timeTone: d.hasTime ? .normal : .faint, title: d.title,
-                        list: ListName.display(d.list), task: duesTask(d, c))))
+            items.append(.row(duesRow(d, time: time, timeTone: d.hasTime ? .normal : .faint, c)))
         }
 
         let notes = footerNotes(c)

@@ -7,13 +7,14 @@ extension LHPlan {
     /// Sans photo : rien.
     public static func mail(_ c: Context) -> [LHCard] { withFeedback(c, mailPage) }
 
-    /// Le bandeau « Doublons » en tête (s'il y a des groupes), qui rend sa place au reste de la page.
+    /// Les bandeaux « Doublons » puis « Mails envoyés » en tête (quand ils ont de quoi montrer), qui rendent
+    /// exactement leur place au reste de la page.
     private static func mailPage(_ c: Context) -> [LHCard] {
         guard c.snapshot != nil else { return [] }
-        guard let banner = duplicatesCard(c) else { return mailCards(c) }
+        let banners = [duplicatesCard(c), sentCard(c)].compactMap { $0 }
         var inner = c
-        inner.availableHeight -= banner.height + DrawerLayout.spacing
-        return [banner] + mailCards(inner)
+        inner.availableHeight -= banners.reduce(0) { $0 + $1.height + DrawerLayout.spacing }
+        return banners + mailCards(inner)
     }
 
     private static func mailCards(_ c: Context) -> [LHCard] {

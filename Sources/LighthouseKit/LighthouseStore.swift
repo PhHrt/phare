@@ -18,12 +18,16 @@ public final class LighthouseStore {
     public private(set) var completing: Set<String> = []
     /// Groupes de tâches de mails dépliés dans Courrier (clés de `LHMailGroup`) : en mémoire, jamais sur le disque.
     public private(set) var expandedMailGroups: Set<String> = []
-    /// Le bandeau « Doublons » de Courrier est déplié : en mémoire seulement.
-    public private(set) var duplicatesExpanded = false
+    /// Le bandeau de Courrier déplié (un seul à la fois) : en mémoire seulement.
+    public private(set) var openBanner: LHMailBanner?
     /// Position du groupe de doublons montré (un seul à la fois) ; 0 au lancement.
     public private(set) var duplicatesIndex = 0
     /// Groupes de doublons dont un geste attend la réponse de Portal (boutons désactivés, indicateur).
     public private(set) var busyDuplicates: Set<String> = []
+    /// Position de l'élément des mails envoyés montré ; 0 au lancement.
+    public private(set) var sentIndex = 0
+    /// Éléments des mails envoyés dont un geste attend la réponse de Portal.
+    public private(set) var busySent: Set<String> = []
     @ObservationIgnored private let client: PortalClient
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
@@ -81,7 +85,7 @@ public final class LighthouseStore {
         if let demo = Self.demoSnapshot() {
             feed.setPaired(true)
             feed.apply(snapshot: demo, etag: nil, now: Date())
-            duplicatesIndex = Self.clamp(duplicatesIndex, count: feed.snapshot?.duplicates.count ?? 0)
+            clampBanners()
             return
         }
         guard await client.hasToken() else {
@@ -96,8 +100,13 @@ public final class LighthouseStore {
         }
         guard let outcome = await client.fetchDrawer(ifNoneMatch: feed.ifNoneMatch), !Task.isCancelled else { return }
         feed.apply(outcome, now: Date())
-        // Le groupe suivant prend la place d'un groupe disparu : même position, bornée à la nouvelle taille.
+        clampBanners()
+    }
+
+    /// L'élément suivant prend la place d'un élément disparu : même position, bornée à la nouvelle taille.
+    private func clampBanners() {
         duplicatesIndex = Self.clamp(duplicatesIndex, count: feed.snapshot?.duplicates.count ?? 0)
+        sentIndex = Self.clamp(sentIndex, count: feed.snapshot?.sent.count ?? 0)
     }
 
     // MARK: Usage
@@ -141,10 +150,18 @@ public final class LighthouseStore {
         duplicatesIndex = Self.clamp(duplicatesIndex + step, count: feed.snapshot?.duplicates.count ?? 0)
     }
 
+    /// Portal lit les mails envoyés (capacité « envoyes ») : sinon, pas de bandeau.
+    public var canActOnSent: Bool { feed.server?.supports("envoyes") == true && feed.status == .live }
+
+    /// Élément précédent (−1) ou suivant (+1) des mails envoyés.
+    public func moveSent(by step: Int) {
+        sentIndex = Self.clamp(sentIndex + step, count: feed.snapshot?.sent.count ?? 0)
+    }
+
     private static func clamp(_ index: Int, count: Int) -> Int { min(max(index, 0), max(count - 1, 0)) }
 
-    /// Déplie ou replie le bandeau « Doublons ».
-    public func toggleDuplicates() { duplicatesExpanded.toggle() }
+    /// Déplie ou replie un bandeau de Courrier ; l'ouvrir replie l'autre.
+    public func toggleBanner(_ banner: LHMailBanner) { openBanner = LHMailBanner.toggled(openBanner, tap: banner) }
 
     /// Déplie ou replie un groupe de tâches de mails.
     public func toggleMailGroup(_ key: String) {
@@ -154,7 +171,7 @@ public final class LighthouseStore {
     /// Envoie un geste, montre ce que Portal en dit (avec ↶ s'il est annulable), puis relit le tiroir. Un seul geste
     /// à la fois : un second clic pendant l'envoi est ignoré.
     public func perform(_ gesture: LHGestureRequest) async {
-        guard canAct || canActOnTasks || canActOnDuplicates else { return }
+        guard canAct || canActOnTasks || canActOnDuplicates || canActOnSent else { return }
         // Un groupe de doublons : un seul geste à la fois par groupe, boutons désactivés pendant l'envoi.
         let group = gesture.gesture == "annuler" ? nil : gesture.groupID
         if let group {
@@ -162,6 +179,13 @@ public final class LighthouseStore {
             busyDuplicates.insert(group)
         }
         defer { if let group { busyDuplicates.remove(group) } }
+        // Pareil pour un élément des mails envoyés (un geste peut prendre 5 à 10 s).
+        let send = gesture.gesture == "annuler" ? nil : gesture.sendID
+        if let send {
+            guard !busySent.contains(send) else { return }
+            busySent.insert(send)
+        }
+        defer { if let send { busySent.remove(send) } }
         // Les gestes sur des tâches différentes partent en même temps (Portal les écrit d'un seul passage) : on ne
         // bloque que le même geste en double sur la même tâche. Les autres gestes restent un à la fois.
         if let task = gesture.taskID, gesture.gesture != "annuler" {

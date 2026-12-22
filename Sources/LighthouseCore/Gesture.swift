@@ -15,11 +15,15 @@ public struct LHGestureRequest: Equatable, Sendable {
     public var taskID: String?
     /// Le groupe de doublons visé (gestes `regrouper`, `pas_doublon`).
     public var groupID: String?
+    /// L'élément des mails envoyés visé (gestes `envoi_*`, `relance_*`).
+    public var sendID: String?
 
     public init(
         gesture: String, proposalID: String? = nil, habit: String? = nil, slot: LHSlot? = nil, day: String? = nil,
-        value: Double? = nil, actionID: String? = nil, taskID: String? = nil, groupID: String? = nil
+        value: Double? = nil, actionID: String? = nil, taskID: String? = nil, groupID: String? = nil,
+        sendID: String? = nil
     ) {
+        self.sendID = sendID
         self.groupID = groupID
         self.taskID = taskID
         self.gesture = gesture
@@ -61,8 +65,31 @@ public struct LHGestureRequest: Equatable, Sendable {
         LHGestureRequest(gesture: "pas_doublon", groupID: groupID)
     }
 
+    /// « C'est fait » : le mail envoyé montre que la tâche est faite.
+    public static func sendDone(id: String) -> LHGestureRequest { LHGestureRequest(gesture: "envoi_fait", sendID: id) }
+
+    /// « Pas encore » : la tâche reste à faire.
+    public static func sendNotDone(id: String) -> LHGestureRequest {
+        LHGestureRequest(gesture: "envoi_pas_fait", sendID: id)
+    }
+
+    /// Rouvre une tâche cochée d'après un mail envoyé.
+    public static func sendReopen(id: String) -> LHGestureRequest {
+        LHGestureRequest(gesture: "envoi_rouvrir", sendID: id)
+    }
+
+    /// Crée la tâche de relance d'un envoi resté sans réponse.
+    public static func followUpCreate(id: String) -> LHGestureRequest {
+        LHGestureRequest(gesture: "relance_creer", sendID: id)
+    }
+
+    /// « Pas la peine » de relancer.
+    public static func followUpDismiss(id: String) -> LHGestureRequest {
+        LHGestureRequest(gesture: "relance_inutile", sendID: id)
+    }
+
     /// Le corps JSON du contrat (`geste`, `id_proposition`, `habitude`, `creneau`, `jour`, `valeur`, `id_action`,
-    /// `id_tache`, `id_groupe`).
+    /// `id_tache`, `id_groupe`, `id_envoi`).
     public func body() -> Data? {
         var json: [String: Any] = ["geste": gesture]
         if let proposalID { json["id_proposition"] = proposalID }
@@ -72,6 +99,7 @@ public struct LHGestureRequest: Equatable, Sendable {
         if let actionID { json["id_action"] = actionID }
         if let taskID { json["id_tache"] = taskID }
         if let groupID { json["id_groupe"] = groupID }
+        if let sendID { json["id_envoi"] = sendID }
         if let start = slot?.start, let end = slot?.end {
             json["creneau"] = ["debut": ISODate.format(start), "fin": ISODate.format(end)]
         }

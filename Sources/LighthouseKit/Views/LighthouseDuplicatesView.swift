@@ -13,24 +13,7 @@ struct DuplicatesView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: LHSizing.duplicateSpacing) {
-            Button {
-                toggle()
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.5))
-                        .rotationEffect(.degrees(card.expanded ? 90 : 0))
-                        .frame(width: 18)
-                    Text(card.title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
-                    Spacer(minLength: 0)
-                }
-                .frame(height: LHSizing.rowLine)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(card.title)
-            .accessibilityValue(card.expanded ? String(localized: "déplié") : String(localized: "replié"))
+            BannerTitle(title: card.title, expanded: card.expanded, toggle: toggle)
             if card.expanded, let group = card.group {
                 DuplicateGroupView(group: group, card: card, perform: perform, move: move)
             }
@@ -78,9 +61,14 @@ private struct DuplicateGroupView: View {
                 button(String(localized: "Pas un doublon"), prominent: false, .notDuplicate(groupID: group.id))
                 if group.busy { ProgressView().controlSize(.small).scaleEffect(0.7) }
                 Spacer(minLength: 0)
-                arrow("chevron.left", label: String(localized: "Groupe précédent"), step: -1, enabled: card.hasPrevious)
+                BannerArrow(
+                    symbol: "chevron.left", label: String(localized: "Groupe précédent"), enabled: card.hasPrevious
+                ) { move(-1) }
                 Text(card.position).font(.system(size: 11)).monospacedDigit().foregroundStyle(.white.opacity(0.58))
-                arrow("chevron.right", label: String(localized: "Groupe suivant"), step: 1, enabled: card.hasNext)
+                BannerArrow(symbol: "chevron.right", label: String(localized: "Groupe suivant"), enabled: card.hasNext)
+                {
+                    move(1)
+                }
             }
             .frame(height: LHSizing.buttonRow, alignment: .leading)
         }
@@ -90,9 +78,54 @@ private struct DuplicateGroupView: View {
         .clipped()
     }
 
-    private func arrow(_ symbol: String, label: String, step: Int, enabled: Bool) -> some View {
+    private func title(_ text: String, opacity: Double) -> some View {
+        Text(text).font(.system(size: 11.5)).foregroundStyle(.white.opacity(opacity)).lineLimit(1)
+            .frame(height: LHSizing.duplicateTitleLine, alignment: .leading)
+    }
+
+    private func button(_ label: String, prominent: Bool, _ request: LHGestureRequest) -> some View {
+        BannerButton(label: label, prominent: prominent, disabled: group.busy) { perform(request) }
+    }
+}
+
+/// La ligne repliée d'un bandeau de Courrier : chevron et titre.
+struct BannerTitle: View {
+    let title: String
+    let expanded: Bool
+    let toggle: @MainActor () -> Void
+
+    var body: some View {
         Button {
-            move(step)
+            toggle()
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .rotationEffect(.degrees(expanded ? 90 : 0))
+                    .frame(width: 18)
+                Text(title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .frame(height: LHSizing.rowLine)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(expanded ? String(localized: "déplié") : String(localized: "replié"))
+    }
+}
+
+/// Une flèche de la navigation « ‹ 1/8 › » d'un bandeau.
+struct BannerArrow: View {
+    let symbol: String
+    let label: String
+    let enabled: Bool
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button {
+            action()
         } label: {
             Image(systemName: symbol).font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(.white.opacity(enabled ? 0.8 : 0.25))
@@ -102,15 +135,19 @@ private struct DuplicateGroupView: View {
         .disabled(!enabled)
         .accessibilityLabel(label)
     }
+}
 
-    private func title(_ text: String, opacity: Double) -> some View {
-        Text(text).font(.system(size: 11.5)).foregroundStyle(.white.opacity(opacity)).lineLimit(1)
-            .frame(height: LHSizing.duplicateTitleLine, alignment: .leading)
-    }
+/// Un bouton de bandeau : plein (action principale) ou au trait.
+struct BannerButton: View {
+    let label: String
+    let prominent: Bool
+    let disabled: Bool
+    let action: @MainActor () -> Void
+    @Environment(\.phareTheme) private var theme
 
-    @ViewBuilder private func button(_ label: String, prominent: Bool, _ request: LHGestureRequest) -> some View {
+    var body: some View {
         Button {
-            perform(request)
+            action()
         } label: {
             if prominent {
                 Text(label).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(theme.onAccent)
@@ -122,6 +159,6 @@ private struct DuplicateGroupView: View {
             }
         }
         .buttonStyle(.plain)
-        .disabled(group.busy)
+        .disabled(disabled)
     }
 }

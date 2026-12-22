@@ -148,6 +148,8 @@ public enum LHCardKind: Equatable, Sendable {
     case timeline(LHTimeline)
     /// Le bandeau « Doublons » de la page Courrier.
     case duplicates(LHDuplicatesCard)
+    /// Le bandeau « Mails envoyés » de la page Courrier.
+    case sent(LHSentCard)
 }
 
 /// Une carte du tiroir : ce qu'elle montre, sa taille et sa hauteur (calculée du contenu, comme `DrawerSizing`).
@@ -226,6 +228,7 @@ public enum LHSizing {
         case .feedback: return feedbackLine
         case .timeline(let t): return chrome + t.contentHeight
         case .duplicates(let d): return chrome + d.contentHeight
+        case .sent(let s): return chrome + s.contentHeight
         }
     }
 
@@ -276,14 +279,27 @@ public enum LHPlan {
         public var busyDuplicates: Set<String>
         /// Position du groupe de doublons montré (bornée par le plan).
         public var duplicatesIndex: Int
+        /// Portal lit les mails envoyés (capacité « envoyes », connexion vivante).
+        public var sent: Bool
+        /// Le bandeau « Mails envoyés » est déplié (en mémoire seulement).
+        public var expandedSent: Bool
+        /// Éléments des mails envoyés dont un geste attend la réponse de Portal.
+        public var busySent: Set<String>
+        /// Position de l'élément des mails envoyés montré (bornée par le plan).
+        public var sentIndex: Int
 
         public init(
             snapshot: LHSnapshot?, status: FeedStatus, privacy: LHPrivacy = .open, now: Date,
             availableHeight: CGFloat = 700, calendar: Calendar = .current, locale: Locale = .current,
             gestures: Bool = true, feedback: LHFeedback? = nil, tasks: Bool = true, completing: Set<String> = [],
             expandedMailGroups: Set<String> = [], duplicates: Bool = false, expandedDuplicates: Bool = false,
-            busyDuplicates: Set<String> = [], duplicatesIndex: Int = 0
+            busyDuplicates: Set<String> = [], duplicatesIndex: Int = 0, sent: Bool = false, expandedSent: Bool = false,
+            busySent: Set<String> = [], sentIndex: Int = 0
         ) {
+            self.sent = sent
+            self.expandedSent = expandedSent
+            self.busySent = busySent
+            self.sentIndex = sentIndex
             self.duplicatesIndex = duplicatesIndex
             self.duplicates = duplicates
             self.expandedDuplicates = expandedDuplicates

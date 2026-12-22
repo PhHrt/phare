@@ -1,7 +1,7 @@
 {
   "version": 1,
   "route": "POST /api/lh/geste",
-  "note": "Un seul point d'entrée pour les gestes des habitudes. En-tête X-Portal-Jeton (jeton Lighthouse). Corps : {geste, id_proposition | habitude, creneau?: {debut, fin}, jour?: AAAA-MM-JJ, valeur?: nombre, id_action?}. geste : poser, plus_tard, pas_cette_fois, pas_utile, reprendre, fait, version_courte, pas_fait, annuler. Gestes de tâche (lot 2, capacité « taches » de /api/lh/etat) : corps {geste: terminer | demain | pas_pertinent, id_tache} (id_tache présent dans l'export des tâches, sinon 400 « tâche inconnue » ; tout autre champ → 400) ; leur id_action vaut « tache:<id de la demande> » et annuler défait exactement cette action (« Annulé. »). Gestes de doublons (J0.47, capacité « doublons » de /api/lh/etat ; groupes dans la clé `doublons` du tiroir) : corps {geste: regrouper | pas_doublon, id_groupe} (id_groupe absent des groupes actuels → 400 « groupe inconnu » ; tout autre champ → 400). regrouper = une demande « regrouper » (la tâche du mail le plus ancien est gardée, les autres sont cochées, jamais supprimées) : id_action « tache:<id de la demande> », annulable comme un geste de tâche. pas_doublon écarte le groupe : id_action « doublon:<id_groupe> », annuler le remet. Si la file des tâches n'aboutit pas : 200 {ok: false, annulable: false, message: « Portal n'a pas pu… »}. Toute écriture est journalisée et annulable : `annuler.id_action` se renvoie dans {geste: annuler, id_action}. Sans id_action, annuler défait le dernier geste. 409 = créneau pris (nouvelles propositions jointes) ; 400 = message lisible ; 401 sans jeton.",
+  "note": "Un seul point d'entrée pour les gestes des habitudes. En-tête X-Portal-Jeton (jeton Lighthouse). Corps : {geste, id_proposition | habitude, creneau?: {debut, fin}, jour?: AAAA-MM-JJ, valeur?: nombre, id_action?}. geste : poser, plus_tard, pas_cette_fois, pas_utile, reprendre, fait, version_courte, pas_fait, annuler. Gestes de tâche (lot 2, capacité « taches » de /api/lh/etat) : corps {geste: terminer | demain | pas_pertinent, id_tache} (id_tache présent dans l'export des tâches, sinon 400 « tâche inconnue » ; tout autre champ → 400) ; leur id_action vaut « tache:<id de la demande> » et annuler défait exactement cette action (« Annulé. »). Gestes de doublons (J0.47, capacité « doublons » de /api/lh/etat ; groupes dans la clé `doublons` du tiroir) : corps {geste: regrouper | pas_doublon, id_groupe} (id_groupe absent des groupes actuels → 400 « groupe inconnu » ; tout autre champ → 400). regrouper = une demande « regrouper » (la tâche du mail le plus ancien est gardée, les autres sont cochées, jamais supprimées) : id_action « tache:<id de la demande> », annulable comme un geste de tâche. pas_doublon écarte le groupe : id_action « doublon:<id_groupe> », annuler le remet. Si la file des tâches n'aboutit pas : 200 {ok: false, annulable: false, message: « Portal n'a pas pu… »}. Gestes de mails envoyés (J0.49, capacité « envoyes » de /api/lh/etat ; listes dans la clé `envoyes` du tiroir) : corps {geste, id_envoi} (id_envoi absent de la liste du geste → 400 « envoi inconnu » ; tout autre champ → 400). envoi_fait et envoi_pas_fait visent `a_confirmer`, envoi_rouvrir vise `cochees` (défait le cochage, non annulable), relance_creer et relance_inutile visent `relances`. Les autres sont annulables : id_action « envoi:<id_envoi> » (le dernier geste fait sur cet envoi). Toute écriture est journalisée et annulable : `annuler.id_action` se renvoie dans {geste: annuler, id_action}. Sans id_action, annuler défait le dernier geste. 409 = créneau pris (nouvelles propositions jointes) ; 400 = message lisible ; 401 sans jeton.",
   "exemples": [
     {
       "requete": {
@@ -237,6 +237,106 @@
       "statut": 400,
       "reponse": {
         "erreur": "groupe inconnu"
+      }
+    },
+    {
+      "requete": {
+        "geste": "envoi_fait",
+        "id_envoi": "env:781d19de82"
+      },
+      "statut": 200,
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Fait.",
+        "annulable": true,
+        "annuler": {
+          "id_action": "envoi:env:781d19de82"
+        }
+      }
+    },
+    {
+      "requete": {
+        "geste": "envoi_pas_fait",
+        "id_envoi": "env:781d19de82"
+      },
+      "statut": 200,
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Gardée ouverte.",
+        "annulable": true,
+        "annuler": {
+          "id_action": "envoi:env:781d19de82"
+        }
+      }
+    },
+    {
+      "requete": {
+        "geste": "envoi_rouvrir",
+        "id_envoi": "env:af3a716fff"
+      },
+      "statut": 200,
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Tâche rouverte.",
+        "annulable": false
+      }
+    },
+    {
+      "requete": {
+        "geste": "relance_creer",
+        "id_envoi": "env:c91fe26f57"
+      },
+      "statut": 200,
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Tâche de relance créée.",
+        "annulable": true,
+        "annuler": {
+          "id_action": "envoi:env:c91fe26f57"
+        }
+      }
+    },
+    {
+      "requete": {
+        "geste": "relance_inutile",
+        "id_envoi": "env:c91fe26f57"
+      },
+      "statut": 200,
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Relance écartée.",
+        "annulable": true,
+        "annuler": {
+          "id_action": "envoi:env:c91fe26f57"
+        }
+      }
+    },
+    {
+      "requete": {
+        "geste": "annuler",
+        "id_action": "envoi:env:781d19de82"
+      },
+      "statut": 200,
+      "reponse": {
+        "version": 1,
+        "ok": true,
+        "message": "Annulé.",
+        "annulable": false
+      }
+    },
+    {
+      "requete": {
+        "geste": "envoi_fait",
+        "id_envoi": "env:0000000000"
+      },
+      "statut": 400,
+      "reponse": {
+        "erreur": "envoi inconnu"
       }
     }
   ]

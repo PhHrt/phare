@@ -290,6 +290,8 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
     public var calendar: LHCalendar?
     /// Les groupes de tâches 📧 en doublon proposés au regroupement ; vide avec un Portal plus ancien.
     public var duplicates: [LHDuplicateGroup]
+    /// Ce que Portal tire des mails envoyés ; vide avec un Portal plus ancien.
+    public var sent: LHSent
 
     /// Portal parle un contrat plus récent que celui-ci : les champs connus sont lus, le reste ignoré.
     public var isFromNewerContract: Bool { version > Contract.supportedVersion }
@@ -298,8 +300,9 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
         version: Int = Contract.supportedVersion, generatedAt: Date? = nil, freshness: LHFreshness = .init(),
         today: LHToday = .init(), dues: [LHDue] = [], validities: [LHValidity] = [], mail: LHMail = .init(),
         toCast: [LHProposal] = [], habits: [LHHabit] = [], calendar: LHCalendar? = nil,
-        duplicates: [LHDuplicateGroup] = []
+        duplicates: [LHDuplicateGroup] = [], sent: LHSent = .init()
     ) {
+        self.sent = sent
         self.duplicates = duplicates
         self.calendar = calendar
         self.toCast = toCast
@@ -315,7 +318,7 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
 
     private enum K: String, CodingKey {
         case version, genere_a, fraicheur, aujourdhui, echeances, validites, courrier, a_caser, habitudes, calendrier,
-            doublons
+            doublons, envoyes
     }
 
     public init(from decoder: Decoder) throws {
@@ -325,7 +328,8 @@ public struct LHSnapshot: Equatable, Sendable, Decodable {
             freshness: c.value(.fraicheur, LHFreshness()), today: c.value(.aujourdhui, LHToday()),
             dues: c.list(.echeances), validities: c.list(.validites), mail: c.value(.courrier, LHMail()),
             toCast: c.list(.a_caser), habits: c.list(.habitudes),
-            calendar: c.value(.calendrier, nil as LHCalendar?), duplicates: c.list(.doublons))
+            calendar: c.value(.calendrier, nil as LHCalendar?), duplicates: c.list(.doublons),
+            sent: c.value(.envoyes, LHSent()))
     }
 
     /// Lit une réponse de `/api/lh/tiroir`. Échoue seulement si ce n'est pas un objet JSON.
@@ -406,6 +410,7 @@ extension LHSnapshot {
             t.due = move(t.due)
             return t
         }
+        s.sent = sent.shifted(by: seconds)
         s.toCast = toCast.map { $0.shifted(by: seconds) }
         s.calendar = calendar.map {
             LHCalendar(

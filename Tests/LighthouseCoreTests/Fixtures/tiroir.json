@@ -121,5 +121,16 @@
        {"id_tache": "T-EXEMPLE-13", "titre": "📧 Autre service d'exemple · régler la facture d'exemple", "echeance": "2030-03-20T00:00:00+01:00"}
      ],
      "echeance_finale": "2030-03-20T00:00:00+01:00"}
-  ]
+  ],
+  "envoyes": {
+    "cochees": [
+      {"id": "env:af3a716fff", "titre": "📧 Service d'exemple · envoyer le formulaire", "destinataire": "Contact d'exemple", "coche_le": "2030-03-12T11:00:00+01:00", "lien_mail": "message://%3Cenv-1@exemple.invalid%3E"}
+    ],
+    "a_confirmer": [
+      {"id": "env:781d19de82", "id_tache": "T-EXEMPLE-9", "titre": "📧 Service d'exemple · déposer le document", "destinataire": "Service d'exemple", "envoye_le": "2030-03-12T09:00:00+01:00", "lien_mail": "message://%3Cenv-2@exemple.invalid%3E"}
+    ],
+    "relances": [
+      {"id": "env:c91fe26f57", "destinataire": "Contact d'exemple", "objet": "Objet d'exemple", "demande": "Une date de rendez-vous", "envoye_le": "2030-03-04T10:00:00+01:00", "jours": 8, "lien_mail": "message://%3Cenv-3@exemple.invalid%3E"}
+    ]
+  }
 }

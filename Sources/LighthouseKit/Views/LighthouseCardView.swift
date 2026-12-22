@@ -17,6 +17,9 @@ struct LighthouseCardView: View {
     var toggleDuplicates: @MainActor () -> Void = {}
     /// Passe au groupe de doublons précédent (−1) ou suivant (+1).
     var moveDuplicate: GroupMoveHandler = { _ in }
+    /// Déplie ou replie le bandeau « Mails envoyés », et y passe d'un élément à l'autre.
+    var toggleSent: @MainActor () -> Void = {}
+    var moveSent: GroupMoveHandler = { _ in }
     @Environment(\.phareTheme) private var theme
 
     var body: some View {
@@ -86,6 +89,10 @@ struct LighthouseCardView: View {
         case .duplicates(let duplicates):
             DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
                 DuplicatesView(card: duplicates, perform: perform, toggle: toggleDuplicates, move: moveDuplicate)
+            }
+        case .sent(let sent):
+            DrawerCardFrame(label: LocalizedStringKey(card.label), trailing: card.seen) {
+                SentView(card: sent, perform: perform, toggle: toggleSent, move: moveSent)
             }
         case .note(let text):
             Text(text)
